@@ -8,7 +8,7 @@ const GOOD := Color("#3f7a35")
 const BAD := Color("#a3271c")
 
 var army: Army
-## Terrains of the map: key -> {name, water}
+## Terrains of the map: key -> {name, water, icon}
 var terrains := {}
 
 ## Labels of the numbers that turn red: [label, value, amount]
@@ -134,31 +134,31 @@ func _strength(def: UnitDef) -> void:
 		_text("Attack range: %s km" % short(def.attack_range)).add_theme_color_override("font_color", GOOD)
 
 
-## Terrains where the unit is the same share a line.
+## Every terrain of the map on its own line; those it cannot enter are faded.
 func _terrain(def: UnitDef) -> void:
 	var armors := Battle.armors()
-	var lines := {}
-	for key: String in terrains:
-		if def.can_enter(key, terrains[key]["water"]):
-			var line := [def.hit_points_in(key), def.armor_in(key), def.speed_in(key), def.strength_in(key)]
-			lines.get_or_add(line, []).append(terrains[key]["name"])
-	if lines.is_empty():
-		lines[[def.hit_points, def.armor, def.speed, 0.0]] = ["Everywhere"]
 	var grid := _grid(5)
 	for title in ["Terrain", "HP", "Armor class", "Speed", "Strength"]:
 		var head := _label(title, 8, true)
 		if title != "Terrain":
 			head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		grid.add_child(head)
-	for line: Array in lines:
-		var names := _label(", ".join(lines[line]), 8)
-		names.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		names.custom_minimum_size.x = 112
-		grid.add_child(names)
-		_cell(grid, short(line[0]))
-		_cell(grid, armors[line[1]].name if armors.has(line[1]) else "–")
-		_cell(grid, "%s km/h" % short(line[2]))
-		var bonus: float = line[3]
+	for key: String in terrains:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 4)
+		row.add_child(_picture(load(terrains[key]["icon"]), Vector2(14, 14)))
+		row.add_child(_label(terrains[key]["name"], 8))
+		grid.add_child(row)
+		if not def.can_enter(key, terrains[key]["water"]):
+			row.modulate.a = 0.5
+			for text in ["–", "Cannot enter", "–", "–"]:
+				_cell(grid, text).modulate.a = 0.5
+			continue
+		var armor := def.armor_in(key)
+		_cell(grid, short(def.hit_points_in(key)))
+		_cell(grid, armors[armor].name if armors.has(armor) else "–")
+		_cell(grid, "%s km/h" % short(def.speed_in(key)))
+		var bonus := def.strength_in(key)
 		var words := _cell(grid, "%s%s%%" % ["+" if bonus > 0.0 else "−", short(absf(bonus))] if bonus else "–")
 		if bonus:
 			words.add_theme_color_override("font_color", GOOD if bonus > 0.0 else BAD)

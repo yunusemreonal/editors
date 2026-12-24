@@ -84,6 +84,7 @@ const DEFAULT_INFO_BOX := {
 	],
 }
 const ICONS := "res://addons/map_workshop/icons/"
+const TERRAIN_ICONS := ICONS + "terrain/"
 const DEFAULT_SITE_TYPES := {
 	"city": {"name": "City", "color": Color("#fff4d6"), "icon": ICONS + "city.svg"},
 	"castle": {"name": "Castle", "color": Color("#d9dde3"), "icon": ICONS + "castle.svg"},
@@ -145,7 +146,7 @@ const FORMAT_VERSION := 1
 		patterns = value
 		if terrains.values().any(func(terrain: Dictionary) -> bool: return terrain.has("pattern")):
 			terrains = terrains
-## Terrain types: key -> {name, color, cost (movement cost), photo (landscape in the info box, optional)} and DEFAULT_LOOK settings
+## Terrain types: key -> {name, color, cost (movement cost), photo (landscape in the info box, optional), icon (optional)} and DEFAULT_LOOK settings
 @export_storage var terrains: Dictionary = {}:
 	set(value):
 		terrains = upgrade_terrains(value, patterns)
@@ -222,6 +223,28 @@ static func upgrade_icons(value: Dictionary) -> Dictionary:
 ## Look setting of the terrain; the default if it is not in the record.
 static func look(terrain: Dictionary, key: String) -> Variant:
 	return terrain.get(key, DEFAULT_LOOK[key])
+
+
+## Icon file of the terrain. If none was chosen: the built-in one of that name, otherwise the one it looks like.
+static func terrain_icon(key: String, terrain: Dictionary) -> String:
+	var chosen: String = terrain.get("icon", "")
+	if chosen and ResourceLoader.exists(chosen):
+		return chosen
+	var kind := "plains"
+	# A copy of the forest is called "forest_2".
+	var named := key.rstrip("0123456789").trim_suffix("_")
+	var motif: Variant = look(terrain, "motif")
+	if DEFAULT_TERRAINS.has(named):
+		kind = named
+	elif look(terrain, "ground") != Ground.LAND:
+		kind = "ocean" if look(terrain, "ground") == Ground.SEA else "lake"
+	elif motif is int and motif in [Motif.TREES, Motif.DUNES, Motif.REEDS, Motif.BLOCKS]:
+		kind = {Motif.TREES: "forest", Motif.DUNES: "desert", Motif.REEDS: "marsh", Motif.BLOCKS: "urban"}[motif]
+	elif look(terrain, "relief") >= 0.75:
+		kind = "mountain"
+	elif look(terrain, "relief") >= 0.3:
+		kind = "hills"
+	return TERRAIN_ICONS + kind + ".svg"
 
 
 ## Moves the look of the old separate textures into the old terrains that refer to them.

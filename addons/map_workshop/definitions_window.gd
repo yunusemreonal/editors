@@ -518,6 +518,7 @@ func _build_terrain(record: Dictionary) -> void:
 			_rebuild_form()))
 		_row("Movement cost", _number(record["cost"], 0.1, 50.0, 0.05, func(value: float) -> void: change(record, "cost", value)))
 		_note("A cost of 1 is normal speed, 2 is twice as slow.")
+		_terrain_icon_row(record)
 		_box_form._file_row("Landscape picture", record, "photo")
 		_note("Shown in the info box. If you do not choose one, it is drawn from the terrain's color.")
 	_form.add_child(HSeparator.new())
@@ -1193,6 +1194,40 @@ func _color(record: Dictionary, key := "color") -> ColorPickerButton:
 	picker.color = record[key]
 	picker.popup_closed.connect(func() -> void: change(record, key, picker.color))
 	return picker
+
+
+## Built-in terrain icons and a file of your own. The pressed one is what the game shows.
+func _terrain_icon_row(record: Dictionary) -> void:
+	var flow := HFlowContainer.new()
+	var shown := MapData.terrain_icon(selected, record)
+	for key: String in MapData.DEFAULT_TERRAINS:
+		var file: String = MapData.TERRAIN_ICONS + key + ".svg"
+		_picture_button(flow, file, file == shown, func() -> void:
+			change(record, "icon", file)
+			_rebuild_form())
+	if shown.get_base_dir() + "/" != MapData.TERRAIN_ICONS:
+		_picture_button(flow, shown, true, _rebuild_form)
+	_button(flow, "Choose from file...", _ask_file.bind("icon", record))
+	if record.get("icon", ""):
+		_button(flow, "Automatic", func() -> void:
+			change(record, "icon", "")
+			_rebuild_form())
+	_row("Icon", flow)
+
+
+func _picture_button(flow: Control, file: String, on: bool, action: Callable) -> void:
+	var button := Button.new()
+	button.icon = load(file)
+	button.expand_icon = true
+	button.custom_minimum_size = Vector2(38, 38) * _scale
+	button.toggle_mode = true
+	button.button_pressed = on
+	button.tooltip_text = file.get_file().get_basename()
+	# The editor paints the icons of pressed buttons blue; a picture keeps its own colors.
+	for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		button.add_theme_color_override("icon_%s_color" % state, Color.WHITE)
+	button.pressed.connect(action)
+	flow.add_child(button)
 
 
 func _icon_row(record: Dictionary) -> void:

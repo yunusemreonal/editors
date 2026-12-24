@@ -120,7 +120,7 @@ func refresh() -> void:
 	_fill_tab()
 
 
-## Terrains of the project's map: key -> {name, water}. Without a map: the usual ones of the Map Workshop.
+## Terrains of the project's map: key -> {name, water, icon}. Without a map: the usual ones of the Map Workshop.
 static func map_terrains() -> Dictionary:
 	var source: Dictionary = MapData.DEFAULT_TERRAINS
 	if DirAccess.dir_exists_absolute(MAPS):
@@ -131,7 +131,7 @@ static func map_terrains() -> Dictionary:
 				break
 	var result := {}
 	for key: String in source:
-		result[key] = {"name": str(source[key].get("name", key)), "water": MapData.look(source[key], "ground") != MapData.Ground.LAND}
+		result[key] = {"name": str(source[key].get("name", key)), "water": MapData.look(source[key], "ground") != MapData.Ground.LAND, "icon": MapData.terrain_icon(key, source[key])}
 	return result
 
 
@@ -478,6 +478,11 @@ func _terrain_row(grid: GridContainer, key: String) -> void:
 	var there: Resource = def.terrains.get(key)
 	var tick := CheckBox.new()
 	tick.text = _terrains[key]["name"]
+	tick.icon = load(_terrains[key]["icon"])
+	tick.add_theme_constant_override("icon_max_width", int(20 * unit))
+	# The editor paints the icons of pressed buttons blue; a picture keeps its own colors.
+	for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		tick.add_theme_color_override("icon_%s_color" % state, Color.WHITE)
 	tick.button_pressed = goes
 	tick.toggled.connect(func(on: bool) -> void:
 		remember()

@@ -194,7 +194,7 @@ func _terrains() -> Dictionary:
 	var map: Resource = army.buildings.map_view.map if army.buildings and army.buildings.map_view else null
 	if map:
 		for key: String in map.terrains:
-			result[key] = {"name": str(map.terrains[key].get("name", key)), "water": map.is_water_terrain(key)}
+			result[key] = {"name": str(map.terrains[key].get("name", key)), "water": map.is_water_terrain(key), "icon": map.terrain_icon(key, map.terrains[key])}
 	return result
 
 
