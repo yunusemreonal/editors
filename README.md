@@ -10,7 +10,7 @@ Editor plugins that make building a game easier, for Godot 4.7. This folder is i
 | Sound Editor | "Sounds" at the top | Which sound plays when; makes simple sounds. | `addons/sound_editor` |
 | Event Editor | "Events" at the top | Events with choices, conditions and results. | `addons/event_editor` |
 | Tech Tree Editor | "Tech" at the top | Technologies as boxes joined by lines: cost, days, what they unlock and change. | `addons/tech_editor` |
-| Unit and Battle Editor | "Units" at the top | Units, and a battlefield that fights the battle 500 times and shows who wins how often. | `addons/unit_editor` |
+| Unit and Battle Editor | "Units" at the top | Units with levels, costs, upkeep, strength against each armor class and terrain properties; a battlefield that fights the battle 500 times and shows who wins how often. | `addons/unit_editor` |
 
 ## Using them in another game
 

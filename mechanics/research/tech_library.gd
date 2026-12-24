@@ -31,7 +31,7 @@ static func things() -> Array[Dictionary]:
 	for start: String in THINGS:
 		var files := _folder(THINGS[start][0])
 		for key: String in files:
-			result.append({"key": start + key, "title": str(files[key].get("name")), "icon": files[key].get("icon"), "group": THINGS[start][1]})
+			result.append({"key": start + key, "title": name_of(files[key]), "icon": files[key].get("icon"), "group": THINGS[start][1]})
 	return result
 
 
@@ -46,7 +46,12 @@ static func thing(key: String) -> Resource:
 
 static func title_of(key: String) -> String:
 	var found := thing(key)
-	return str(found.get("name")) if found else key
+	return name_of(found) if found else key
+
+
+## Units write their level behind the name.
+static func name_of(file: Resource) -> String:
+	return file.title() if file.has_method("title") else str(file.get("name"))
 
 
 ## Everything that must be known before this one, in an order that can be researched; itself is last.

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ArmorDef" format=3]
+
+[ext_resource type="Texture2D" path="res://mechanics/army/icons/cannon.svg" id="1_1v6x1"]
+[ext_resource type="Script" path="res://mechanics/army/defs/armor_def.gd" id="2_111f7"]
+
+[resource]
+script = ExtResource("2_111f7")
+name = "Artillery"
+icon = ExtResource("1_1v6x1")
+order = 2

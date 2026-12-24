@@ -127,6 +127,12 @@ func why_locked(thing: String) -> String:
 	return "Research first: %s" % techs[by[0]].name
 
 
+## Name of the technology that unlocks it; "" if it is available from the start.
+func unlocked_by(thing: String) -> String:
+	var by: Array = _unlocked_by.get(thing, [])
+	return techs[by[0]].name if by else ""
+
+
 # --- Save / load --------------------------------------------------------------
 
 

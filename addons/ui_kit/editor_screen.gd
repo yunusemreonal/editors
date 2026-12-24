@@ -322,7 +322,8 @@ func options(names: Array, at: int, picked: Callable) -> OptionButton:
 	var made := OptionButton.new()
 	for text: String in names:
 		made.add_item(text)
-	made.select(maxi(at, 0))
+	if names:
+		made.select(maxi(at, 0))
 	made.item_selected.connect(picked)
 	return made
 
@@ -423,13 +424,19 @@ class IconTarget extends Resource:
 
 
 func _make_picture(key: String) -> void:
+	var stand_in := IconTarget.new()
+	stand_in.name = def.name
+	stand_in.icon = def.get(key)
+	make_picture_for(stand_in, func() -> void: _set_picture(key, stand_in.icon))
+
+
+## Opens the Icon Maker for anything with a name and an icon; done is called after saving.
+func make_picture_for(thing: Resource, done: Callable) -> void:
 	if _icon_maker == null or not is_instance_valid(_icon_maker):
 		_icon_maker = Icons.new()
 		(EditorInterface.get_base_control() if Engine.is_editor_hint() else get_tree().root).add_child(_icon_maker)
-	var stand_in := IconTarget.new()
-	stand_in.name = def.name
-	var now: Texture2D = def.get(key)
-	_icon_maker.open(now.resource_path if now else "", stand_in, func() -> void: _set_picture(key, stand_in.icon))
+	var now: Texture2D = thing.icon
+	_icon_maker.open(now.resource_path if now else "", thing, done)
 
 
 static func dropped_picture(data: Variant) -> Texture2D:

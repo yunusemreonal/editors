@@ -31,6 +31,36 @@ static func list(for_effects: bool) -> Array[Dictionary]:
 	return result
 
 
+## What something can cost: the values of the top bar (TOP_BAR in res://game/values.gd) and all items.
+## [{key, title, group, icon}]
+static func prices() -> Array[Dictionary]:
+	var bar: Array = load(Store.SCRIPT).get_script_constant_map().get("TOP_BAR", [])
+	var result: Array[Dictionary] = []
+	for value in list(true):
+		if value["key"].begins_with(ITEM) or value["key"] in bar or bar.is_empty():
+			value["icon"] = icon_of(value["key"])
+			result.append(value)
+	return result
+
+
+## Keys of a price in the order of prices(): money first, items last.
+static func in_order(price: Dictionary) -> Array:
+	var order := prices().map(func(thing: Dictionary) -> String: return thing["key"])
+	var result := order.filter(func(key: String) -> bool: return price.has(key))
+	result.append_array(price.keys().filter(func(key: String) -> bool: return not key in order))
+	return result
+
+
+static func icon_of(key: String) -> Texture2D:
+	if key.begins_with(ITEM):
+		var path := ITEMS + key.trim_prefix(ITEM) + ".tres"
+		return load(path).icon if ResourceLoader.exists(path) else null
+	for value: Dictionary in Store.list():
+		if value["name"] == key:
+			return Store.load_icon(value["icon"])
+	return null
+
+
 static func title_of(key: String) -> String:
 	for value in list(false):
 		if value["key"] == key:

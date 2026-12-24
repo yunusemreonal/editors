@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="ArmorDef" format=3]
+
+[ext_resource type="Texture2D" path="res://mechanics/army/icons/musket.svg" id="1_tlv7s"]
+[ext_resource type="Script" path="res://mechanics/army/defs/armor_def.gd" id="2_8ke05"]
+
+[resource]
+script = ExtResource("2_8ke05")
+name = "Infantry"
+icon = ExtResource("1_tlv7s")
