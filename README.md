@@ -9,6 +9,8 @@ Editor plugins that make building a game easier, for Godot 4.7. This folder is i
 | Machine Maker | dock | Machines, items, recipes, rooms and buildings. | `addons/machine_maker` |
 | Sound Editor | "Sounds" at the top | Which sound plays when; makes simple sounds. | `addons/sound_editor` |
 | Event Editor | "Events" at the top | Events with choices, conditions and results. | `addons/event_editor` |
+| Tech Tree Editor | "Tech" at the top | Technologies as boxes joined by lines: cost, days, what they unlock and change. | `addons/tech_editor` |
+| Unit and Battle Editor | "Units" at the top | Units, and a battlefield that fights the battle 500 times and shows who wins how often. | `addons/unit_editor` |
 
 ## Using them in another game
 
@@ -22,9 +24,16 @@ Editor plugins that make building a game easier, for Godot 4.7. This folder is i
    | Machine Maker | `addons/ui_kit`, `mechanics/factory/defs` |
    | Sound Editor | `addons/ui_kit` |
    | Event Editor | `addons/ui_kit`, `mechanics/events` |
+   | Tech Tree Editor | `addons/ui_kit`, `mechanics/research`, `mechanics/events`, `mechanics/factory/defs`, `mechanics/army` |
+   | Unit and Battle Editor | the same as the Tech Tree Editor, and `addons/map_workshop` (its terrains) |
 
 3. In Godot: Project > Project Settings > Plugins, tick the editor.
 
 `mechanics/events/events.gd` shows the events while the game runs. It needs the `Game` and `Sounds` autoloads and
 `days_between_events` in `game/values.gd`. Its `time`, `buildings` and `player_country` nodes come from the game itself.
+
+`mechanics/research` and `mechanics/army` hold the rules and the game windows (Research, Army) that build themselves from
+the technologies and units. They need the same autoloads and the Research, Army and Battle values of `game/values.gd`.
+`Battle.fight()` works out one battle; moving armies on a map is up to the game.
+
 "Try in the game" opens `res://scenes/game.tscn`.

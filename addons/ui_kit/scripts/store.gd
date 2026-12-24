@@ -236,6 +236,15 @@ func notify(title_text: String, text := "", icon_name: Variant = "", duration :=
 	var picture := card.find_child("Icon", true, false) as TextureRect
 	if picture and icon_name:
 		picture.texture = load_icon(icon_name)
+	# In a game drawn at a low resolution (640×360) the usual size would cover half of the screen.
+	if get_viewport().get_visible_rect().size.x < 900.0:
+		for part: Label in [title, words]:
+			if part:
+				part.add_theme_font_size_override("font_size", 10 if part == title else 8)
+		if words:
+			words.custom_minimum_size.x = 96
+		if picture:
+			picture.custom_minimum_size = Vector2(16, 16)
 	_notices.add_child(card)
 	card.modulate.a = 0.0
 	var tween := card.create_tween()

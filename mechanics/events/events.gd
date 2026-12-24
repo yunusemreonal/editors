@@ -125,8 +125,15 @@ func _change(value: String, by: float) -> float:
 	return Game.get_value(value) - before
 
 
-func _apply(effect: EventEffect) -> void:
+## Used by technologies too.
+func apply(effect: EventEffect) -> void:
 	var now := read(effect.value)
+	# What lasts forever is worked out without what is only there for some days; otherwise a technology
+	# found during a strike (work speed 0) would bring nothing.
+	if effect.days == 0:
+		for change in _running:
+			if change["value"] == effect.value:
+				now -= change["change"]
 	var by := effect.amount
 	match effect.action:
 		EventEffect.Action.MULTIPLY:
@@ -213,7 +220,7 @@ func choose(index: int) -> void:
 	var choice := def.choices[index]
 	for effect in choice.effects:
 		if effect:
-			_apply(effect)
+			apply(effect)
 	if choice.next_event:
 		_waiting.append({"key": choice.next_event, "days": maxi(choice.next_days, 1)})
 	if choice.result:
