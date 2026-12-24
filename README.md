@@ -11,6 +11,8 @@ Editor plugins that make building a game easier, for Godot 4.7. This folder is i
 | Event Editor | "Events" at the top | Events with choices, conditions and results. | `addons/event_editor` |
 | Tech Tree Editor | "Tech" at the top | Technologies as boxes joined by lines: cost, days, what they unlock and change. | `addons/tech_editor` |
 | Unit and Battle Editor | "Units" at the top | Units with levels, costs, upkeep, strength against each armor class and terrain properties; a battlefield that fights the battle 500 times and shows who wins how often. | `addons/unit_editor` |
+| Dialogue Editor | "Talks" at the top | Conversations as boxes joined by lines: answers with conditions and results, when each one comes; plays them right there with pretended values. | `addons/dialogue_editor` |
+| Character Editor | "Characters" at the top | Who speaks: name, color, a face for each mood, voice. | `addons/character_editor` |
 
 ## Using them in another game
 
@@ -26,6 +28,8 @@ Editor plugins that make building a game easier, for Godot 4.7. This folder is i
    | Event Editor | `addons/ui_kit`, `mechanics/events` |
    | Tech Tree Editor | `addons/ui_kit`, `mechanics/research`, `mechanics/events`, `mechanics/factory/defs`, `mechanics/army` |
    | Unit and Battle Editor | the same as the Tech Tree Editor, and `addons/map_workshop` (its terrains) |
+   | Dialogue Editor | `addons/ui_kit`, `addons/value_rows`, `addons/character_editor`, `mechanics/dialogue`, `mechanics/characters`, `mechanics/values` |
+   | Character Editor | `addons/ui_kit`, `mechanics/characters`, `mechanics/dialogue`, `mechanics/values` |
 
 3. In Godot: Project > Project Settings > Plugins, tick the editor.
 
@@ -35,5 +39,9 @@ Editor plugins that make building a game easier, for Godot 4.7. This folder is i
 `mechanics/research` and `mechanics/army` hold the rules and the game windows (Research, Army) that build themselves from
 the technologies and units. They need the same autoloads and the Research, Army and Battle values of `game/values.gd`.
 `Battle.fight()` works out one battle; moving armies on a map is up to the game.
+
+Conversations are files in `res://dialogue/`, characters in `res://characters/`. In the game, `Talk.with("mira")` has the
+conversation that fits now and `Talk.start("mira_first")` starts a certain one; `Talk` and `Game` are autoloads.
+Conditions and results use the variables of `game/values.gd`. The window is `mechanics/dialogue/talk_box.tscn`.
 
 "Try in the game" opens `res://scenes/game.tscn`.
