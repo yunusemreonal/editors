@@ -1,0 +1,69 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/flag.svg" id="1_688gl"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/tree.svg" id="2_56w7i"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/iron.svg" id="3_4ouc7"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/people.svg" id="4_744bs"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/scales.svg" id="5_nr2qf"]
+
+[sub_resource type="ButtonGroup" id="ButtonGroup_gi3y0"]
+
+[node name="MapModes" type="PanelContainer" unique_id=1042472507]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = -52.0
+offset_right = 228.0
+offset_bottom = -12.0
+grow_vertical = 0
+theme_type_variation = &"WindowPanel"
+
+[node name="Modes" type="HBoxContainer" parent="." unique_id=1752437460]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Political" type="Button" parent="Modes" unique_id=1890087338]
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+tooltip_text = "Political"
+toggle_mode = true
+button_pressed = true
+button_group = SubResource("ButtonGroup_gi3y0")
+icon = ExtResource("1_688gl")
+expand_icon = true
+
+[node name="Terrain" type="Button" parent="Modes" unique_id=1401577971]
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+tooltip_text = "Terrain"
+toggle_mode = true
+button_group = SubResource("ButtonGroup_gi3y0")
+icon = ExtResource("2_56w7i")
+expand_icon = true
+
+[node name="Resource" type="Button" parent="Modes" unique_id=342917166]
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+tooltip_text = "Resource"
+toggle_mode = true
+button_group = SubResource("ButtonGroup_gi3y0")
+icon = ExtResource("3_4ouc7")
+expand_icon = true
+
+[node name="Population" type="Button" parent="Modes" unique_id=53442500]
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+tooltip_text = "Population"
+toggle_mode = true
+button_group = SubResource("ButtonGroup_gi3y0")
+icon = ExtResource("4_744bs")
+expand_icon = true
+
+[node name="Trade" type="Button" parent="Modes" unique_id=26740481]
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+tooltip_text = "Trade"
+toggle_mode = true
+button_group = SubResource("ButtonGroup_gi3y0")
+icon = ExtResource("5_nr2qf")
+expand_icon = true

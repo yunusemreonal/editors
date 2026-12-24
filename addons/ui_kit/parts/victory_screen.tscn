@@ -1,0 +1,104 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/window.gd" id="1_t3exp"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/star.svg" id="2_dvqeq"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_kqwfe"]
+bg_color = Color(0, 0, 0, 0.6)
+
+[node name="VictoryScreen" type="PanelContainer" unique_id=1679763396]
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_kqwfe")
+script = ExtResource("1_t3exp")
+draggable = false
+open_effect = 6
+
+[node name="Center" type="CenterContainer" parent="." unique_id=1889061912]
+layout_mode = 2
+
+[node name="Card" type="PanelContainer" parent="Center" unique_id=58484972]
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+theme_type_variation = &"WindowPanel"
+
+[node name="Layout" type="VBoxContainer" parent="Center/Card" unique_id=1845498560]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Top" type="HBoxContainer" parent="Center/Card/Layout" unique_id=987591277]
+layout_mode = 2
+alignment = 1
+
+[node name="Title" type="Label" parent="Center/Card/Layout/Top" unique_id=931559735]
+layout_mode = 2
+theme_type_variation = &"Title"
+text = "You won!"
+
+[node name="Stars" type="HBoxContainer" parent="Center/Card/Layout" unique_id=467505846]
+layout_mode = 2
+alignment = 1
+
+[node name="Star1" type="TextureRect" parent="Center/Card/Layout/Stars" unique_id=1928004955]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+texture = ExtResource("2_dvqeq")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Star2" type="TextureRect" parent="Center/Card/Layout/Stars" unique_id=1035720052]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+texture = ExtResource("2_dvqeq")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Star3" type="TextureRect" parent="Center/Card/Layout/Stars" unique_id=1816183046]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+texture = ExtResource("2_dvqeq")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Info" type="GridContainer" parent="Center/Card/Layout" unique_id=287827970]
+layout_mode = 2
+columns = 2
+
+[node name="ScoreName" type="Label" parent="Center/Card/Layout/Info" unique_id=2013238926]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Muted"
+text = "Score"
+
+[node name="Score" type="Label" parent="Center/Card/Layout/Info" unique_id=742248129]
+layout_mode = 2
+text = "3,100"
+horizontal_alignment = 2
+
+[node name="TimeName" type="Label" parent="Center/Card/Layout/Info" unique_id=1633215803]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Muted"
+text = "Time"
+
+[node name="Time" type="Label" parent="Center/Card/Layout/Info" unique_id=29333056]
+layout_mode = 2
+text = "08:12"
+horizontal_alignment = 2
+
+[node name="Buttons" type="HBoxContainer" parent="Center/Card/Layout" unique_id=1094873888]
+layout_mode = 2
+alignment = 2
+
+[node name="Continue" type="Button" parent="Center/Card/Layout/Buttons" unique_id=1736541173]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"AccentButton"
+text = "Continue"
+
+[node name="MainMenu" type="Button" parent="Center/Card/Layout/Buttons" unique_id=2028789676]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Main menu"

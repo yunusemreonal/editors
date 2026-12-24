@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/house.svg" id="1_2q1gx"]
+
+[node name="Buildings" type="Button" unique_id=1506797649]
+custom_minimum_size = Vector2(150, 40)
+theme_override_constants/icon_max_width = 22
+text = "Buildings"
+icon = ExtResource("1_2q1gx")
+alignment = 0
+expand_icon = true

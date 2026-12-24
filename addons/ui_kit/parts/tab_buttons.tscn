@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/scripts/tabs.gd" id="1_locg8"]
+
+[sub_resource type="ButtonGroup" id="ButtonGroup_1mo7w"]
+
+[node name="Tabs" type="HBoxContainer" unique_id=183408621]
+theme_override_constants/separation = 2
+script = ExtResource("1_locg8")
+
+[node name="Army" type="Button" parent="." unique_id=2125316469]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+toggle_mode = true
+button_pressed = true
+button_group = SubResource("ButtonGroup_1mo7w")
+text = "Army"
+
+[node name="Economy" type="Button" parent="." unique_id=664893051]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+toggle_mode = true
+button_group = SubResource("ButtonGroup_1mo7w")
+text = "Economy"
+
+[node name="Diplomacy" type="Button" parent="." unique_id=1671845805]
+custom_minimum_size = Vector2(96, 0)
+layout_mode = 2
+toggle_mode = true
+button_group = SubResource("ButtonGroup_1mo7w")
+text = "Diplomacy"

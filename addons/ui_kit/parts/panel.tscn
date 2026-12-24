@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[node name="Panel" type="PanelContainer" unique_id=1361396596]
+custom_minimum_size = Vector2(240, 140)
+
+[node name="Content" type="VBoxContainer" parent="." unique_id=439834229]
+layout_mode = 2

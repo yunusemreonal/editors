@@ -1,0 +1,66 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/window.gd" id="1_ogrfl"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/heart.svg" id="2_8243v"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_rtbmm"]
+bg_color = Color(0, 0, 0, 0.6)
+
+[node name="DeathScreen" type="PanelContainer" unique_id=976093798]
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_rtbmm")
+script = ExtResource("1_ogrfl")
+draggable = false
+open_effect = 6
+
+[node name="Center" type="CenterContainer" parent="." unique_id=1178844273]
+layout_mode = 2
+
+[node name="Card" type="PanelContainer" parent="Center" unique_id=945918623]
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+theme_type_variation = &"WindowPanel"
+
+[node name="Layout" type="VBoxContainer" parent="Center/Card" unique_id=1452175114]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Top" type="HBoxContainer" parent="Center/Card/Layout" unique_id=2018829860]
+layout_mode = 2
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Center/Card/Layout/Top" unique_id=1161575783]
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+texture = ExtResource("2_8243v")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Center/Card/Layout/Top" unique_id=1880069081]
+layout_mode = 2
+theme_type_variation = &"Title"
+text = "You died"
+
+[node name="Text" type="Label" parent="Center/Card/Layout" unique_id=492890992]
+layout_mode = 2
+text = "The Cave Dragon defeated you."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Buttons" type="HBoxContainer" parent="Center/Card/Layout" unique_id=1950712538]
+layout_mode = 2
+alignment = 2
+
+[node name="Respawn" type="Button" parent="Center/Card/Layout/Buttons" unique_id=1095585784]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"AccentButton"
+text = "Respawn"
+
+[node name="MainMenu" type="Button" parent="Center/Card/Layout/Buttons" unique_id=1664381681]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Main menu"

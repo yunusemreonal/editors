@@ -1,0 +1,108 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/heart.svg" id="1_rtm8q"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/shield.svg" id="2_r1ydu"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/lightning.svg" id="3_8e2m1"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/alert.svg" id="4_wmsl8"]
+
+[node name="Effects" type="HBoxContainer" unique_id=91224110]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -170.0
+offset_top = 12.0
+offset_right = -12.0
+offset_bottom = 67.0
+grow_horizontal = 0
+theme_override_constants/separation = 4
+
+[node name="Healing" type="VBoxContainer" parent="." unique_id=202017890]
+layout_mode = 2
+tooltip_text = "Healing"
+theme_override_constants/separation = 0
+
+[node name="Frame" type="PanelContainer" parent="Healing" unique_id=1195593339]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Icon" type="TextureRect" parent="Healing/Frame" unique_id=1294587925]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+texture = ExtResource("1_rtm8q")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Duration" type="Label" parent="Healing" unique_id=883432]
+layout_mode = 2
+theme_type_variation = &"Muted"
+theme_override_font_sizes/font_size = 12
+text = "12 s"
+horizontal_alignment = 1
+
+[node name="Protection" type="VBoxContainer" parent="." unique_id=1167996907]
+layout_mode = 2
+tooltip_text = "Protection"
+theme_override_constants/separation = 0
+
+[node name="Frame" type="PanelContainer" parent="Protection" unique_id=1351463042]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Icon" type="TextureRect" parent="Protection/Frame" unique_id=981813978]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+texture = ExtResource("2_r1ydu")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Duration" type="Label" parent="Protection" unique_id=1325304945]
+layout_mode = 2
+theme_type_variation = &"Muted"
+theme_override_font_sizes/font_size = 12
+text = "30 s"
+horizontal_alignment = 1
+
+[node name="Speed" type="VBoxContainer" parent="." unique_id=2067737856]
+layout_mode = 2
+tooltip_text = "Speed"
+theme_override_constants/separation = 0
+
+[node name="Frame" type="PanelContainer" parent="Speed" unique_id=1680448929]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Icon" type="TextureRect" parent="Speed/Frame" unique_id=1833258890]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+texture = ExtResource("3_8e2m1")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Duration" type="Label" parent="Speed" unique_id=136921363]
+layout_mode = 2
+theme_type_variation = &"Muted"
+theme_override_font_sizes/font_size = 12
+text = "5 s"
+horizontal_alignment = 1
+
+[node name="Poison" type="VBoxContainer" parent="." unique_id=1718825768]
+layout_mode = 2
+tooltip_text = "Poison"
+theme_override_constants/separation = 0
+
+[node name="Frame" type="PanelContainer" parent="Poison" unique_id=11184553]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Icon" type="TextureRect" parent="Poison/Frame" unique_id=395534191]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+texture = ExtResource("4_wmsl8")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Duration" type="Label" parent="Poison" unique_id=1594378924]
+layout_mode = 2
+theme_type_variation = &"Muted"
+theme_override_font_sizes/font_size = 12
+text = "8 s"
+horizontal_alignment = 1

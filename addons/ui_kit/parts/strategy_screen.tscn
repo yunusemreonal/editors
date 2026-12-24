@@ -1,0 +1,544 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/scripts/resource_counter.gd" id="1_tdtu4"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/money.svg" id="2_ica1m"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/people.svg" id="3_nv573"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/sword.svg" id="4_hpfw1"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/crown.svg" id="5_3gsm4"]
+[ext_resource type="Script" path="res://addons/ui_kit/scripts/clock.gd" id="6_y2fp7"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/pause.svg" id="7_xlnn1"]
+[ext_resource type="Script" path="res://addons/ui_kit/scripts/province_info.gd" id="8_8vdxu"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/flag.svg" id="9_eyjy1"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/house.svg" id="10_dw8sp"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/atom.svg" id="11_ka6hm"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/scales.svg" id="12_fk2ms"]
+[ext_resource type="Script" path="res://addons/ui_kit/window.gd" id="13_m1ha8"]
+[ext_resource type="Script" path="res://addons/ui_kit/scripts/list.gd" id="14_upp2h"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/market.svg" id="15_ufak3"]
+[ext_resource type="Script" path="res://addons/ui_kit/scripts/cost_button.gd" id="16_mfwp6"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/castle.svg" id="17_y2eul"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/wheat.svg" id="18_sjnxj"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/ship.svg" id="19_kqb8q"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/book.svg" id="20_t2h3o"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/tree.svg" id="21_vpov0"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/hammer.svg" id="22_n6caq"]
+
+[node name="StrategyScreen" type="Control" unique_id=1757496312]
+layout_mode = 3
+anchors_preset = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="TopBar" type="PanelContainer" parent="." unique_id=420375803]
+layout_mode = 0
+anchor_right = 1.0
+offset_bottom = 31.0
+theme_type_variation = &"TopBar"
+
+[node name="Row" type="HBoxContainer" parent="TopBar" unique_id=1301390175]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Gold" type="HBoxContainer" parent="TopBar/Row" unique_id=455001229]
+layout_mode = 2
+tooltip_text = "Gold"
+theme_override_constants/separation = 6
+script = ExtResource("1_tdtu4")
+bound_to = "gold"
+
+[node name="Icon" type="TextureRect" parent="TopBar/Row/Gold" unique_id=55089839]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+texture = ExtResource("2_ica1m")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Number" type="Label" parent="TopBar/Row/Gold" unique_id=1893812106]
+layout_mode = 2
+text = "250"
+
+[node name="Increase" type="Label" parent="TopBar/Row/Gold" unique_id=888029570]
+layout_mode = 2
+theme_type_variation = &"Muted"
+
+[node name="Population" type="HBoxContainer" parent="TopBar/Row" unique_id=86110681]
+layout_mode = 2
+tooltip_text = "Population"
+theme_override_constants/separation = 6
+script = ExtResource("1_tdtu4")
+value = 47000
+increase = 0
+title = "Population"
+bound_to = "population"
+
+[node name="Icon" type="TextureRect" parent="TopBar/Row/Population" unique_id=1016750067]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+texture = ExtResource("3_nv573")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Number" type="Label" parent="TopBar/Row/Population" unique_id=485311230]
+layout_mode = 2
+text = "47000"
+
+[node name="Increase" type="Label" parent="TopBar/Row/Population" unique_id=1425606251]
+layout_mode = 2
+theme_type_variation = &"Muted"
+
+[node name="Soldiers" type="HBoxContainer" parent="TopBar/Row" unique_id=539550055]
+layout_mode = 2
+tooltip_text = "Soldiers"
+theme_override_constants/separation = 6
+script = ExtResource("1_tdtu4")
+value = 12000
+increase = 0
+title = "Soldiers"
+bound_to = "soldiers"
+
+[node name="Icon" type="TextureRect" parent="TopBar/Row/Soldiers" unique_id=1607626661]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+texture = ExtResource("4_hpfw1")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Number" type="Label" parent="TopBar/Row/Soldiers" unique_id=1251137532]
+layout_mode = 2
+text = "12000"
+
+[node name="Increase" type="Label" parent="TopBar/Row/Soldiers" unique_id=1366086582]
+layout_mode = 2
+theme_type_variation = &"Muted"
+
+[node name="Prestige" type="HBoxContainer" parent="TopBar/Row" unique_id=1900443665]
+layout_mode = 2
+tooltip_text = "Prestige"
+theme_override_constants/separation = 6
+script = ExtResource("1_tdtu4")
+value = 35
+increase = 0
+title = "Prestige"
+bound_to = "prestige"
+
+[node name="Icon" type="TextureRect" parent="TopBar/Row/Prestige" unique_id=2036311782]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+texture = ExtResource("5_3gsm4")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Number" type="Label" parent="TopBar/Row/Prestige" unique_id=2045715395]
+layout_mode = 2
+text = "35"
+
+[node name="Increase" type="Label" parent="TopBar/Row/Prestige" unique_id=608805538]
+layout_mode = 2
+theme_type_variation = &"Muted"
+
+[node name="Spacer" type="Control" parent="TopBar/Row" unique_id=374318366]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Time" type="HBoxContainer" parent="TopBar/Row" unique_id=2009202572]
+layout_mode = 2
+theme_override_constants/separation = 4
+script = ExtResource("6_y2fp7")
+
+[node name="Date" type="Label" parent="TopBar/Row/Time" unique_id=79140943]
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+text = "1 January 1200"
+
+[node name="Pause" type="Button" parent="TopBar/Row/Time" unique_id=804462102]
+custom_minimum_size = Vector2(34, 30)
+layout_mode = 2
+tooltip_text = "Pause"
+icon = ExtResource("7_xlnn1")
+expand_icon = true
+
+[node name="Speed1" type="Button" parent="TopBar/Row/Time" unique_id=1299072899]
+custom_minimum_size = Vector2(34, 30)
+layout_mode = 2
+tooltip_text = "Speed 1"
+text = "›"
+
+[node name="Speed2" type="Button" parent="TopBar/Row/Time" unique_id=803448870]
+custom_minimum_size = Vector2(34, 30)
+layout_mode = 2
+tooltip_text = "Speed 2"
+text = "››"
+
+[node name="Speed3" type="Button" parent="TopBar/Row/Time" unique_id=515493719]
+custom_minimum_size = Vector2(34, 30)
+layout_mode = 2
+tooltip_text = "Speed 3"
+text = "›››"
+
+[node name="InfoBox" type="PanelContainer" parent="." unique_id=1504629275]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 0
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = -213.0
+offset_right = 176.0
+offset_bottom = -12.0
+grow_vertical = 0
+theme_type_variation = &"WindowPanel"
+script = ExtResource("8_8vdxu")
+
+[node name="Layout" type="VBoxContainer" parent="InfoBox" unique_id=1451356100]
+layout_mode = 2
+
+[node name="Top" type="HBoxContainer" parent="InfoBox/Layout" unique_id=18829306]
+layout_mode = 2
+
+[node name="Flag" type="TextureRect" parent="InfoBox/Layout/Top" unique_id=2013815585]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+texture = ExtResource("9_eyjy1")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Names" type="VBoxContainer" parent="InfoBox/Layout/Top" unique_id=658757969]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="ProvinceName" type="Label" parent="InfoBox/Layout/Top/Names" unique_id=364117435]
+layout_mode = 2
+theme_type_variation = &"Title"
+text = "Province name"
+
+[node name="CountryName" type="Label" parent="InfoBox/Layout/Top/Names" unique_id=1870125025]
+layout_mode = 2
+theme_type_variation = &"Muted"
+text = "Country name"
+
+[node name="Close" type="Button" parent="InfoBox/Layout/Top" unique_id=1957496987]
+layout_mode = 2
+size_flags_vertical = 0
+theme_type_variation = &"FlatButton"
+text = "×"
+
+[node name="@HSeparator@33" type="HSeparator" parent="InfoBox/Layout" unique_id=931797378]
+layout_mode = 2
+
+[node name="Info" type="GridContainer" parent="InfoBox/Layout" unique_id=240318544]
+layout_mode = 2
+columns = 2
+
+[node name="PopulationName" type="Label" parent="InfoBox/Layout/Info" unique_id=840272315]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Muted"
+text = "Population"
+
+[node name="Population" type="Label" parent="InfoBox/Layout/Info" unique_id=631940228]
+layout_mode = 2
+text = "12,000"
+horizontal_alignment = 2
+
+[node name="IncomeName" type="Label" parent="InfoBox/Layout/Info" unique_id=1962195096]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Muted"
+text = "Income"
+
+[node name="Income" type="Label" parent="InfoBox/Layout/Info" unique_id=1530998013]
+layout_mode = 2
+text = "+5 gold"
+horizontal_alignment = 2
+
+[node name="SoldiersName" type="Label" parent="InfoBox/Layout/Info" unique_id=1986651813]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Muted"
+text = "Soldiers"
+
+[node name="Soldiers" type="Label" parent="InfoBox/Layout/Info" unique_id=1834933508]
+layout_mode = 2
+text = "800"
+horizontal_alignment = 2
+
+[node name="BuildingName" type="Label" parent="InfoBox/Layout/Info" unique_id=275105339]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Muted"
+text = "Building"
+
+[node name="Building" type="Label" parent="InfoBox/Layout/Info" unique_id=1894580256]
+layout_mode = 2
+text = "3"
+horizontal_alignment = 2
+
+[node name="Buttons" type="HBoxContainer" parent="InfoBox/Layout" unique_id=1403002090]
+layout_mode = 2
+
+[node name="Buildings" type="Button" parent="InfoBox/Layout/Buttons" unique_id=126176117]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Buildings"
+
+[node name="Recruit" type="Button" parent="InfoBox/Layout/Buttons" unique_id=949106442]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Recruit"
+
+[node name="MiniMap" type="PanelContainer" parent="." unique_id=886455757]
+custom_minimum_size = Vector2(230, 150)
+layout_mode = 0
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -155.0
+offset_top = -35.0
+offset_right = -12.0
+offset_bottom = -12.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_type_variation = &"WindowPanel"
+
+[node name="Text" type="Label" parent="MiniMap" unique_id=1281859407]
+layout_mode = 2
+theme_type_variation = &"Muted"
+text = "Minimap goes here"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Menu" type="HBoxContainer" parent="." unique_id=922395031]
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -242.0
+offset_top = -50.0
+offset_right = 242.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 6
+
+[node name="Buildings" type="Button" parent="Menu" unique_id=883059777]
+custom_minimum_size = Vector2(118, 38)
+layout_mode = 2
+tooltip_text = "Buildings (B)"
+theme_override_constants/icon_max_width = 20
+text = "Buildings"
+icon = ExtResource("10_dw8sp")
+expand_icon = true
+
+[node name="Army" type="Button" parent="Menu" unique_id=843616197]
+custom_minimum_size = Vector2(118, 38)
+layout_mode = 2
+theme_override_constants/icon_max_width = 20
+text = "Army"
+icon = ExtResource("4_hpfw1")
+expand_icon = true
+
+[node name="Technology" type="Button" parent="Menu" unique_id=1283742617]
+custom_minimum_size = Vector2(118, 38)
+layout_mode = 2
+theme_override_constants/icon_max_width = 20
+text = "Technology"
+icon = ExtResource("11_ka6hm")
+expand_icon = true
+
+[node name="Diplomacy" type="Button" parent="Menu" unique_id=1116567496]
+custom_minimum_size = Vector2(118, 38)
+layout_mode = 2
+theme_override_constants/icon_max_width = 20
+text = "Diplomacy"
+icon = ExtResource("12_fk2ms")
+expand_icon = true
+
+[node name="BuildingWindow" type="PanelContainer" parent="." unique_id=545490429]
+visible = false
+custom_minimum_size = Vector2(380, 0)
+layout_mode = 0
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -166.0
+offset_top = -107.5
+offset_right = 166.0
+offset_bottom = 107.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"WindowPanel"
+script = ExtResource("13_m1ha8")
+hotkey = 66
+
+[node name="Layout" type="VBoxContainer" parent="BuildingWindow" unique_id=600599913]
+layout_mode = 2
+
+[node name="TitleBar" type="PanelContainer" parent="BuildingWindow/Layout" unique_id=429851149]
+layout_mode = 2
+theme_type_variation = &"TitleBar"
+
+[node name="Row" type="HBoxContainer" parent="BuildingWindow/Layout/TitleBar" unique_id=216380801]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="BuildingWindow/Layout/TitleBar/Row" unique_id=135461412]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Title"
+text = "Buildings"
+
+[node name="Close" type="Button" parent="BuildingWindow/Layout/TitleBar/Row" unique_id=322703821]
+layout_mode = 2
+tooltip_text = "Close"
+theme_type_variation = &"FlatButton"
+text = "×"
+
+[node name="Content" type="VBoxContainer" parent="BuildingWindow/Layout" unique_id=1109193150]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Boxes" type="GridContainer" parent="BuildingWindow/Layout/Content" unique_id=835594320]
+layout_mode = 2
+columns = 4
+script = ExtResource("14_upp2h")
+
+[node name="Market" type="Button" parent="BuildingWindow/Layout/Content/Boxes" unique_id=540175762]
+custom_minimum_size = Vector2(80, 88)
+layout_mode = 2
+theme_type_variation = &"Slot"
+text = "Market
+100 gold"
+icon = ExtResource("15_ufak3")
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = true
+script = ExtResource("16_mfwp6")
+title = "Market"
+text_format = "{title}
+{cost} gold"
+cost_value = "gold"
+
+[node name="Castle" type="Button" parent="BuildingWindow/Layout/Content/Boxes" unique_id=710217835]
+custom_minimum_size = Vector2(80, 88)
+layout_mode = 2
+theme_type_variation = &"Slot"
+text = "Castle
+400 gold"
+icon = ExtResource("17_y2eul")
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = true
+script = ExtResource("16_mfwp6")
+title = "Castle"
+cost = 400
+text_format = "{title}
+{cost} gold"
+cost_value = "gold"
+
+[node name="Farm" type="Button" parent="BuildingWindow/Layout/Content/Boxes" unique_id=2088042827]
+custom_minimum_size = Vector2(80, 88)
+layout_mode = 2
+theme_type_variation = &"Slot"
+text = "Farm
+80 gold"
+icon = ExtResource("18_sjnxj")
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = true
+script = ExtResource("16_mfwp6")
+title = "Farm"
+cost = 80
+text_format = "{title}
+{cost} gold"
+cost_value = "gold"
+
+[node name="Barracks" type="Button" parent="BuildingWindow/Layout/Content/Boxes" unique_id=2006448312]
+custom_minimum_size = Vector2(80, 88)
+layout_mode = 2
+theme_type_variation = &"Slot"
+text = "Barracks
+200 gold"
+icon = ExtResource("4_hpfw1")
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = true
+script = ExtResource("16_mfwp6")
+title = "Barracks"
+cost = 200
+text_format = "{title}
+{cost} gold"
+cost_value = "gold"
+
+[node name="Harbor" type="Button" parent="BuildingWindow/Layout/Content/Boxes" unique_id=1710038574]
+custom_minimum_size = Vector2(80, 88)
+layout_mode = 2
+theme_type_variation = &"Slot"
+text = "Harbor
+300 gold"
+icon = ExtResource("19_kqb8q")
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = true
+script = ExtResource("16_mfwp6")
+title = "Harbor"
+cost = 300
+text_format = "{title}
+{cost} gold"
+cost_value = "gold"
+
+[node name="School" type="Button" parent="BuildingWindow/Layout/Content/Boxes" unique_id=1214270435]
+custom_minimum_size = Vector2(80, 88)
+layout_mode = 2
+theme_type_variation = &"Slot"
+text = "School
+150 gold"
+icon = ExtResource("20_t2h3o")
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = true
+script = ExtResource("16_mfwp6")
+title = "School"
+cost = 150
+text_format = "{title}
+{cost} gold"
+cost_value = "gold"
+
+[node name="LumberCamp" type="Button" parent="BuildingWindow/Layout/Content/Boxes" unique_id=553461159]
+custom_minimum_size = Vector2(80, 88)
+layout_mode = 2
+theme_type_variation = &"Slot"
+text = "Lumber camp
+60 gold"
+icon = ExtResource("21_vpov0")
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = true
+script = ExtResource("16_mfwp6")
+title = "Lumber camp"
+cost = 60
+text_format = "{title}
+{cost} gold"
+cost_value = "gold"
+
+[node name="Workshop" type="Button" parent="BuildingWindow/Layout/Content/Boxes" unique_id=641662928]
+custom_minimum_size = Vector2(80, 88)
+layout_mode = 2
+theme_type_variation = &"Slot"
+text = "Workshop
+180 gold"
+icon = ExtResource("22_n6caq")
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = true
+script = ExtResource("16_mfwp6")
+title = "Workshop"
+cost = 180
+text_format = "{title}
+{cost} gold"
+cost_value = "gold"
+
+[connection signal="pressed" from="Menu/Buildings" to="BuildingWindow" method="toggle"]

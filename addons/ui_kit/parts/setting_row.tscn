@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/scripts/setting_row.gd" id="1_v100t"]
+
+[node name="Sound" type="HBoxContainer" unique_id=2026409845]
+custom_minimum_size = Vector2(280, 0)
+script = ExtResource("1_v100t")
+
+[node name="Name" type="Label" parent="." unique_id=532046126]
+custom_minimum_size = Vector2(60, 0)
+layout_mode = 2
+text = "Sound"
+
+[node name="Slider" type="HSlider" parent="." unique_id=192230310]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+value = 70.0
+
+[node name="Value" type="Label" parent="." unique_id=1214679540]
+layout_mode = 2
+theme_type_variation = &"Muted"
+text = "70"

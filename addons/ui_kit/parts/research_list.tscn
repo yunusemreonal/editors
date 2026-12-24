@@ -1,0 +1,214 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/window.gd" id="1_hn0dj"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/book.svg" id="2_w78ba"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/castle.svg" id="3_6d0nm"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/ship.svg" id="4_ycpg0"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/scales.svg" id="5_veqmf"]
+
+[node name="Research" type="PanelContainer" unique_id=1254043126]
+custom_minimum_size = Vector2(400, 0)
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -137.0
+offset_top = -123.5
+offset_right = 137.0
+offset_bottom = 123.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"WindowPanel"
+script = ExtResource("1_hn0dj")
+
+[node name="Layout" type="VBoxContainer" parent="." unique_id=1344496500]
+layout_mode = 2
+
+[node name="TitleBar" type="PanelContainer" parent="Layout" unique_id=1139686877]
+layout_mode = 2
+theme_type_variation = &"TitleBar"
+
+[node name="Row" type="HBoxContainer" parent="Layout/TitleBar" unique_id=1141633711]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Layout/TitleBar/Row" unique_id=1109506450]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Title"
+text = "Research"
+
+[node name="Close" type="Button" parent="Layout/TitleBar/Row" unique_id=557027526]
+layout_mode = 2
+tooltip_text = "Close"
+theme_type_variation = &"FlatButton"
+text = "×"
+
+[node name="Content" type="VBoxContainer" parent="Layout" unique_id=1576876453]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="PrintingPress" type="PanelContainer" parent="Layout/Content" unique_id=776042877]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/PrintingPress" unique_id=97285000]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Layout/Content/PrintingPress/Row" unique_id=588567181]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("2_w78ba")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/PrintingPress/Row" unique_id=654503836]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/PrintingPress/Row/Texts" unique_id=654248434]
+layout_mode = 2
+text = "Printing press"
+
+[node name="Description" type="Label" parent="Layout/Content/PrintingPress/Row/Texts" unique_id=2020599925]
+layout_mode = 2
+theme_type_variation = &"Muted"
+text = "Left: 3 months"
+
+[node name="Bar" type="ProgressBar" parent="Layout/Content/PrintingPress/Row" unique_id=1334012694]
+custom_minimum_size = Vector2(90, 14)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"ExperienceBar"
+value = 70.0
+show_percentage = false
+
+[node name="Status" type="PanelContainer" parent="Layout/Content/PrintingPress/Row" unique_id=1955770776]
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+theme_type_variation = &"Tag"
+
+[node name="Text" type="Label" parent="Layout/Content/PrintingPress/Row/Status" unique_id=547362207]
+layout_mode = 2
+theme_type_variation = &"TagText"
+text = "In progress"
+
+[node name="StarFort" type="PanelContainer" parent="Layout/Content" unique_id=1214296724]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/StarFort" unique_id=1005509489]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Layout/Content/StarFort/Row" unique_id=1024964830]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("3_6d0nm")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/StarFort/Row" unique_id=1890397390]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/StarFort/Row/Texts" unique_id=183217218]
+layout_mode = 2
+text = "Star fort"
+
+[node name="Description" type="Label" parent="Layout/Content/StarFort/Row/Texts" unique_id=1320827972]
+layout_mode = 2
+theme_type_variation = &"Muted"
+text = "300 gold"
+
+[node name="Research" type="Button" parent="Layout/Content/StarFort/Row" unique_id=803989569]
+custom_minimum_size = Vector2(34, 0)
+layout_mode = 2
+size_flags_vertical = 4
+text = "Research"
+
+[node name="Galleon" type="PanelContainer" parent="Layout/Content" unique_id=41258946]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/Galleon" unique_id=2103773939]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Layout/Content/Galleon/Row" unique_id=289827316]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("4_ycpg0")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/Galleon/Row" unique_id=1353293888]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/Galleon/Row/Texts" unique_id=1457864068]
+layout_mode = 2
+text = "Galleon"
+
+[node name="Description" type="Label" parent="Layout/Content/Galleon/Row/Texts" unique_id=485653451]
+layout_mode = 2
+theme_type_variation = &"Muted"
+text = "450 gold"
+
+[node name="Research" type="Button" parent="Layout/Content/Galleon/Row" unique_id=1862826889]
+custom_minimum_size = Vector2(34, 0)
+layout_mode = 2
+size_flags_vertical = 4
+text = "Research"
+
+[node name="Banking" type="PanelContainer" parent="Layout/Content" unique_id=1542367934]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/Banking" unique_id=741070497]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Layout/Content/Banking/Row" unique_id=1356458887]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("5_veqmf")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/Banking/Row" unique_id=2122386763]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/Banking/Row/Texts" unique_id=1502213293]
+layout_mode = 2
+text = "Banking"
+
+[node name="Description" type="Label" parent="Layout/Content/Banking/Row/Texts" unique_id=1722544408]
+layout_mode = 2
+theme_type_variation = &"Muted"
+text = "First: Printing press"
+
+[node name="Status" type="PanelContainer" parent="Layout/Content/Banking/Row" unique_id=114279046]
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+theme_type_variation = &"Tag"
+
+[node name="Text" type="Label" parent="Layout/Content/Banking/Row/Status" unique_id=2013089366]
+layout_mode = 2
+theme_type_variation = &"TagText"
+text = "Locked"

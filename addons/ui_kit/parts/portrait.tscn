@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/people.svg" id="1_5ujlu"]
+
+[node name="Portrait" type="VBoxContainer" unique_id=1583670333]
+theme_override_constants/separation = 4
+
+[node name="Frame" type="PanelContainer" parent="." unique_id=888118120]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_type_variation = &"InnerPanel"
+
+[node name="Picture" type="TextureRect" parent="Frame" unique_id=960010630]
+custom_minimum_size = Vector2(80, 80)
+layout_mode = 2
+texture = ExtResource("1_5ujlu")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Name" type="Label" parent="." unique_id=2095552309]
+layout_mode = 2
+text = "King Ahmet"
+horizontal_alignment = 1

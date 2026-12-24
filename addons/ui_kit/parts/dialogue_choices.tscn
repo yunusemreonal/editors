@@ -1,0 +1,71 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/window.gd" id="1_y522u"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/people.svg" id="2_yb651"]
+
+[node name="DialogueChoices" type="PanelContainer" unique_id=165497342]
+custom_minimum_size = Vector2(520, 0)
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -96.5
+offset_top = -209.0
+offset_right = 96.5
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_type_variation = &"WindowPanel"
+script = ExtResource("1_y522u")
+draggable = false
+
+[node name="Layout" type="VBoxContainer" parent="." unique_id=2042927074]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Top" type="HBoxContainer" parent="Layout" unique_id=311666982]
+layout_mode = 2
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Layout/Top" unique_id=1789233680]
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+texture = ExtResource("2_yb651")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Layout/Top" unique_id=978814576]
+layout_mode = 2
+theme_type_variation = &"Title"
+text = "Old man"
+
+[node name="Text" type="Label" parent="Layout" unique_id=1933473300]
+layout_mode = 2
+text = "Do not go into the forest, child. There are wolves."
+autowrap_mode = 3
+
+[node name="Choices" type="VBoxContainer" parent="Layout" unique_id=1153013996]
+layout_mode = 2
+
+[node name="ICanHandleTheWolves" type="Button" parent="Layout/Choices" unique_id=581573289]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+theme_type_variation = &"AccentButton"
+text = "I can handle the wolves."
+alignment = 0
+
+[node name="IsThereAnotherWay" type="Button" parent="Layout/Choices" unique_id=1560022286]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+text = "Is there another way?"
+alignment = 0
+
+[node name="Goodbye" type="Button" parent="Layout/Choices" unique_id=2109791514]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+text = "Goodbye."
+alignment = 0
+
+[connection signal="pressed" from="Layout/Choices/ICanHandleTheWolves" to="." method="close"]
+[connection signal="pressed" from="Layout/Choices/IsThereAnotherWay" to="." method="close"]
+[connection signal="pressed" from="Layout/Choices/Goodbye" to="." method="close"]

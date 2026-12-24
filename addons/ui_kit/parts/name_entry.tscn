@@ -1,0 +1,53 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/window.gd" id="1_0k8md"]
+
+[node name="NameEntry" type="PanelContainer" unique_id=531442958]
+custom_minimum_size = Vector2(320, 0)
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -38.5
+offset_top = -62.5
+offset_right = 38.5
+offset_bottom = 62.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"WindowPanel"
+script = ExtResource("1_0k8md")
+draggable = false
+
+[node name="Layout" type="VBoxContainer" parent="." unique_id=1773131301]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Top" type="HBoxContainer" parent="Layout" unique_id=1539013465]
+layout_mode = 2
+alignment = 1
+
+[node name="Title" type="Label" parent="Layout/Top" unique_id=382790929]
+layout_mode = 2
+theme_type_variation = &"Title"
+text = "New game"
+
+[node name="Text" type="Label" parent="Layout" unique_id=266098696]
+layout_mode = 2
+text = "What is your name?"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Entry" type="LineEdit" parent="Layout" unique_id=2093781357]
+layout_mode = 2
+placeholder_text = "Hero"
+
+[node name="Buttons" type="HBoxContainer" parent="Layout" unique_id=69404053]
+layout_mode = 2
+alignment = 2
+
+[node name="Start" type="Button" parent="Layout/Buttons" unique_id=1610167355]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"AccentButton"
+text = "Start"

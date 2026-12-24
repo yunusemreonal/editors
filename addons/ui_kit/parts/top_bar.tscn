@@ -1,0 +1,155 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/scripts/resource_counter.gd" id="1_yk3c7"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/money.svg" id="2_okooy"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/people.svg" id="3_qu8or"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/sword.svg" id="4_2kq0q"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/crown.svg" id="5_6e3bb"]
+[ext_resource type="Script" path="res://addons/ui_kit/scripts/clock.gd" id="6_28y00"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/pause.svg" id="7_kd6y0"]
+
+[node name="TopBar" type="PanelContainer" unique_id=1127343555]
+anchor_right = 1.0
+offset_bottom = 31.0
+theme_type_variation = &"TopBar"
+
+[node name="Row" type="HBoxContainer" parent="." unique_id=4531487]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Gold" type="HBoxContainer" parent="Row" unique_id=1701662443]
+layout_mode = 2
+tooltip_text = "Gold"
+theme_override_constants/separation = 6
+script = ExtResource("1_yk3c7")
+bound_to = "gold"
+
+[node name="Icon" type="TextureRect" parent="Row/Gold" unique_id=845423757]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+texture = ExtResource("2_okooy")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Number" type="Label" parent="Row/Gold" unique_id=1935650209]
+layout_mode = 2
+text = "250"
+
+[node name="Increase" type="Label" parent="Row/Gold" unique_id=276047911]
+layout_mode = 2
+theme_type_variation = &"Muted"
+
+[node name="Population" type="HBoxContainer" parent="Row" unique_id=1959483459]
+layout_mode = 2
+tooltip_text = "Population"
+theme_override_constants/separation = 6
+script = ExtResource("1_yk3c7")
+value = 47000
+increase = 0
+title = "Population"
+bound_to = "population"
+
+[node name="Icon" type="TextureRect" parent="Row/Population" unique_id=67295442]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+texture = ExtResource("3_qu8or")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Number" type="Label" parent="Row/Population" unique_id=2108309194]
+layout_mode = 2
+text = "47000"
+
+[node name="Increase" type="Label" parent="Row/Population" unique_id=1790471334]
+layout_mode = 2
+theme_type_variation = &"Muted"
+
+[node name="Soldiers" type="HBoxContainer" parent="Row" unique_id=1151360604]
+layout_mode = 2
+tooltip_text = "Soldiers"
+theme_override_constants/separation = 6
+script = ExtResource("1_yk3c7")
+value = 12000
+increase = 0
+title = "Soldiers"
+bound_to = "soldiers"
+
+[node name="Icon" type="TextureRect" parent="Row/Soldiers" unique_id=1263968877]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+texture = ExtResource("4_2kq0q")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Number" type="Label" parent="Row/Soldiers" unique_id=1278038321]
+layout_mode = 2
+text = "12000"
+
+[node name="Increase" type="Label" parent="Row/Soldiers" unique_id=34534535]
+layout_mode = 2
+theme_type_variation = &"Muted"
+
+[node name="Prestige" type="HBoxContainer" parent="Row" unique_id=1548185838]
+layout_mode = 2
+tooltip_text = "Prestige"
+theme_override_constants/separation = 6
+script = ExtResource("1_yk3c7")
+value = 35
+increase = 0
+title = "Prestige"
+bound_to = "prestige"
+
+[node name="Icon" type="TextureRect" parent="Row/Prestige" unique_id=1675877256]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+texture = ExtResource("5_6e3bb")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Number" type="Label" parent="Row/Prestige" unique_id=2022208695]
+layout_mode = 2
+text = "35"
+
+[node name="Increase" type="Label" parent="Row/Prestige" unique_id=1847329180]
+layout_mode = 2
+theme_type_variation = &"Muted"
+
+[node name="Spacer" type="Control" parent="Row" unique_id=1922132597]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="Time" type="HBoxContainer" parent="Row" unique_id=1715956360]
+layout_mode = 2
+theme_override_constants/separation = 4
+script = ExtResource("6_28y00")
+
+[node name="Date" type="Label" parent="Row/Time" unique_id=594193153]
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+text = "1 January 1200"
+
+[node name="Pause" type="Button" parent="Row/Time" unique_id=1507838267]
+custom_minimum_size = Vector2(34, 30)
+layout_mode = 2
+tooltip_text = "Pause"
+icon = ExtResource("7_kd6y0")
+expand_icon = true
+
+[node name="Speed1" type="Button" parent="Row/Time" unique_id=1033407591]
+custom_minimum_size = Vector2(34, 30)
+layout_mode = 2
+tooltip_text = "Speed 1"
+text = "›"
+
+[node name="Speed2" type="Button" parent="Row/Time" unique_id=2119350110]
+custom_minimum_size = Vector2(34, 30)
+layout_mode = 2
+tooltip_text = "Speed 2"
+text = "››"
+
+[node name="Speed3" type="Button" parent="Row/Time" unique_id=91679798]
+custom_minimum_size = Vector2(34, 30)
+layout_mode = 2
+tooltip_text = "Speed 3"
+text = "›››"

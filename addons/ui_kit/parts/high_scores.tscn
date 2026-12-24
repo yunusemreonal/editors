@@ -1,0 +1,185 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/window.gd" id="1_18gd0"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/crown.svg" id="2_tuy33"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/star.svg" id="3_5c1uy"]
+
+[node name="HighScores" type="PanelContainer" unique_id=129663950]
+custom_minimum_size = Vector2(320, 0)
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -79.5
+offset_top = -87.5
+offset_right = 79.5
+offset_bottom = 87.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"WindowPanel"
+script = ExtResource("1_18gd0")
+
+[node name="Layout" type="VBoxContainer" parent="." unique_id=629553098]
+layout_mode = 2
+
+[node name="TitleBar" type="PanelContainer" parent="Layout" unique_id=2034177157]
+layout_mode = 2
+theme_type_variation = &"TitleBar"
+
+[node name="Row" type="HBoxContainer" parent="Layout/TitleBar" unique_id=443018216]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Layout/TitleBar/Row" unique_id=1153062634]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Title"
+text = "High scores"
+
+[node name="Close" type="Button" parent="Layout/TitleBar/Row" unique_id=629046763]
+layout_mode = 2
+tooltip_text = "Close"
+theme_type_variation = &"FlatButton"
+text = "×"
+
+[node name="Content" type="VBoxContainer" parent="Layout" unique_id=100983205]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="1Alice" type="PanelContainer" parent="Layout/Content" unique_id=1306344921]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/1Alice" unique_id=1596172721]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Layout/Content/1Alice/Row" unique_id=1003433027]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("2_tuy33")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/1Alice/Row" unique_id=155334810]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/1Alice/Row/Texts" unique_id=1643640200]
+layout_mode = 2
+text = "1. Alice"
+
+[node name="Value" type="Label" parent="Layout/Content/1Alice/Row" unique_id=1605840521]
+layout_mode = 2
+text = "4,820"
+horizontal_alignment = 2
+
+[node name="2Mark" type="PanelContainer" parent="Layout/Content" unique_id=1411585669]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/2Mark" unique_id=518611426]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Layout/Content/2Mark/Row" unique_id=944658942]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("3_5c1uy")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/2Mark/Row" unique_id=1858683931]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/2Mark/Row/Texts" unique_id=207208968]
+layout_mode = 2
+text = "2. Mark"
+
+[node name="Value" type="Label" parent="Layout/Content/2Mark/Row" unique_id=1441469181]
+layout_mode = 2
+text = "4,100"
+horizontal_alignment = 2
+
+[node name="3Zoe" type="PanelContainer" parent="Layout/Content" unique_id=1900957260]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/3Zoe" unique_id=1849582869]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Layout/Content/3Zoe/Row" unique_id=2007213615]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("3_5c1uy")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/3Zoe/Row" unique_id=856831786]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/3Zoe/Row/Texts" unique_id=1348588723]
+layout_mode = 2
+text = "3. Zoe"
+
+[node name="Value" type="Label" parent="Layout/Content/3Zoe/Row" unique_id=1677921743]
+layout_mode = 2
+text = "3,950"
+horizontal_alignment = 2
+
+[node name="4John" type="PanelContainer" parent="Layout/Content" unique_id=251997411]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/4John" unique_id=1773633021]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/4John/Row" unique_id=262791467]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/4John/Row/Texts" unique_id=472695806]
+layout_mode = 2
+text = "4. John"
+
+[node name="Value" type="Label" parent="Layout/Content/4John/Row" unique_id=1342690642]
+layout_mode = 2
+text = "2,700"
+horizontal_alignment = 2
+
+[node name="5Oliver" type="PanelContainer" parent="Layout/Content" unique_id=1498594376]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/5Oliver" unique_id=755540238]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/5Oliver/Row" unique_id=366547316]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/5Oliver/Row/Texts" unique_id=1560756569]
+layout_mode = 2
+text = "5. Oliver"
+
+[node name="Value" type="Label" parent="Layout/Content/5Oliver/Row" unique_id=328786513]
+layout_mode = 2
+text = "1,240"
+horizontal_alignment = 2

@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/market.svg" id="1_mcgle"]
+[ext_resource type="Script" path="res://addons/ui_kit/scripts/cost_button.gd" id="2_tgh85"]
+
+[node name="Market" type="Button" unique_id=1162123547]
+custom_minimum_size = Vector2(84, 92)
+theme_type_variation = &"Slot"
+text = "Market
+100 gold"
+icon = ExtResource("1_mcgle")
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = true
+script = ExtResource("2_tgh85")
+title = "Market"
+text_format = "{title}
+{cost} gold"
+cost_value = "gold"

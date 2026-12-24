@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/scripts/bar.gd" id="1_452hq"]
+
+[node name="Experience" type="HBoxContainer" unique_id=1114017120]
+custom_minimum_size = Vector2(240, 0)
+theme_override_constants/separation = 6
+script = ExtResource("1_452hq")
+value = 45.0
+
+[node name="Level" type="Label" parent="." unique_id=1895420144]
+layout_mode = 2
+theme_type_variation = &"Accent"
+text = "Level 3"
+
+[node name="Bar" type="ProgressBar" parent="." unique_id=1893595235]
+custom_minimum_size = Vector2(160, 22)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_type_variation = &"ExperienceBar"
+value = 45.0
+show_percentage = false
+
+[node name="Text" type="Label" parent="Bar" unique_id=768074449]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
+theme_override_constants/outline_size = 4
+text = "45 / 100"
+horizontal_alignment = 1
+vertical_alignment = 1

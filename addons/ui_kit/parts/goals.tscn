@@ -1,0 +1,167 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/window.gd" id="1_8vbjr"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/gear.svg" id="2_t87xm"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/money.svg" id="3_4k1uf"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/lightning.svg" id="4_stwar"]
+
+[node name="Goals" type="PanelContainer" unique_id=1513269608]
+custom_minimum_size = Vector2(380, 0)
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -135.5
+offset_top = -96.5
+offset_right = 135.5
+offset_bottom = 96.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"WindowPanel"
+script = ExtResource("1_8vbjr")
+
+[node name="Layout" type="VBoxContainer" parent="." unique_id=142329533]
+layout_mode = 2
+
+[node name="TitleBar" type="PanelContainer" parent="Layout" unique_id=1947533578]
+layout_mode = 2
+theme_type_variation = &"TitleBar"
+
+[node name="Row" type="HBoxContainer" parent="Layout/TitleBar" unique_id=105584595]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Layout/TitleBar/Row" unique_id=678791793]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Title"
+text = "Goals"
+
+[node name="Close" type="Button" parent="Layout/TitleBar/Row" unique_id=925399587]
+layout_mode = 2
+tooltip_text = "Close"
+theme_type_variation = &"FlatButton"
+text = "×"
+
+[node name="Content" type="VBoxContainer" parent="Layout" unique_id=1780290090]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Make100Gears" type="PanelContainer" parent="Layout/Content" unique_id=2108505009]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/Make100Gears" unique_id=95877210]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Layout/Content/Make100Gears/Row" unique_id=1650597370]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("2_t87xm")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/Make100Gears/Row" unique_id=1640952997]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/Make100Gears/Row/Texts" unique_id=717544969]
+layout_mode = 2
+text = "Make 100 gears"
+
+[node name="Description" type="Label" parent="Layout/Content/Make100Gears/Row/Texts" unique_id=1211569209]
+layout_mode = 2
+theme_type_variation = &"Muted"
+text = "64 / 100"
+
+[node name="Bar" type="ProgressBar" parent="Layout/Content/Make100Gears/Row" unique_id=2033173171]
+custom_minimum_size = Vector2(90, 14)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"ExperienceBar"
+value = 64.0
+show_percentage = false
+
+[node name="Save10000Money" type="PanelContainer" parent="Layout/Content" unique_id=528117974]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/Save10000Money" unique_id=405871097]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Layout/Content/Save10000Money/Row" unique_id=1163353227]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("3_4k1uf")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/Save10000Money/Row" unique_id=778990015]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/Save10000Money/Row/Texts" unique_id=1373927001]
+layout_mode = 2
+text = "Save 10,000 money"
+
+[node name="Description" type="Label" parent="Layout/Content/Save10000Money/Row/Texts" unique_id=1624274530]
+layout_mode = 2
+theme_type_variation = &"Muted"
+text = "5.000 / 10.000"
+
+[node name="Bar" type="ProgressBar" parent="Layout/Content/Save10000Money/Row" unique_id=751247851]
+custom_minimum_size = Vector2(90, 14)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"ExperienceBar"
+value = 50.0
+show_percentage = false
+
+[node name="BuildAPowerPlant" type="PanelContainer" parent="Layout/Content" unique_id=167899431]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/BuildAPowerPlant" unique_id=1270014516]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Layout/Content/BuildAPowerPlant/Row" unique_id=147942895]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("4_stwar")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/BuildAPowerPlant/Row" unique_id=471800319]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/BuildAPowerPlant/Row/Texts" unique_id=1938862673]
+layout_mode = 2
+text = "Build a power plant"
+
+[node name="Description" type="Label" parent="Layout/Content/BuildAPowerPlant/Row/Texts" unique_id=494718086]
+layout_mode = 2
+theme_type_variation = &"Muted"
+text = "Done"
+
+[node name="Status" type="PanelContainer" parent="Layout/Content/BuildAPowerPlant/Row" unique_id=1923907779]
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+theme_type_variation = &"Tag"
+
+[node name="Text" type="Label" parent="Layout/Content/BuildAPowerPlant/Row/Status" unique_id=1179288243]
+layout_mode = 2
+theme_type_variation = &"TagText"
+text = "✓"

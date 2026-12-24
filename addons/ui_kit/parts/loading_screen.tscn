@@ -1,0 +1,60 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/scripts/bar.gd" id="1_du0v3"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_r8flq"]
+bg_color = Color(0.05, 0.06, 0.08, 0.92)
+
+[node name="LoadingScreen" type="PanelContainer" unique_id=1411005344]
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_r8flq")
+
+[node name="Center" type="CenterContainer" parent="." unique_id=720660937]
+layout_mode = 2
+
+[node name="Layout" type="VBoxContainer" parent="Center" unique_id=1309042948]
+custom_minimum_size = Vector2(460, 0)
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Center/Layout" unique_id=1621633501]
+layout_mode = 2
+theme_type_variation = &"Title"
+text = "Loading..."
+horizontal_alignment = 1
+
+[node name="Progress" type="HBoxContainer" parent="Center/Layout" unique_id=774313272]
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+theme_override_constants/separation = 6
+script = ExtResource("1_du0v3")
+value = 65.0
+text_format = "{percent}%"
+
+[node name="Bar" type="ProgressBar" parent="Center/Layout/Progress" unique_id=2034553970]
+custom_minimum_size = Vector2(160, 22)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_type_variation = &"ExperienceBar"
+value = 45.0
+show_percentage = false
+
+[node name="Text" type="Label" parent="Center/Layout/Progress/Bar" unique_id=1118419570]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
+theme_override_constants/outline_size = 4
+text = "65%"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Tip" type="Label" parent="Center/Layout" unique_id=653739389]
+layout_mode = 2
+theme_type_variation = &"Muted"
+text = "Tip: The space key pauses the game."
+horizontal_alignment = 1

@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[node name="Start" type="Button" unique_id=378827466]
+custom_minimum_size = Vector2(180, 46)
+theme_type_variation = &"AccentButton"
+text = "Start"

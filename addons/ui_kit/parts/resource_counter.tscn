@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/scripts/resource_counter.gd" id="1_84oct"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/money.svg" id="2_8kleq"]
+
+[node name="Gold" type="HBoxContainer" unique_id=18077132]
+tooltip_text = "Gold"
+theme_override_constants/separation = 6
+script = ExtResource("1_84oct")
+bound_to = "gold"
+
+[node name="Icon" type="TextureRect" parent="." unique_id=122570332]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+texture = ExtResource("2_8kleq")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Number" type="Label" parent="." unique_id=1831080476]
+layout_mode = 2
+text = "250"
+
+[node name="Increase" type="Label" parent="." unique_id=123380610]
+layout_mode = 2
+theme_type_variation = &"Muted"

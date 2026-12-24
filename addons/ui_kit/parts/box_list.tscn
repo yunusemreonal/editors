@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/scripts/list.gd" id="1_5y1vk"]
+[ext_resource type="Script" path="res://addons/ui_kit/scripts/item_slot.gd" id="2_4xkr8"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/sword.svg" id="3_6mynw"]
+
+[node name="BoxList" type="GridContainer" unique_id=2093866460]
+columns = 4
+script = ExtResource("1_5y1vk")
+
+[node name="Box" type="Button" parent="." unique_id=1538470931]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+theme_type_variation = &"Slot"
+icon_alignment = 1
+expand_icon = true
+script = ExtResource("2_4xkr8")
+picture = ExtResource("3_6mynw")
+count = 3
+item_name = "Sword"
+
+[node name="Count" type="Label" parent="Box" unique_id=29050697]
+layout_mode = 0
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -14.0
+offset_top = -27.0
+offset_right = -4.0
+offset_bottom = -4.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
+theme_override_constants/outline_size = 4
+text = "3"

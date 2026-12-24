@@ -1,0 +1,114 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/scripts/province_info.gd" id="1_nbv20"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/flag.svg" id="2_p47uw"]
+
+[node name="InfoBox" type="PanelContainer" unique_id=1403888239]
+custom_minimum_size = Vector2(300, 0)
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = -213.0
+offset_right = 176.0
+offset_bottom = -12.0
+grow_vertical = 0
+theme_type_variation = &"WindowPanel"
+script = ExtResource("1_nbv20")
+
+[node name="Layout" type="VBoxContainer" parent="." unique_id=1335222480]
+layout_mode = 2
+
+[node name="Top" type="HBoxContainer" parent="Layout" unique_id=951058587]
+layout_mode = 2
+
+[node name="Flag" type="TextureRect" parent="Layout/Top" unique_id=1182207628]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+texture = ExtResource("2_p47uw")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Names" type="VBoxContainer" parent="Layout/Top" unique_id=1400268044]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="ProvinceName" type="Label" parent="Layout/Top/Names" unique_id=819878248]
+layout_mode = 2
+theme_type_variation = &"Title"
+text = "Province name"
+
+[node name="CountryName" type="Label" parent="Layout/Top/Names" unique_id=1085870768]
+layout_mode = 2
+theme_type_variation = &"Muted"
+text = "Country name"
+
+[node name="Close" type="Button" parent="Layout/Top" unique_id=1361117154]
+layout_mode = 2
+size_flags_vertical = 0
+theme_type_variation = &"FlatButton"
+text = "×"
+
+[node name="@HSeparator@35" type="HSeparator" parent="Layout" unique_id=647648791]
+layout_mode = 2
+
+[node name="Info" type="GridContainer" parent="Layout" unique_id=1351379855]
+layout_mode = 2
+columns = 2
+
+[node name="PopulationName" type="Label" parent="Layout/Info" unique_id=868181342]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Muted"
+text = "Population"
+
+[node name="Population" type="Label" parent="Layout/Info" unique_id=616609044]
+layout_mode = 2
+text = "12,000"
+horizontal_alignment = 2
+
+[node name="IncomeName" type="Label" parent="Layout/Info" unique_id=303523970]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Muted"
+text = "Income"
+
+[node name="Income" type="Label" parent="Layout/Info" unique_id=1065619551]
+layout_mode = 2
+text = "+5 gold"
+horizontal_alignment = 2
+
+[node name="SoldiersName" type="Label" parent="Layout/Info" unique_id=1715378920]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Muted"
+text = "Soldiers"
+
+[node name="Soldiers" type="Label" parent="Layout/Info" unique_id=1720697758]
+layout_mode = 2
+text = "800"
+horizontal_alignment = 2
+
+[node name="BuildingName" type="Label" parent="Layout/Info" unique_id=1025674812]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Muted"
+text = "Building"
+
+[node name="Building" type="Label" parent="Layout/Info" unique_id=1233820585]
+layout_mode = 2
+text = "3"
+horizontal_alignment = 2
+
+[node name="Buttons" type="HBoxContainer" parent="Layout" unique_id=1984136751]
+layout_mode = 2
+
+[node name="Buildings" type="Button" parent="Layout/Buttons" unique_id=2111926344]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Buildings"
+
+[node name="Recruit" type="Button" parent="Layout/Buttons" unique_id=619075256]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Recruit"

@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/scripts/bound_text.gd" id="1_pes3m"]
+
+[node name="ValueText" type="Label" unique_id=1889976115]
+text = "Gold: {gold}"
+script = ExtResource("1_pes3m")
+template = "Gold: {gold}"

@@ -1,0 +1,244 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/lightning.svg" id="1_mdac6"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/heart.svg" id="2_vq1be"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/shield.svg" id="3_dd0tc"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/star.svg" id="4_pxo2f"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/eye.svg" id="5_ruojg"]
+
+[sub_resource type="InputEventKey" id="InputEventKey_tpqx3"]
+keycode = 81
+
+[sub_resource type="Shortcut" id="Shortcut_kch4e"]
+events = [SubResource("InputEventKey_tpqx3")]
+
+[sub_resource type="InputEventKey" id="InputEventKey_taaua"]
+keycode = 69
+
+[sub_resource type="Shortcut" id="Shortcut_ljcx5"]
+events = [SubResource("InputEventKey_taaua")]
+
+[sub_resource type="InputEventKey" id="InputEventKey_axud8"]
+keycode = 82
+
+[sub_resource type="Shortcut" id="Shortcut_x10o2"]
+events = [SubResource("InputEventKey_axud8")]
+
+[sub_resource type="InputEventKey" id="InputEventKey_fsns5"]
+keycode = 70
+
+[sub_resource type="Shortcut" id="Shortcut_2q4tg"]
+events = [SubResource("InputEventKey_fsns5")]
+
+[sub_resource type="InputEventKey" id="InputEventKey_itle2"]
+keycode = 71
+
+[sub_resource type="Shortcut" id="Shortcut_rs4by"]
+events = [SubResource("InputEventKey_itle2")]
+
+[node name="SpellBar" type="PanelContainer" unique_id=1878091005]
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -148.0
+offset_top = -140.0
+offset_right = 148.0
+offset_bottom = -84.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_type_variation = &"WindowPanel"
+
+[node name="Spells" type="HBoxContainer" parent="." unique_id=1945429895]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Lightning" type="Button" parent="Spells" unique_id=679198849]
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+tooltip_text = "Lightning · 20 mana (Q)"
+theme_type_variation = &"Slot"
+shortcut = SubResource("Shortcut_kch4e")
+icon = ExtResource("1_mdac6")
+expand_icon = true
+
+[node name="Key" type="Label" parent="Spells/Lightning" unique_id=889608162]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 1.0
+offset_right = 4.0
+offset_bottom = 1.0
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
+theme_override_constants/outline_size = 4
+text = "Q"
+
+[node name="Mana" type="Label" parent="Spells/Lightning" unique_id=1714365088]
+layout_mode = 0
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -22.0
+offset_top = -26.0
+offset_right = -3.0
+offset_bottom = -3.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.49803922, 0.72156864, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
+theme_override_constants/outline_size = 4
+text = "20"
+
+[node name="Healing" type="Button" parent="Spells" unique_id=1529901036]
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+tooltip_text = "Healing · 30 mana (E)"
+theme_type_variation = &"Slot"
+shortcut = SubResource("Shortcut_ljcx5")
+icon = ExtResource("2_vq1be")
+expand_icon = true
+
+[node name="Key" type="Label" parent="Spells/Healing" unique_id=470738076]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 1.0
+offset_right = 4.0
+offset_bottom = 1.0
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
+theme_override_constants/outline_size = 4
+text = "E"
+
+[node name="Mana" type="Label" parent="Spells/Healing" unique_id=804684650]
+layout_mode = 0
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -22.0
+offset_top = -26.0
+offset_right = -3.0
+offset_bottom = -3.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.49803922, 0.72156864, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
+theme_override_constants/outline_size = 4
+text = "30"
+
+[node name="Shield" type="Button" parent="Spells" unique_id=912497852]
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+tooltip_text = "Shield · 15 mana (R)"
+theme_type_variation = &"Slot"
+shortcut = SubResource("Shortcut_x10o2")
+icon = ExtResource("3_dd0tc")
+expand_icon = true
+
+[node name="Key" type="Label" parent="Spells/Shield" unique_id=856599080]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 1.0
+offset_right = 4.0
+offset_bottom = 1.0
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
+theme_override_constants/outline_size = 4
+text = "R"
+
+[node name="Mana" type="Label" parent="Spells/Shield" unique_id=650651043]
+layout_mode = 0
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -22.0
+offset_top = -26.0
+offset_right = -3.0
+offset_bottom = -3.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.49803922, 0.72156864, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
+theme_override_constants/outline_size = 4
+text = "15"
+
+[node name="MeteorShower" type="Button" parent="Spells" unique_id=661283953]
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+tooltip_text = "Meteor shower · 60 mana (F)"
+theme_type_variation = &"Slot"
+shortcut = SubResource("Shortcut_2q4tg")
+icon = ExtResource("4_pxo2f")
+expand_icon = true
+
+[node name="Key" type="Label" parent="Spells/MeteorShower" unique_id=803336826]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 1.0
+offset_right = 4.0
+offset_bottom = 1.0
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
+theme_override_constants/outline_size = 4
+text = "F"
+
+[node name="Mana" type="Label" parent="Spells/MeteorShower" unique_id=1730809344]
+layout_mode = 0
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -22.0
+offset_top = -26.0
+offset_right = -3.0
+offset_bottom = -3.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.49803922, 0.72156864, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
+theme_override_constants/outline_size = 4
+text = "60"
+
+[node name="Invisibility" type="Button" parent="Spells" unique_id=588213404]
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+tooltip_text = "Invisibility · 40 mana (G)"
+theme_type_variation = &"Slot"
+shortcut = SubResource("Shortcut_rs4by")
+icon = ExtResource("5_ruojg")
+expand_icon = true
+
+[node name="Key" type="Label" parent="Spells/Invisibility" unique_id=566137640]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 1.0
+offset_right = 4.0
+offset_bottom = 1.0
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
+theme_override_constants/outline_size = 4
+text = "G"
+
+[node name="Mana" type="Label" parent="Spells/Invisibility" unique_id=1611111426]
+layout_mode = 0
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -22.0
+offset_top = -26.0
+offset_right = -3.0
+offset_bottom = -3.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.49803922, 0.72156864, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
+theme_override_constants/outline_size = 4
+text = "40"

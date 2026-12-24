@@ -1,0 +1,173 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/window.gd" id="1_2gtgw"]
+[ext_resource type="Script" path="res://addons/ui_kit/scripts/resource_counter.gd" id="2_83ebn"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/money.svg" id="3_kdkav"]
+[ext_resource type="Script" path="res://addons/ui_kit/scripts/list.gd" id="4_6x0t2"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/sword.svg" id="5_i4oy7"]
+[ext_resource type="Script" path="res://addons/ui_kit/scripts/cost_button.gd" id="6_sm0ys"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/shield.svg" id="7_2g7up"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/heart.svg" id="8_nmgyx"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/key.svg" id="9_vaxpb"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/book.svg" id="10_2esqb"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/letter.svg" id="11_0bfbc"]
+
+[node name="Merchant" type="PanelContainer" unique_id=1051739702]
+custom_minimum_size = Vector2(380, 0)
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -166.0
+offset_top = -121.5
+offset_right = 166.0
+offset_bottom = 121.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"WindowPanel"
+script = ExtResource("1_2gtgw")
+
+[node name="Layout" type="VBoxContainer" parent="." unique_id=2122280057]
+layout_mode = 2
+
+[node name="TitleBar" type="PanelContainer" parent="Layout" unique_id=396317549]
+layout_mode = 2
+theme_type_variation = &"TitleBar"
+
+[node name="Row" type="HBoxContainer" parent="Layout/TitleBar" unique_id=1297391634]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Layout/TitleBar/Row" unique_id=1923375078]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Title"
+text = "Merchant"
+
+[node name="Close" type="Button" parent="Layout/TitleBar/Row" unique_id=691970656]
+layout_mode = 2
+tooltip_text = "Close"
+theme_type_variation = &"FlatButton"
+text = "×"
+
+[node name="Content" type="VBoxContainer" parent="Layout" unique_id=1724881955]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Gold" type="HBoxContainer" parent="Layout/Content" unique_id=851027482]
+layout_mode = 2
+tooltip_text = "Gold"
+theme_override_constants/separation = 6
+script = ExtResource("2_83ebn")
+value = 120
+increase = 0
+bound_to = "gold"
+
+[node name="Icon" type="TextureRect" parent="Layout/Content/Gold" unique_id=167280570]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+texture = ExtResource("3_kdkav")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Number" type="Label" parent="Layout/Content/Gold" unique_id=1067234467]
+layout_mode = 2
+text = "120"
+
+[node name="Increase" type="Label" parent="Layout/Content/Gold" unique_id=1273402579]
+layout_mode = 2
+theme_type_variation = &"Muted"
+
+[node name="Goods" type="GridContainer" parent="Layout/Content" unique_id=1677836099]
+layout_mode = 2
+columns = 4
+script = ExtResource("4_6x0t2")
+
+[node name="Sword" type="Button" parent="Layout/Content/Goods" unique_id=1296303754]
+custom_minimum_size = Vector2(80, 88)
+layout_mode = 2
+theme_type_variation = &"Slot"
+icon = ExtResource("5_i4oy7")
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = true
+script = ExtResource("6_sm0ys")
+title = "Sword"
+cost = 50
+text_format = "{title}
+{cost} gold"
+cost_value = "gold"
+
+[node name="Shield" type="Button" parent="Layout/Content/Goods" unique_id=750024539]
+custom_minimum_size = Vector2(80, 88)
+layout_mode = 2
+theme_type_variation = &"Slot"
+icon = ExtResource("7_2g7up")
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = true
+script = ExtResource("6_sm0ys")
+title = "Shield"
+cost = 40
+text_format = "{title}
+{cost} gold"
+cost_value = "gold"
+
+[node name="Potion" type="Button" parent="Layout/Content/Goods" unique_id=1580200009]
+custom_minimum_size = Vector2(80, 88)
+layout_mode = 2
+theme_type_variation = &"Slot"
+icon = ExtResource("8_nmgyx")
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = true
+script = ExtResource("6_sm0ys")
+title = "Potion"
+cost = 15
+text_format = "{title}
+{cost} gold"
+cost_value = "gold"
+
+[node name="Key" type="Button" parent="Layout/Content/Goods" unique_id=1129047106]
+custom_minimum_size = Vector2(80, 88)
+layout_mode = 2
+theme_type_variation = &"Slot"
+icon = ExtResource("9_vaxpb")
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = true
+script = ExtResource("6_sm0ys")
+title = "Key"
+cost = 25
+text_format = "{title}
+{cost} gold"
+cost_value = "gold"
+
+[node name="SpellBook" type="Button" parent="Layout/Content/Goods" unique_id=934005931]
+custom_minimum_size = Vector2(80, 88)
+layout_mode = 2
+theme_type_variation = &"Slot"
+icon = ExtResource("10_2esqb")
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = true
+script = ExtResource("6_sm0ys")
+title = "Spell book"
+cost = 80
+text_format = "{title}
+{cost} gold"
+cost_value = "gold"
+
+[node name="Map" type="Button" parent="Layout/Content/Goods" unique_id=1862391594]
+custom_minimum_size = Vector2(80, 88)
+layout_mode = 2
+theme_type_variation = &"Slot"
+icon = ExtResource("11_0bfbc")
+icon_alignment = 1
+vertical_icon_alignment = 0
+expand_icon = true
+script = ExtResource("6_sm0ys")
+title = "Map"
+cost = 30
+text_format = "{title}
+{cost} gold"
+cost_value = "gold"

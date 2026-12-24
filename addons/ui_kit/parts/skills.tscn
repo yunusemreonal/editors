@@ -1,0 +1,240 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/window.gd" id="1_bfcdi"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/sword.svg" id="2_nlnmj"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/shield.svg" id="3_6hco1"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/lightning.svg" id="4_cyqyx"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/heart.svg" id="5_nee2v"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/eye.svg" id="6_w7op8"]
+
+[node name="Skills" type="PanelContainer" unique_id=767152934]
+custom_minimum_size = Vector2(360, 0)
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -94.5
+offset_top = -116.5
+offset_right = 94.5
+offset_bottom = 116.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"WindowPanel"
+script = ExtResource("1_bfcdi")
+hotkey = 75
+
+[node name="Layout" type="VBoxContainer" parent="." unique_id=1453348252]
+layout_mode = 2
+
+[node name="TitleBar" type="PanelContainer" parent="Layout" unique_id=1005669204]
+layout_mode = 2
+theme_type_variation = &"TitleBar"
+
+[node name="Row" type="HBoxContainer" parent="Layout/TitleBar" unique_id=1961972265]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Layout/TitleBar/Row" unique_id=1797475216]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Title"
+text = "Skills"
+
+[node name="Close" type="Button" parent="Layout/TitleBar/Row" unique_id=627280753]
+layout_mode = 2
+tooltip_text = "Close"
+theme_type_variation = &"FlatButton"
+text = "×"
+
+[node name="Content" type="VBoxContainer" parent="Layout" unique_id=1224818115]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Top" type="Label" parent="Layout/Content" unique_id=772861856]
+layout_mode = 2
+theme_type_variation = &"Accent"
+text = "Points to spend: 3"
+
+[node name="SwordMastery" type="PanelContainer" parent="Layout/Content" unique_id=759421743]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/SwordMastery" unique_id=1966863909]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Layout/Content/SwordMastery/Row" unique_id=749197827]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("2_nlnmj")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/SwordMastery/Row" unique_id=373837318]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/SwordMastery/Row/Texts" unique_id=1381238302]
+layout_mode = 2
+text = "Sword mastery"
+
+[node name="Value" type="Label" parent="Layout/Content/SwordMastery/Row" unique_id=1081183995]
+layout_mode = 2
+text = "3/5"
+horizontal_alignment = 2
+
+[node name="Increase" type="Button" parent="Layout/Content/SwordMastery/Row" unique_id=1877209968]
+custom_minimum_size = Vector2(34, 0)
+layout_mode = 2
+size_flags_vertical = 4
+text = "+"
+
+[node name="Defense" type="PanelContainer" parent="Layout/Content" unique_id=719104573]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/Defense" unique_id=140909441]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Layout/Content/Defense/Row" unique_id=635569740]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("3_6hco1")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/Defense/Row" unique_id=1320079545]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/Defense/Row/Texts" unique_id=40334533]
+layout_mode = 2
+text = "Defense"
+
+[node name="Value" type="Label" parent="Layout/Content/Defense/Row" unique_id=1056499228]
+layout_mode = 2
+text = "1/5"
+horizontal_alignment = 2
+
+[node name="Increase" type="Button" parent="Layout/Content/Defense/Row" unique_id=1049272786]
+custom_minimum_size = Vector2(34, 0)
+layout_mode = 2
+size_flags_vertical = 4
+text = "+"
+
+[node name="Lightning" type="PanelContainer" parent="Layout/Content" unique_id=2002126346]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/Lightning" unique_id=178283110]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Layout/Content/Lightning/Row" unique_id=64811149]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("4_cyqyx")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/Lightning/Row" unique_id=1091218731]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/Lightning/Row/Texts" unique_id=1327722904]
+layout_mode = 2
+text = "Lightning"
+
+[node name="Value" type="Label" parent="Layout/Content/Lightning/Row" unique_id=1418887014]
+layout_mode = 2
+text = "0/3"
+horizontal_alignment = 2
+
+[node name="Increase" type="Button" parent="Layout/Content/Lightning/Row" unique_id=1589269238]
+custom_minimum_size = Vector2(34, 0)
+layout_mode = 2
+size_flags_vertical = 4
+text = "+"
+
+[node name="Healing" type="PanelContainer" parent="Layout/Content" unique_id=1822402002]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/Healing" unique_id=2073815013]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Layout/Content/Healing/Row" unique_id=2033585379]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("5_nee2v")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/Healing/Row" unique_id=1379580904]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/Healing/Row/Texts" unique_id=1137788651]
+layout_mode = 2
+text = "Healing"
+
+[node name="Value" type="Label" parent="Layout/Content/Healing/Row" unique_id=1250760948]
+layout_mode = 2
+text = "2/3"
+horizontal_alignment = 2
+
+[node name="Increase" type="Button" parent="Layout/Content/Healing/Row" unique_id=1724201711]
+custom_minimum_size = Vector2(34, 0)
+layout_mode = 2
+size_flags_vertical = 4
+text = "+"
+
+[node name="Stealth" type="PanelContainer" parent="Layout/Content" unique_id=2003512577]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/Stealth" unique_id=1248677907]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Layout/Content/Stealth/Row" unique_id=777258003]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("6_w7op8")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/Stealth/Row" unique_id=1369438759]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/Stealth/Row/Texts" unique_id=1204486040]
+layout_mode = 2
+text = "Stealth"
+
+[node name="Value" type="Label" parent="Layout/Content/Stealth/Row" unique_id=370092984]
+layout_mode = 2
+text = "0/5"
+horizontal_alignment = 2
+
+[node name="Increase" type="Button" parent="Layout/Content/Stealth/Row" unique_id=2075723912]
+custom_minimum_size = Vector2(34, 0)
+layout_mode = 2
+size_flags_vertical = 4
+text = "+"

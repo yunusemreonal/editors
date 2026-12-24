@@ -1,0 +1,218 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/window.gd" id="1_csmyw"]
+
+[node name="Controls" type="PanelContainer" unique_id=1208734526]
+custom_minimum_size = Vector2(340, 0)
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -81.5
+offset_top = -96.5
+offset_right = 81.5
+offset_bottom = 96.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"WindowPanel"
+script = ExtResource("1_csmyw")
+
+[node name="Layout" type="VBoxContainer" parent="." unique_id=1680923963]
+layout_mode = 2
+
+[node name="TitleBar" type="PanelContainer" parent="Layout" unique_id=852627642]
+layout_mode = 2
+theme_type_variation = &"TitleBar"
+
+[node name="Row" type="HBoxContainer" parent="Layout/TitleBar" unique_id=16474520]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Layout/TitleBar/Row" unique_id=218127580]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Title"
+text = "Controls"
+
+[node name="Close" type="Button" parent="Layout/TitleBar/Row" unique_id=1808425506]
+layout_mode = 2
+tooltip_text = "Close"
+theme_type_variation = &"FlatButton"
+text = "×"
+
+[node name="Content" type="VBoxContainer" parent="Layout" unique_id=2094249973]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Walk" type="PanelContainer" parent="Layout/Content" unique_id=1696460530]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/Walk" unique_id=821421364]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/Walk/Row" unique_id=1668869674]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/Walk/Row/Texts" unique_id=1400927624]
+layout_mode = 2
+text = "Walk"
+
+[node name="Status" type="PanelContainer" parent="Layout/Content/Walk/Row" unique_id=92716531]
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+theme_type_variation = &"Tag"
+
+[node name="Text" type="Label" parent="Layout/Content/Walk/Row/Status" unique_id=98716850]
+layout_mode = 2
+theme_type_variation = &"TagText"
+text = "W A S D"
+
+[node name="JumpPause" type="PanelContainer" parent="Layout/Content" unique_id=529142712]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/JumpPause" unique_id=422717096]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/JumpPause/Row" unique_id=1407236441]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/JumpPause/Row/Texts" unique_id=207394670]
+layout_mode = 2
+text = "Jump / pause"
+
+[node name="Status" type="PanelContainer" parent="Layout/Content/JumpPause/Row" unique_id=165795506]
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+theme_type_variation = &"Tag"
+
+[node name="Text" type="Label" parent="Layout/Content/JumpPause/Row/Status" unique_id=226863469]
+layout_mode = 2
+theme_type_variation = &"TagText"
+text = "Spacer"
+
+[node name="Menu" type="PanelContainer" parent="Layout/Content" unique_id=38326932]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/Menu" unique_id=1447655568]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/Menu/Row" unique_id=220962663]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/Menu/Row/Texts" unique_id=2038076686]
+layout_mode = 2
+text = "Menu"
+
+[node name="Status" type="PanelContainer" parent="Layout/Content/Menu/Row" unique_id=2102536481]
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+theme_type_variation = &"Tag"
+
+[node name="Text" type="Label" parent="Layout/Content/Menu/Row/Status" unique_id=313509254]
+layout_mode = 2
+theme_type_variation = &"TagText"
+text = "Esc"
+
+[node name="Bag" type="PanelContainer" parent="Layout/Content" unique_id=2067858341]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/Bag" unique_id=1631743147]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/Bag/Row" unique_id=329939301]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/Bag/Row/Texts" unique_id=336376169]
+layout_mode = 2
+text = "Bag"
+
+[node name="Status" type="PanelContainer" parent="Layout/Content/Bag/Row" unique_id=485986211]
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+theme_type_variation = &"Tag"
+
+[node name="Text" type="Label" parent="Layout/Content/Bag/Row/Status" unique_id=150856442]
+layout_mode = 2
+theme_type_variation = &"TagText"
+text = "I"
+
+[node name="Character" type="PanelContainer" parent="Layout/Content" unique_id=1694952531]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/Character" unique_id=1925753650]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/Character/Row" unique_id=261639084]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/Character/Row/Texts" unique_id=820852881]
+layout_mode = 2
+text = "Character"
+
+[node name="Status" type="PanelContainer" parent="Layout/Content/Character/Row" unique_id=1187746169]
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+theme_type_variation = &"Tag"
+
+[node name="Text" type="Label" parent="Layout/Content/Character/Row/Status" unique_id=1188215169]
+layout_mode = 2
+theme_type_variation = &"TagText"
+text = "C"
+
+[node name="Quests" type="PanelContainer" parent="Layout/Content" unique_id=114494630]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/Quests" unique_id=391203737]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/Quests/Row" unique_id=958526851]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/Quests/Row/Texts" unique_id=2030081440]
+layout_mode = 2
+text = "Quests"
+
+[node name="Status" type="PanelContainer" parent="Layout/Content/Quests/Row" unique_id=1441225782]
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+theme_type_variation = &"Tag"
+
+[node name="Text" type="Label" parent="Layout/Content/Quests/Row/Status" unique_id=1975544973]
+layout_mode = 2
+theme_type_variation = &"TagText"
+text = "J"

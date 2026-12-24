@@ -1,0 +1,143 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/factory.svg" id="1_pveu0"]
+[ext_resource type="Script" path="res://addons/ui_kit/scripts/bar.gd" id="2_k4wt8"]
+
+[node name="MachinePanel" type="PanelContainer" unique_id=1483090765]
+custom_minimum_size = Vector2(260, 0)
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -252.0
+offset_top = -73.5
+offset_right = -12.0
+offset_bottom = 73.5
+grow_horizontal = 0
+grow_vertical = 2
+theme_type_variation = &"WindowPanel"
+
+[node name="Layout" type="VBoxContainer" parent="." unique_id=1164191430]
+layout_mode = 2
+
+[node name="Top" type="HBoxContainer" parent="Layout" unique_id=1818189107]
+layout_mode = 2
+
+[node name="Icon" type="TextureRect" parent="Layout/Top" unique_id=1842636395]
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+texture = ExtResource("1_pveu0")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Names" type="VBoxContainer" parent="Layout/Top" unique_id=1379823466]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Top/Names" unique_id=1641712814]
+layout_mode = 2
+theme_type_variation = &"Title"
+text = "Press machine"
+
+[node name="Recipe" type="Label" parent="Layout/Top/Names" unique_id=1680241454]
+layout_mode = 2
+theme_type_variation = &"Muted"
+text = "Iron → Gears"
+
+[node name="Status" type="PanelContainer" parent="Layout/Top" unique_id=925066418]
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 0
+theme_type_variation = &"Tag"
+
+[node name="Text" type="Label" parent="Layout/Top/Status" unique_id=2122081615]
+layout_mode = 2
+theme_type_variation = &"TagText"
+text = "Working"
+
+[node name="@HSeparator@50" type="HSeparator" parent="Layout" unique_id=1525256887]
+layout_mode = 2
+
+[node name="Energy" type="HBoxContainer" parent="Layout" unique_id=676772970]
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+theme_override_constants/separation = 6
+script = ExtResource("2_k4wt8")
+value = 70.0
+text_format = "{percent}%"
+
+[node name="Name" type="Label" parent="Layout/Energy" unique_id=488079506]
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+theme_type_variation = &"Accent"
+text = "Energy"
+
+[node name="Bar" type="ProgressBar" parent="Layout/Energy" unique_id=630214992]
+custom_minimum_size = Vector2(160, 22)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_type_variation = &"ExperienceBar"
+value = 45.0
+show_percentage = false
+
+[node name="Text" type="Label" parent="Layout/Energy/Bar" unique_id=703481581]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
+theme_override_constants/outline_size = 4
+text = "70%"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Production" type="HBoxContainer" parent="Layout" unique_id=1216393830]
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+theme_override_constants/separation = 6
+script = ExtResource("2_k4wt8")
+value = 45.0
+text_format = "{percent}%"
+
+[node name="Name" type="Label" parent="Layout/Production" unique_id=1040821734]
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+theme_type_variation = &"Accent"
+text = "Production"
+
+[node name="Bar" type="ProgressBar" parent="Layout/Production" unique_id=1073633781]
+custom_minimum_size = Vector2(160, 22)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_type_variation = &"ExperienceBar"
+value = 45.0
+show_percentage = false
+
+[node name="Text" type="Label" parent="Layout/Production/Bar" unique_id=292601450]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
+theme_override_constants/outline_size = 4
+text = "45%"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Buttons" type="HBoxContainer" parent="Layout" unique_id=1916981770]
+layout_mode = 2
+
+[node name="Pause" type="Button" parent="Layout/Buttons" unique_id=385855376]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Pause"
+
+[node name="Upgrade" type="Button" parent="Layout/Buttons" unique_id=1840636706]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Upgrade"

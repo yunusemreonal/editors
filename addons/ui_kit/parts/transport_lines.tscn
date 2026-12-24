@@ -1,0 +1,227 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/window.gd" id="1_g3edg"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/iron.svg" id="2_xxqdv"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/gear.svg" id="3_t0i8b"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/oil.svg" id="4_xsp5m"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/tank.svg" id="5_i3cyh"]
+
+[node name="TransportLines" type="PanelContainer" unique_id=389067113]
+custom_minimum_size = Vector2(420, 0)
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -98.5
+offset_top = -143.5
+offset_right = 98.5
+offset_bottom = 143.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"WindowPanel"
+script = ExtResource("1_g3edg")
+
+[node name="Layout" type="VBoxContainer" parent="." unique_id=1324562133]
+layout_mode = 2
+
+[node name="TitleBar" type="PanelContainer" parent="Layout" unique_id=734806654]
+layout_mode = 2
+theme_type_variation = &"TitleBar"
+
+[node name="Row" type="HBoxContainer" parent="Layout/TitleBar" unique_id=2051323335]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Layout/TitleBar/Row" unique_id=1454323007]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Title"
+text = "Transport lines"
+
+[node name="Close" type="Button" parent="Layout/TitleBar/Row" unique_id=463094988]
+layout_mode = 2
+tooltip_text = "Close"
+theme_type_variation = &"FlatButton"
+text = "×"
+
+[node name="Content" type="VBoxContainer" parent="Layout" unique_id=1848366735]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="MinePress" type="PanelContainer" parent="Layout/Content" unique_id=1794127705]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/MinePress" unique_id=970290567]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Layout/Content/MinePress/Row" unique_id=1992969814]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("2_xxqdv")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/MinePress/Row" unique_id=14632801]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/MinePress/Row/Texts" unique_id=1731253917]
+layout_mode = 2
+text = "Mine → Press"
+
+[node name="Description" type="Label" parent="Layout/Content/MinePress/Row/Texts" unique_id=1237542469]
+layout_mode = 2
+theme_type_variation = &"Muted"
+text = "Belt · 30/min"
+
+[node name="Status" type="PanelContainer" parent="Layout/Content/MinePress/Row" unique_id=554863343]
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+theme_type_variation = &"Tag"
+
+[node name="Text" type="Label" parent="Layout/Content/MinePress/Row/Status" unique_id=819677561]
+layout_mode = 2
+theme_type_variation = &"TagText"
+text = "Flowing"
+
+[node name="PressStorage" type="PanelContainer" parent="Layout/Content" unique_id=1182378623]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/PressStorage" unique_id=329889729]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Layout/Content/PressStorage/Row" unique_id=513597544]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("3_t0i8b")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/PressStorage/Row" unique_id=386913937]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/PressStorage/Row/Texts" unique_id=590569870]
+layout_mode = 2
+text = "Press → Storage"
+
+[node name="Description" type="Label" parent="Layout/Content/PressStorage/Row/Texts" unique_id=2028867731]
+layout_mode = 2
+theme_type_variation = &"Muted"
+text = "Belt · 15/min"
+
+[node name="Status" type="PanelContainer" parent="Layout/Content/PressStorage/Row" unique_id=722736493]
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+theme_type_variation = &"Tag"
+
+[node name="Text" type="Label" parent="Layout/Content/PressStorage/Row/Status" unique_id=1517369030]
+layout_mode = 2
+theme_type_variation = &"TagText"
+text = "Flowing"
+
+[node name="WellRefinery" type="PanelContainer" parent="Layout/Content" unique_id=799137499]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/WellRefinery" unique_id=644130810]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Layout/Content/WellRefinery/Row" unique_id=724515724]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("4_xsp5m")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/WellRefinery/Row" unique_id=578375236]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/WellRefinery/Row/Texts" unique_id=2105932128]
+layout_mode = 2
+text = "Well → Refinery"
+
+[node name="Description" type="Label" parent="Layout/Content/WellRefinery/Row/Texts" unique_id=301925412]
+layout_mode = 2
+theme_type_variation = &"Muted"
+text = "Pipe · 60/min"
+
+[node name="Status" type="PanelContainer" parent="Layout/Content/WellRefinery/Row" unique_id=116104889]
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+theme_type_variation = &"Tag"
+
+[node name="Text" type="Label" parent="Layout/Content/WellRefinery/Row/Status" unique_id=1714286310]
+layout_mode = 2
+theme_type_variation = &"TagText"
+text = "Blocked"
+
+[node name="StorageHarbor" type="PanelContainer" parent="Layout/Content" unique_id=411985338]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/StorageHarbor" unique_id=968290485]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Layout/Content/StorageHarbor/Row" unique_id=613135135]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("5_i3cyh")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/StorageHarbor/Row" unique_id=658531071]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/StorageHarbor/Row/Texts" unique_id=1903386234]
+layout_mode = 2
+text = "Storage → Harbor"
+
+[node name="Description" type="Label" parent="Layout/Content/StorageHarbor/Row/Texts" unique_id=190032887]
+layout_mode = 2
+theme_type_variation = &"Muted"
+text = "Truck ×2"
+
+[node name="Status" type="PanelContainer" parent="Layout/Content/StorageHarbor/Row" unique_id=1388260166]
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+theme_type_variation = &"Tag"
+
+[node name="Text" type="Label" parent="Layout/Content/StorageHarbor/Row/Status" unique_id=136192829]
+layout_mode = 2
+theme_type_variation = &"TagText"
+text = "On the way"
+
+[node name="Buttons" type="HBoxContainer" parent="Layout/Content" unique_id=303553690]
+layout_mode = 2
+alignment = 2
+
+[node name="NewLine" type="Button" parent="Layout/Content/Buttons" unique_id=228705204]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"AccentButton"
+text = "New line"

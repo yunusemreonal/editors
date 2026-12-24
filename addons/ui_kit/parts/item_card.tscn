@@ -1,0 +1,114 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/window.gd" id="1_dyw0x"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/sword.svg" id="2_qrwwx"]
+
+[node name="ItemCard" type="PanelContainer" unique_id=1629841817]
+custom_minimum_size = Vector2(320, 0)
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -91.5
+offset_top = -102.0
+offset_right = 91.5
+offset_bottom = 102.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"WindowPanel"
+script = ExtResource("1_dyw0x")
+draggable = false
+
+[node name="Layout" type="VBoxContainer" parent="." unique_id=1850170480]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Top" type="HBoxContainer" parent="Layout" unique_id=1299931486]
+layout_mode = 2
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Layout/Top" unique_id=1033418381]
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+texture = ExtResource("2_qrwwx")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Layout/Top" unique_id=1624954748]
+layout_mode = 2
+theme_type_variation = &"Title"
+text = "Fire Sword"
+
+[node name="Rarity" type="PanelContainer" parent="Layout/Top" unique_id=278198664]
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+theme_type_variation = &"Tag"
+
+[node name="Text" type="Label" parent="Layout/Top/Rarity" unique_id=351134662]
+layout_mode = 2
+theme_type_variation = &"TagText"
+text = "Rare"
+
+[node name="Text" type="Label" parent="Layout" unique_id=1714124548]
+layout_mode = 2
+text = "Found in the dragon's lair. Burns."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Info" type="GridContainer" parent="Layout" unique_id=1551638101]
+layout_mode = 2
+columns = 2
+
+[node name="AttackName" type="Label" parent="Layout/Info" unique_id=1411496579]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Muted"
+text = "Attack"
+
+[node name="Attack" type="Label" parent="Layout/Info" unique_id=1354981663]
+layout_mode = 2
+text = "+12"
+horizontal_alignment = 2
+
+[node name="SpeedName" type="Label" parent="Layout/Info" unique_id=467536270]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Muted"
+text = "Speed"
+
+[node name="Speed" type="Label" parent="Layout/Info" unique_id=2057648603]
+layout_mode = 2
+text = "+3"
+horizontal_alignment = 2
+
+[node name="FireDamageName" type="Label" parent="Layout/Info" unique_id=733044612]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Muted"
+text = "Fire damage"
+
+[node name="FireDamage" type="Label" parent="Layout/Info" unique_id=174377144]
+layout_mode = 2
+text = "+5"
+horizontal_alignment = 2
+
+[node name="Buttons" type="HBoxContainer" parent="Layout" unique_id=1515141365]
+layout_mode = 2
+alignment = 2
+
+[node name="Equip" type="Button" parent="Layout/Buttons" unique_id=198798155]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"AccentButton"
+text = "Equip"
+
+[node name="Drop" type="Button" parent="Layout/Buttons" unique_id=1762483648]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Drop"
+
+[connection signal="pressed" from="Layout/Buttons/Equip" to="." method="close"]
+[connection signal="pressed" from="Layout/Buttons/Drop" to="." method="close"]

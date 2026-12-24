@@ -1,0 +1,121 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/window.gd" id="1_akpjr"]
+
+[node name="QuestList" type="PanelContainer" unique_id=1024751937]
+custom_minimum_size = Vector2(360, 0)
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -267.0
+offset_top = -96.5
+offset_right = -12.0
+offset_bottom = 96.5
+grow_horizontal = 0
+grow_vertical = 2
+theme_type_variation = &"WindowPanel"
+script = ExtResource("1_akpjr")
+hotkey = 74
+
+[node name="Layout" type="VBoxContainer" parent="." unique_id=1687403376]
+layout_mode = 2
+
+[node name="TitleBar" type="PanelContainer" parent="Layout" unique_id=1226683859]
+layout_mode = 2
+theme_type_variation = &"TitleBar"
+
+[node name="Row" type="HBoxContainer" parent="Layout/TitleBar" unique_id=2064183619]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Layout/TitleBar/Row" unique_id=1588640485]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Title"
+text = "Quests"
+
+[node name="Close" type="Button" parent="Layout/TitleBar/Row" unique_id=1449352977]
+layout_mode = 2
+tooltip_text = "Close"
+theme_type_variation = &"FlatButton"
+text = "×"
+
+[node name="Content" type="VBoxContainer" parent="Layout" unique_id=885277586]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="GoToTheVillage" type="PanelContainer" parent="Layout/Content" unique_id=1475889856]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/GoToTheVillage" unique_id=1833150202]
+layout_mode = 2
+
+[node name="Done" type="CheckBox" parent="Layout/Content/GoToTheVillage/Row" unique_id=315406744]
+layout_mode = 2
+size_flags_vertical = 4
+button_pressed = true
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/GoToTheVillage/Row" unique_id=347051839]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Title" type="Label" parent="Layout/Content/GoToTheVillage/Row/Texts" unique_id=1939187477]
+layout_mode = 2
+theme_type_variation = &"Muted"
+text = "Go to the village"
+
+[node name="Description" type="Label" parent="Layout/Content/GoToTheVillage/Row/Texts" unique_id=2056628124]
+layout_mode = 2
+theme_type_variation = &"Muted"
+text = "Talk to the old man."
+
+[node name="DriveOffTheWolves" type="PanelContainer" parent="Layout/Content" unique_id=1714347021]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/DriveOffTheWolves" unique_id=783301207]
+layout_mode = 2
+
+[node name="Done" type="CheckBox" parent="Layout/Content/DriveOffTheWolves/Row" unique_id=395560495]
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/DriveOffTheWolves/Row" unique_id=1379915988]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Title" type="Label" parent="Layout/Content/DriveOffTheWolves/Row/Texts" unique_id=421594468]
+layout_mode = 2
+theme_type_variation = &"Accent"
+text = "Drive off the wolves"
+
+[node name="Description" type="Label" parent="Layout/Content/DriveOffTheWolves/Row/Texts" unique_id=1426589126]
+layout_mode = 2
+theme_type_variation = &"Muted"
+text = "Defeat 5 wolves in the forest. (2/5)"
+
+[node name="RepairTheSword" type="PanelContainer" parent="Layout/Content" unique_id=921645323]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/RepairTheSword" unique_id=578654274]
+layout_mode = 2
+
+[node name="Done" type="CheckBox" parent="Layout/Content/RepairTheSword/Row" unique_id=1635701752]
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/RepairTheSword/Row" unique_id=1997324267]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Title" type="Label" parent="Layout/Content/RepairTheSword/Row/Texts" unique_id=866270843]
+layout_mode = 2
+theme_type_variation = &"Accent"
+text = "Repair the sword"
+
+[node name="Description" type="Label" parent="Layout/Content/RepairTheSword/Row/Texts" unique_id=1105936737]
+layout_mode = 2
+theme_type_variation = &"Muted"
+text = "Take 3 iron to the blacksmith."

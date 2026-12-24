@@ -1,0 +1,41 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/bell.svg" id="1_kn3hl"]
+
+[node name="Notice" type="PanelContainer" unique_id=1027932941]
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -268.0
+offset_top = -62.0
+offset_right = -12.0
+offset_bottom = -12.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_type_variation = &"WindowPanel"
+
+[node name="Row" type="HBoxContainer" parent="." unique_id=54864935]
+layout_mode = 2
+
+[node name="Icon" type="TextureRect" parent="Row" unique_id=397396742]
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+texture = ExtResource("1_kn3hl")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Row" unique_id=1007999419]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Title" type="Label" parent="Row/Texts" unique_id=305588984]
+layout_mode = 2
+theme_type_variation = &"Accent"
+text = "Notice"
+
+[node name="Text" type="Label" parent="Row/Texts" unique_id=2127196513]
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+text = "A new event happened."
+autowrap_mode = 3

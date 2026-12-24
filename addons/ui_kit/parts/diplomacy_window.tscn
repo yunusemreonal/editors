@@ -1,0 +1,306 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/window.gd" id="1_xdrfp"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_o5e47"]
+bg_color = Color(0.22745098, 0.43529412, 0.84705883, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.11372549, 0.21764706, 0.42352942, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_5p7c1"]
+bg_color = Color(0.84705883, 0.69411767, 0.22745098, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.42352942, 0.34705883, 0.11372549, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_25k8j"]
+bg_color = Color(0.22745098, 0.84705883, 0.43529412, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.11372549, 0.42352942, 0.21764706, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8irkk"]
+bg_color = Color(0.60784316, 0.22745098, 0.84705883, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.30392158, 0.11372549, 0.42352942, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[node name="Diplomacy" type="PanelContainer" unique_id=1140304628]
+custom_minimum_size = Vector2(440, 0)
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -153.5
+offset_top = -130.0
+offset_right = 153.5
+offset_bottom = 130.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"WindowPanel"
+script = ExtResource("1_xdrfp")
+
+[node name="Layout" type="VBoxContainer" parent="." unique_id=65936154]
+layout_mode = 2
+
+[node name="TitleBar" type="PanelContainer" parent="Layout" unique_id=2096765142]
+layout_mode = 2
+theme_type_variation = &"TitleBar"
+
+[node name="Row" type="HBoxContainer" parent="Layout/TitleBar" unique_id=258455490]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Layout/TitleBar/Row" unique_id=1705170179]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Title"
+text = "Diplomacy"
+
+[node name="Close" type="Button" parent="Layout/TitleBar/Row" unique_id=1579893802]
+layout_mode = 2
+tooltip_text = "Close"
+theme_type_variation = &"FlatButton"
+text = "×"
+
+[node name="Content" type="VBoxContainer" parent="Layout" unique_id=332107573]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Venice" type="PanelContainer" parent="Layout/Content" unique_id=1657821759]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/Venice" unique_id=1796598734]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Flag" type="Panel" parent="Layout/Content/Venice/Row" unique_id=1520033026]
+custom_minimum_size = Vector2(26, 18)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_o5e47")
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/Venice/Row" unique_id=2111013848]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/Venice/Row/Texts" unique_id=1775565999]
+layout_mode = 2
+text = "Venice"
+
+[node name="Description" type="Label" parent="Layout/Content/Venice/Row/Texts" unique_id=657938339]
+layout_mode = 2
+theme_type_variation = &"Muted"
+text = "Trade agreement"
+
+[node name="Bar" type="ProgressBar" parent="Layout/Content/Venice/Row" unique_id=749913864]
+custom_minimum_size = Vector2(90, 14)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"ExperienceBar"
+value = 80.0
+show_percentage = false
+
+[node name="Status" type="PanelContainer" parent="Layout/Content/Venice/Row" unique_id=2100198626]
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+theme_type_variation = &"Tag"
+
+[node name="Text" type="Label" parent="Layout/Content/Venice/Row/Status" unique_id=459232277]
+layout_mode = 2
+theme_type_variation = &"TagText"
+text = "Friend"
+
+[node name="Hungary" type="PanelContainer" parent="Layout/Content" unique_id=381542072]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/Hungary" unique_id=69054191]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Flag" type="Panel" parent="Layout/Content/Hungary/Row" unique_id=1230208508]
+custom_minimum_size = Vector2(26, 18)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_5p7c1")
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/Hungary/Row" unique_id=1191100716]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/Hungary/Row/Texts" unique_id=1582122156]
+layout_mode = 2
+text = "Hungary"
+
+[node name="Description" type="Label" parent="Layout/Content/Hungary/Row/Texts" unique_id=109447578]
+layout_mode = 2
+theme_type_variation = &"Muted"
+text = "Border dispute"
+
+[node name="Bar" type="ProgressBar" parent="Layout/Content/Hungary/Row" unique_id=1245333524]
+custom_minimum_size = Vector2(90, 14)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"ExperienceBar"
+value = 25.0
+show_percentage = false
+
+[node name="Status" type="PanelContainer" parent="Layout/Content/Hungary/Row" unique_id=268710137]
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+theme_type_variation = &"Tag"
+
+[node name="Text" type="Label" parent="Layout/Content/Hungary/Row/Status" unique_id=1741081626]
+layout_mode = 2
+theme_type_variation = &"TagText"
+text = "War"
+
+[node name="Mamluks" type="PanelContainer" parent="Layout/Content" unique_id=831081610]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/Mamluks" unique_id=770752833]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Flag" type="Panel" parent="Layout/Content/Mamluks/Row" unique_id=1496443018]
+custom_minimum_size = Vector2(26, 18)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_25k8j")
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/Mamluks/Row" unique_id=1881604496]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/Mamluks/Row/Texts" unique_id=16095026]
+layout_mode = 2
+text = "Mamluks"
+
+[node name="Bar" type="ProgressBar" parent="Layout/Content/Mamluks/Row" unique_id=1824157294]
+custom_minimum_size = Vector2(90, 14)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"ExperienceBar"
+value = 55.0
+show_percentage = false
+
+[node name="Status" type="PanelContainer" parent="Layout/Content/Mamluks/Row" unique_id=511509272]
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+theme_type_variation = &"Tag"
+
+[node name="Text" type="Label" parent="Layout/Content/Mamluks/Row/Status" unique_id=830535434]
+layout_mode = 2
+theme_type_variation = &"TagText"
+text = "Peace"
+
+[node name="Safavids" type="PanelContainer" parent="Layout/Content" unique_id=1238456902]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/Safavids" unique_id=1170496102]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Flag" type="Panel" parent="Layout/Content/Safavids/Row" unique_id=1565926494]
+custom_minimum_size = Vector2(26, 18)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_8irkk")
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/Safavids/Row" unique_id=142616022]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/Safavids/Row/Texts" unique_id=2005683047]
+layout_mode = 2
+text = "Safavids"
+
+[node name="Description" type="Label" parent="Layout/Content/Safavids/Row/Texts" unique_id=1918083601]
+layout_mode = 2
+theme_type_variation = &"Muted"
+text = "Tension"
+
+[node name="Bar" type="ProgressBar" parent="Layout/Content/Safavids/Row" unique_id=1952525936]
+custom_minimum_size = Vector2(90, 14)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"ExperienceBar"
+value = 35.0
+show_percentage = false
+
+[node name="Status" type="PanelContainer" parent="Layout/Content/Safavids/Row" unique_id=1373943145]
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+theme_type_variation = &"Tag"
+
+[node name="Text" type="Label" parent="Layout/Content/Safavids/Row/Status" unique_id=1439732485]
+layout_mode = 2
+theme_type_variation = &"TagText"
+text = "Peace"
+
+[node name="Buttons" type="HBoxContainer" parent="Layout/Content" unique_id=882188739]
+layout_mode = 2
+alignment = 2
+
+[node name="DeclareWar" type="Button" parent="Layout/Content/Buttons" unique_id=667901383]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Declare war"
+
+[node name="OfferAnAlliance" type="Button" parent="Layout/Content/Buttons" unique_id=247027322]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"AccentButton"
+text = "Offer an alliance"
+
+[node name="Trade" type="Button" parent="Layout/Content/Buttons" unique_id=537972190]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Trade"

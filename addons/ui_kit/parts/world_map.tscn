@@ -1,0 +1,181 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/window.gd" id="1_dsbo4"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/map.svg" id="2_fq0na"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/house.svg" id="3_7ydty"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/castle.svg" id="4_3iolr"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/alert.svg" id="5_vvxvx"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/star.svg" id="6_8mt2e"]
+
+[node name="WorldMap" type="PanelContainer" unique_id=427435520]
+custom_minimum_size = Vector2(560, 0)
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -220.5
+offset_top = -137.5
+offset_right = 220.5
+offset_bottom = 137.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"WindowPanel"
+script = ExtResource("1_dsbo4")
+hotkey = 77
+
+[node name="Layout" type="VBoxContainer" parent="." unique_id=1777082699]
+layout_mode = 2
+
+[node name="TitleBar" type="PanelContainer" parent="Layout" unique_id=1541089271]
+layout_mode = 2
+theme_type_variation = &"TitleBar"
+
+[node name="Row" type="HBoxContainer" parent="Layout/TitleBar" unique_id=191270102]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Layout/TitleBar/Row" unique_id=950627632]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Title"
+text = "World map"
+
+[node name="Close" type="Button" parent="Layout/TitleBar/Row" unique_id=246176358]
+layout_mode = 2
+tooltip_text = "Close"
+theme_type_variation = &"FlatButton"
+text = "×"
+
+[node name="Content" type="VBoxContainer" parent="Layout" unique_id=1053487797]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content" unique_id=1435178093]
+layout_mode = 2
+
+[node name="Map" type="PanelContainer" parent="Layout/Content/Row" unique_id=583498172]
+custom_minimum_size = Vector2(360, 240)
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Picture" type="TextureRect" parent="Layout/Content/Row/Map" unique_id=1904209433]
+custom_minimum_size = Vector2(120, 120)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 4
+tooltip_text = "Put your own map picture here (Icons tab)"
+texture = ExtResource("2_fq0na")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Markers" type="VBoxContainer" parent="Layout/Content/Row" unique_id=1803822046]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Title" type="Label" parent="Layout/Content/Row/Markers" unique_id=802248513]
+layout_mode = 2
+theme_type_variation = &"Accent"
+text = "Markers"
+
+[node name="Village" type="PanelContainer" parent="Layout/Content/Row/Markers" unique_id=898116722]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/Row/Markers/Village" unique_id=331222796]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Layout/Content/Row/Markers/Village/Row" unique_id=2009994927]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("3_7ydty")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/Row/Markers/Village/Row" unique_id=1639953672]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/Row/Markers/Village/Row/Texts" unique_id=1883378923]
+layout_mode = 2
+text = "Village"
+
+[node name="Castle" type="PanelContainer" parent="Layout/Content/Row/Markers" unique_id=123650755]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/Row/Markers/Castle" unique_id=722852396]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Layout/Content/Row/Markers/Castle/Row" unique_id=385869314]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("4_3iolr")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/Row/Markers/Castle/Row" unique_id=2092503639]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/Row/Markers/Castle/Row/Texts" unique_id=1823467237]
+layout_mode = 2
+text = "Castle"
+
+[node name="Quest" type="PanelContainer" parent="Layout/Content/Row/Markers" unique_id=204288453]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/Row/Markers/Quest" unique_id=1639072942]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Layout/Content/Row/Markers/Quest/Row" unique_id=1862070274]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("5_vvxvx")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/Row/Markers/Quest/Row" unique_id=1203743654]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/Row/Markers/Quest/Row/Texts" unique_id=1907088817]
+layout_mode = 2
+text = "Quest"
+
+[node name="You" type="PanelContainer" parent="Layout/Content/Row/Markers" unique_id=1096947813]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/Row/Markers/You" unique_id=625497718]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Layout/Content/Row/Markers/You/Row" unique_id=2084208338]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("6_8mt2e")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/Row/Markers/You/Row" unique_id=125680884]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/Row/Markers/You/Row/Texts" unique_id=320795874]
+layout_mode = 2
+text = "You"

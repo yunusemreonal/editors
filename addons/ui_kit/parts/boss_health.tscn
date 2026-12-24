@@ -1,0 +1,54 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/scripts/bar.gd" id="1_ribqf"]
+
+[node name="BossHealth" type="PanelContainer" unique_id=1214481093]
+custom_minimum_size = Vector2(520, 0)
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -120.0
+offset_top = 12.0
+offset_right = 120.0
+offset_bottom = 65.0
+grow_horizontal = 2
+theme_type_variation = &"WindowPanel"
+
+[node name="Layout" type="VBoxContainer" parent="." unique_id=1392239171]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Name" type="Label" parent="Layout" unique_id=353108411]
+layout_mode = 2
+theme_type_variation = &"Title"
+text = "Cave Dragon"
+horizontal_alignment = 1
+
+[node name="Health" type="HBoxContainer" parent="Layout" unique_id=2059994346]
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+theme_override_constants/separation = 6
+script = ExtResource("1_ribqf")
+value = 3500.0
+max_value = 5000.0
+
+[node name="Bar" type="ProgressBar" parent="Layout/Health" unique_id=786242241]
+custom_minimum_size = Vector2(160, 26)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_type_variation = &"HealthBar"
+max_value = 5000.0
+value = 3500.0
+show_percentage = false
+
+[node name="Text" type="Label" parent="Layout/Health/Bar" unique_id=237666073]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.7)
+theme_override_constants/outline_size = 4
+text = "3500 / 5000"
+horizontal_alignment = 1
+vertical_alignment = 1

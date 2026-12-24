@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/scripts/close_button.gd" id="1_ptkd1"]
+
+[node name="Close" type="Button" unique_id=947515797]
+tooltip_text = "Close"
+theme_type_variation = &"FlatButton"
+text = "×"
+script = ExtResource("1_ptkd1")

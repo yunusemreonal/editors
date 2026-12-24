@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[node name="InnerPanel" type="PanelContainer" unique_id=959843186]
+custom_minimum_size = Vector2(200, 80)
+theme_type_variation = &"InnerPanel"
+
+[node name="Content" type="VBoxContainer" parent="." unique_id=344335798]
+layout_mode = 2

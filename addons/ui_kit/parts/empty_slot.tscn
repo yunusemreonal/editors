@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/scripts/item_slot.gd" id="1_r7g1c"]
+
+[node name="Box" type="Button" unique_id=1551726090]
+custom_minimum_size = Vector2(64, 64)
+theme_type_variation = &"Slot"
+icon_alignment = 1
+expand_icon = true
+script = ExtResource("1_r7g1c")
+count = 0

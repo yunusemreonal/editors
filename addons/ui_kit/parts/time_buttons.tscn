@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/scripts/clock.gd" id="1_qhhhl"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/pause.svg" id="2_0pfec"]
+
+[node name="Time" type="HBoxContainer" unique_id=1067225550]
+theme_override_constants/separation = 4
+script = ExtResource("1_qhhhl")
+
+[node name="Date" type="Label" parent="." unique_id=568274901]
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+text = "1 January 1200"
+
+[node name="Pause" type="Button" parent="." unique_id=498425982]
+custom_minimum_size = Vector2(34, 30)
+layout_mode = 2
+tooltip_text = "Pause"
+icon = ExtResource("2_0pfec")
+expand_icon = true
+
+[node name="Speed1" type="Button" parent="." unique_id=71267620]
+custom_minimum_size = Vector2(34, 30)
+layout_mode = 2
+tooltip_text = "Speed 1"
+text = "›"
+
+[node name="Speed2" type="Button" parent="." unique_id=602042758]
+custom_minimum_size = Vector2(34, 30)
+layout_mode = 2
+tooltip_text = "Speed 2"
+text = "››"
+
+[node name="Speed3" type="Button" parent="." unique_id=1869560567]
+custom_minimum_size = Vector2(34, 30)
+layout_mode = 2
+tooltip_text = "Speed 3"
+text = "›››"

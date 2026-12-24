@@ -1,0 +1,65 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/window.gd" id="1_2l62j"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_s47go"]
+bg_color = Color(0, 0, 0, 0.55)
+
+[node name="PauseMenu" type="PanelContainer" unique_id=1138636632]
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_s47go")
+script = ExtResource("1_2l62j")
+draggable = false
+open_effect = 6
+hotkey = 4194305
+start_closed = true
+
+[node name="Center" type="CenterContainer" parent="." unique_id=787075055]
+layout_mode = 2
+
+[node name="Box" type="PanelContainer" parent="Center" unique_id=1078475086]
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+theme_type_variation = &"WindowPanel"
+
+[node name="Buttons" type="VBoxContainer" parent="Center/Box" unique_id=1461365993]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Center/Box/Buttons" unique_id=1145626046]
+layout_mode = 2
+theme_type_variation = &"Title"
+text = "Paused"
+horizontal_alignment = 1
+
+[node name="@HSeparator@46" type="HSeparator" parent="Center/Box/Buttons" unique_id=1526015779]
+layout_mode = 2
+
+[node name="Resume" type="Button" parent="Center/Box/Buttons" unique_id=387860825]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+theme_type_variation = &"AccentButton"
+text = "Resume"
+
+[node name="Save" type="Button" parent="Center/Box/Buttons" unique_id=1987004001]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "Save"
+
+[node name="Load" type="Button" parent="Center/Box/Buttons" unique_id=1327502921]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "Load"
+
+[node name="Settings" type="Button" parent="Center/Box/Buttons" unique_id=2134965598]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "Settings"
+
+[node name="MainMenu" type="Button" parent="Center/Box/Buttons" unique_id=739231934]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "Main menu"
+
+[connection signal="pressed" from="Center/Box/Buttons/Resume" to="." method="close"]

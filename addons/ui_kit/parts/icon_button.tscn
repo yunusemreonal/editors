@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/sword.svg" id="1_8ekpk"]
+
+[node name="IconButton" type="Button" unique_id=1558060863]
+custom_minimum_size = Vector2(44, 44)
+icon = ExtResource("1_8ekpk")
+icon_alignment = 1
+expand_icon = true

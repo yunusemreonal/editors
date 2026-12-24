@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[node name="Tabs" type="TabContainer" unique_id=347733300]
+custom_minimum_size = Vector2(280, 160)
+current_tab = 0
+tab_1/title = "Second"
+
+[node name="First" type="VBoxContainer" parent="." unique_id=1139188085]
+layout_mode = 2
+metadata/_tab_index = 0
+
+[node name="FirstPage" type="Label" parent="First" unique_id=1398977293]
+layout_mode = 2
+text = "First page"
+
+[node name="Second" type="VBoxContainer" parent="." unique_id=165451576]
+visible = false
+layout_mode = 2
+metadata/_tab_index = 1
+metadata/_tab_name = "Second"
+
+[node name="SecondPage" type="Label" parent="Second" unique_id=595148364]
+layout_mode = 2
+text = "Second page"

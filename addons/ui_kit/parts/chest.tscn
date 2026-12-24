@@ -1,0 +1,218 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/window.gd" id="1_n4cbl"]
+[ext_resource type="Script" path="res://addons/ui_kit/scripts/list.gd" id="2_h7kgu"]
+[ext_resource type="Script" path="res://addons/ui_kit/scripts/item_slot.gd" id="3_mumr8"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/sword.svg" id="4_udj0q"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/heart.svg" id="5_pnxf0"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/key.svg" id="6_yiqhu"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/money.svg" id="7_jq3cc"]
+
+[node name="Chest" type="PanelContainer" unique_id=535017923]
+custom_minimum_size = Vector2(390, 0)
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -134.0
+offset_top = -103.5
+offset_right = 134.0
+offset_bottom = 103.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"WindowPanel"
+script = ExtResource("1_n4cbl")
+
+[node name="Layout" type="VBoxContainer" parent="." unique_id=1084545473]
+layout_mode = 2
+
+[node name="TitleBar" type="PanelContainer" parent="Layout" unique_id=820587594]
+layout_mode = 2
+theme_type_variation = &"TitleBar"
+
+[node name="Row" type="HBoxContainer" parent="Layout/TitleBar" unique_id=355250589]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Layout/TitleBar/Row" unique_id=195270326]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Title"
+text = "Chest"
+
+[node name="Close" type="Button" parent="Layout/TitleBar/Row" unique_id=935655055]
+layout_mode = 2
+tooltip_text = "Close"
+theme_type_variation = &"FlatButton"
+text = "×"
+
+[node name="Content" type="VBoxContainer" parent="Layout" unique_id=1354755006]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Boxes" type="GridContainer" parent="Layout/Content" unique_id=1533738560]
+layout_mode = 2
+columns = 4
+script = ExtResource("2_h7kgu")
+
+[node name="Sword" type="Button" parent="Layout/Content/Boxes" unique_id=1224835367]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+theme_type_variation = &"Slot"
+icon_alignment = 1
+expand_icon = true
+script = ExtResource("3_mumr8")
+picture = ExtResource("4_udj0q")
+item_name = "Sword"
+
+[node name="Count" type="Label" parent="Layout/Content/Boxes/Sword" unique_id=1899352268]
+visible = false
+layout_mode = 0
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -14.0
+offset_top = -27.0
+offset_right = -4.0
+offset_bottom = -4.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
+theme_override_constants/outline_size = 4
+text = "1"
+
+[node name="Potion" type="Button" parent="Layout/Content/Boxes" unique_id=1218457340]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+theme_type_variation = &"Slot"
+icon_alignment = 1
+expand_icon = true
+script = ExtResource("3_mumr8")
+picture = ExtResource("5_pnxf0")
+count = 3
+item_name = "Potion"
+
+[node name="Count" type="Label" parent="Layout/Content/Boxes/Potion" unique_id=1874567939]
+layout_mode = 0
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -14.0
+offset_top = -27.0
+offset_right = -4.0
+offset_bottom = -4.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
+theme_override_constants/outline_size = 4
+text = "3"
+
+[node name="Key" type="Button" parent="Layout/Content/Boxes" unique_id=1167734456]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+theme_type_variation = &"Slot"
+icon_alignment = 1
+expand_icon = true
+script = ExtResource("3_mumr8")
+picture = ExtResource("6_yiqhu")
+item_name = "Key"
+
+[node name="Count" type="Label" parent="Layout/Content/Boxes/Key" unique_id=1773675064]
+visible = false
+layout_mode = 0
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -14.0
+offset_top = -27.0
+offset_right = -4.0
+offset_bottom = -4.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
+theme_override_constants/outline_size = 4
+text = "1"
+
+[node name="Gold" type="Button" parent="Layout/Content/Boxes" unique_id=1274586363]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+theme_type_variation = &"Slot"
+icon_alignment = 1
+expand_icon = true
+script = ExtResource("3_mumr8")
+picture = ExtResource("7_jq3cc")
+count = 25
+item_name = "Gold"
+
+[node name="Count" type="Label" parent="Layout/Content/Boxes/Gold" unique_id=909258912]
+layout_mode = 0
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -14.0
+offset_top = -27.0
+offset_right = -4.0
+offset_bottom = -4.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.8)
+theme_override_constants/outline_size = 4
+text = "25"
+
+[node name="Box5" type="Button" parent="Layout/Content/Boxes" unique_id=1538382532]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+theme_type_variation = &"Slot"
+icon_alignment = 1
+expand_icon = true
+script = ExtResource("3_mumr8")
+count = 0
+
+[node name="Box6" type="Button" parent="Layout/Content/Boxes" unique_id=1125072980]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+theme_type_variation = &"Slot"
+icon_alignment = 1
+expand_icon = true
+script = ExtResource("3_mumr8")
+count = 0
+
+[node name="Box7" type="Button" parent="Layout/Content/Boxes" unique_id=1492721832]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+theme_type_variation = &"Slot"
+icon_alignment = 1
+expand_icon = true
+script = ExtResource("3_mumr8")
+count = 0
+
+[node name="Box8" type="Button" parent="Layout/Content/Boxes" unique_id=70010776]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+theme_type_variation = &"Slot"
+icon_alignment = 1
+expand_icon = true
+script = ExtResource("3_mumr8")
+count = 0
+
+[node name="Buttons" type="HBoxContainer" parent="Layout/Content" unique_id=1224271511]
+layout_mode = 2
+alignment = 2
+
+[node name="TakeAll" type="Button" parent="Layout/Content/Buttons" unique_id=757851753]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"AccentButton"
+text = "Take all"

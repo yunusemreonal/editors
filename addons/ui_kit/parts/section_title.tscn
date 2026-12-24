@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[node name="Section" type="VBoxContainer" unique_id=712760382]
+custom_minimum_size = Vector2(240, 0)
+theme_override_constants/separation = 2
+
+[node name="Title" type="Label" parent="." unique_id=45262778]
+layout_mode = 2
+theme_type_variation = &"Accent"
+text = "Economy"
+
+[node name="@HSeparator@32" type="HSeparator" parent="." unique_id=81704906]
+layout_mode = 2

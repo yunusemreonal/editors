@@ -1,0 +1,246 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/window.gd" id="1_m00as"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/factory.svg" id="2_srcl2"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/hammer.svg" id="3_i8r2h"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/oil.svg" id="4_cpjst"]
+
+[node name="Machines" type="PanelContainer" unique_id=1094523005]
+custom_minimum_size = Vector2(420, 0)
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -171.5
+offset_top = -123.5
+offset_right = 171.5
+offset_bottom = 123.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"WindowPanel"
+script = ExtResource("1_m00as")
+
+[node name="Layout" type="VBoxContainer" parent="." unique_id=46959391]
+layout_mode = 2
+
+[node name="TitleBar" type="PanelContainer" parent="Layout" unique_id=2104360482]
+layout_mode = 2
+theme_type_variation = &"TitleBar"
+
+[node name="Row" type="HBoxContainer" parent="Layout/TitleBar" unique_id=742086131]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Layout/TitleBar/Row" unique_id=1770556700]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Title"
+text = "Machines"
+
+[node name="Close" type="Button" parent="Layout/TitleBar/Row" unique_id=1653756660]
+layout_mode = 2
+tooltip_text = "Close"
+theme_type_variation = &"FlatButton"
+text = "×"
+
+[node name="Content" type="VBoxContainer" parent="Layout" unique_id=1139662377]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Press1" type="PanelContainer" parent="Layout/Content" unique_id=914773296]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/Press1" unique_id=272118828]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Layout/Content/Press1/Row" unique_id=571158074]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("2_srcl2")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/Press1/Row" unique_id=1221078305]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/Press1/Row/Texts" unique_id=1691569517]
+layout_mode = 2
+text = "Press 1"
+
+[node name="Description" type="Label" parent="Layout/Content/Press1/Row/Texts" unique_id=1700897023]
+layout_mode = 2
+theme_type_variation = &"Muted"
+text = "Iron → Gears"
+
+[node name="Bar" type="ProgressBar" parent="Layout/Content/Press1/Row" unique_id=322919708]
+custom_minimum_size = Vector2(90, 14)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"ExperienceBar"
+value = 65.0
+show_percentage = false
+
+[node name="Status" type="PanelContainer" parent="Layout/Content/Press1/Row" unique_id=1338450347]
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+theme_type_variation = &"Tag"
+
+[node name="Text" type="Label" parent="Layout/Content/Press1/Row/Status" unique_id=1519412763]
+layout_mode = 2
+theme_type_variation = &"TagText"
+text = "Working"
+
+[node name="Press2" type="PanelContainer" parent="Layout/Content" unique_id=928195881]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/Press2" unique_id=759410388]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Layout/Content/Press2/Row" unique_id=738374986]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("2_srcl2")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/Press2/Row" unique_id=1767116067]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/Press2/Row/Texts" unique_id=316101460]
+layout_mode = 2
+text = "Press 2"
+
+[node name="Description" type="Label" parent="Layout/Content/Press2/Row/Texts" unique_id=1078026487]
+layout_mode = 2
+theme_type_variation = &"Muted"
+text = "Iron → Gears"
+
+[node name="Bar" type="ProgressBar" parent="Layout/Content/Press2/Row" unique_id=1807721484]
+custom_minimum_size = Vector2(90, 14)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"ExperienceBar"
+show_percentage = false
+
+[node name="Status" type="PanelContainer" parent="Layout/Content/Press2/Row" unique_id=2097870095]
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+theme_type_variation = &"Tag"
+
+[node name="Text" type="Label" parent="Layout/Content/Press2/Row/Status" unique_id=551150864]
+layout_mode = 2
+theme_type_variation = &"TagText"
+text = "Stopped"
+
+[node name="Workshop" type="PanelContainer" parent="Layout/Content" unique_id=1911613149]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/Workshop" unique_id=977368895]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Layout/Content/Workshop/Row" unique_id=1204544148]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("3_i8r2h")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/Workshop/Row" unique_id=2137103478]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/Workshop/Row/Texts" unique_id=1854311631]
+layout_mode = 2
+text = "Workshop"
+
+[node name="Description" type="Label" parent="Layout/Content/Workshop/Row/Texts" unique_id=1485065062]
+layout_mode = 2
+theme_type_variation = &"Muted"
+text = "Gears → Tools"
+
+[node name="Bar" type="ProgressBar" parent="Layout/Content/Workshop/Row" unique_id=662125795]
+custom_minimum_size = Vector2(90, 14)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"ExperienceBar"
+value = 30.0
+show_percentage = false
+
+[node name="Status" type="PanelContainer" parent="Layout/Content/Workshop/Row" unique_id=1640923172]
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+theme_type_variation = &"Tag"
+
+[node name="Text" type="Label" parent="Layout/Content/Workshop/Row/Status" unique_id=465749615]
+layout_mode = 2
+theme_type_variation = &"TagText"
+text = "Working"
+
+[node name="Refinery" type="PanelContainer" parent="Layout/Content" unique_id=192418390]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/Refinery" unique_id=1112844958]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Layout/Content/Refinery/Row" unique_id=960723958]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("4_cpjst")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/Refinery/Row" unique_id=1389488333]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/Refinery/Row/Texts" unique_id=246285289]
+layout_mode = 2
+text = "Refinery"
+
+[node name="Description" type="Label" parent="Layout/Content/Refinery/Row/Texts" unique_id=489238237]
+layout_mode = 2
+theme_type_variation = &"Muted"
+text = "Crude oil → Fuel"
+
+[node name="Bar" type="ProgressBar" parent="Layout/Content/Refinery/Row" unique_id=1270846720]
+custom_minimum_size = Vector2(90, 14)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"ExperienceBar"
+value = 85.0
+show_percentage = false
+
+[node name="Status" type="PanelContainer" parent="Layout/Content/Refinery/Row" unique_id=1389386699]
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+theme_type_variation = &"Tag"
+
+[node name="Text" type="Label" parent="Layout/Content/Refinery/Row/Status" unique_id=2008803547]
+layout_mode = 2
+theme_type_variation = &"TagText"
+text = "Working"

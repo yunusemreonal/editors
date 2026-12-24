@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/people.svg" id="1_fwuxo"]
+
+[node name="Speech" type="PanelContainer" unique_id=694897394]
+custom_minimum_size = Vector2(0, 130)
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = -100.0
+offset_right = -12.0
+offset_bottom = -12.0
+grow_vertical = 0
+theme_type_variation = &"WindowPanel"
+
+[node name="Row" type="HBoxContainer" parent="." unique_id=676822591]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Face" type="PanelContainer" parent="Row" unique_id=1251113832]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Picture" type="TextureRect" parent="Row/Face" unique_id=998092362]
+custom_minimum_size = Vector2(88, 88)
+layout_mode = 2
+texture = ExtResource("1_fwuxo")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Row" unique_id=444958313]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Speaker" type="Label" parent="Row/Texts" unique_id=722890175]
+layout_mode = 2
+theme_type_variation = &"Accent"
+text = "Speaker"
+
+[node name="Words" type="Label" parent="Row/Texts" unique_id=843666867]
+layout_mode = 2
+size_flags_vertical = 3
+text = "Hello, traveler! Write what they say here."
+autowrap_mode = 3
+
+[node name="Continue" type="Button" parent="Row/Texts" unique_id=2013118968]
+layout_mode = 2
+size_flags_horizontal = 8
+theme_type_variation = &"AccentButton"
+text = "Continue ›"

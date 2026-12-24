@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/magnifier.svg" id="1_4o0kd"]
+
+[node name="Search" type="HBoxContainer" unique_id=1893319445]
+custom_minimum_size = Vector2(240, 0)
+theme_override_constants/separation = 4
+
+[node name="Text" type="LineEdit" parent="." unique_id=1713650279]
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "Search..."
+clear_button_enabled = true
+
+[node name="SearchField" type="Button" parent="." unique_id=626786811]
+custom_minimum_size = Vector2(36, 32)
+layout_mode = 2
+tooltip_text = "SearchField"
+icon = ExtResource("1_4o0kd")
+icon_alignment = 1
+expand_icon = true

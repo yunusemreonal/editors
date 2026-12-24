@@ -1,0 +1,140 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/window.gd" id="1_snv0d"]
+[ext_resource type="Script" path="res://addons/ui_kit/scripts/save_slots.gd" id="2_im4ut"]
+
+[node name="SaveScreen" type="PanelContainer" unique_id=34156620]
+custom_minimum_size = Vector2(380, 0)
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -86.0
+offset_top = -96.5
+offset_right = 86.0
+offset_bottom = 96.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"WindowPanel"
+script = ExtResource("1_snv0d")
+
+[node name="Layout" type="VBoxContainer" parent="." unique_id=438463176]
+layout_mode = 2
+
+[node name="TitleBar" type="PanelContainer" parent="Layout" unique_id=1415356184]
+layout_mode = 2
+theme_type_variation = &"TitleBar"
+
+[node name="Row" type="HBoxContainer" parent="Layout/TitleBar" unique_id=407196709]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Layout/TitleBar/Row" unique_id=1755577002]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Title"
+text = "Saves"
+
+[node name="Close" type="Button" parent="Layout/TitleBar/Row" unique_id=401500801]
+layout_mode = 2
+tooltip_text = "Close"
+theme_type_variation = &"FlatButton"
+text = "×"
+
+[node name="Content" type="VBoxContainer" parent="Layout" unique_id=2064053066]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Slots" type="VBoxContainer" parent="Layout/Content" unique_id=1030968057]
+layout_mode = 2
+theme_override_constants/separation = 6
+script = ExtResource("2_im4ut")
+
+[node name="Slot1" type="PanelContainer" parent="Layout/Content/Slots" unique_id=1238585132]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/Slots/Slot1" unique_id=988898]
+layout_mode = 2
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/Slots/Slot1/Row" unique_id=1903412737]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/Slots/Slot1/Row/Texts" unique_id=2145412932]
+layout_mode = 2
+theme_type_variation = &"Accent"
+text = "Slot 1"
+
+[node name="Time" type="Label" parent="Layout/Content/Slots/Slot1/Row/Texts" unique_id=1357267897]
+layout_mode = 2
+theme_type_variation = &"Muted"
+text = "Empty"
+
+[node name="Save" type="Button" parent="Layout/Content/Slots/Slot1/Row" unique_id=601874199]
+layout_mode = 2
+text = "Save"
+
+[node name="Load" type="Button" parent="Layout/Content/Slots/Slot1/Row" unique_id=1135129017]
+layout_mode = 2
+text = "Load"
+
+[node name="Slot2" type="PanelContainer" parent="Layout/Content/Slots" unique_id=1980497285]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/Slots/Slot2" unique_id=1878815436]
+layout_mode = 2
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/Slots/Slot2/Row" unique_id=597595652]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/Slots/Slot2/Row/Texts" unique_id=380706321]
+layout_mode = 2
+theme_type_variation = &"Accent"
+text = "Slot 2"
+
+[node name="Time" type="Label" parent="Layout/Content/Slots/Slot2/Row/Texts" unique_id=312855276]
+layout_mode = 2
+theme_type_variation = &"Muted"
+text = "Empty"
+
+[node name="Save" type="Button" parent="Layout/Content/Slots/Slot2/Row" unique_id=731548811]
+layout_mode = 2
+text = "Save"
+
+[node name="Load" type="Button" parent="Layout/Content/Slots/Slot2/Row" unique_id=827157827]
+layout_mode = 2
+text = "Load"
+
+[node name="Slot3" type="PanelContainer" parent="Layout/Content/Slots" unique_id=1679056148]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/Slots/Slot3" unique_id=2116454788]
+layout_mode = 2
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/Slots/Slot3/Row" unique_id=1532919604]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/Slots/Slot3/Row/Texts" unique_id=1209549216]
+layout_mode = 2
+theme_type_variation = &"Accent"
+text = "Slot 3"
+
+[node name="Time" type="Label" parent="Layout/Content/Slots/Slot3/Row/Texts" unique_id=226658463]
+layout_mode = 2
+theme_type_variation = &"Muted"
+text = "Empty"
+
+[node name="Save" type="Button" parent="Layout/Content/Slots/Slot3/Row" unique_id=1967149139]
+layout_mode = 2
+text = "Save"
+
+[node name="Load" type="Button" parent="Layout/Content/Slots/Slot3/Row" unique_id=835965913]
+layout_mode = 2
+text = "Load"

@@ -1,0 +1,90 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/window.gd" id="1_vj0t3"]
+
+[node name="Credits" type="PanelContainer" unique_id=371577452]
+custom_minimum_size = Vector2(320, 0)
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -103.0
+offset_top = -85.5
+offset_right = 103.0
+offset_bottom = 85.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"WindowPanel"
+script = ExtResource("1_vj0t3")
+draggable = false
+
+[node name="Layout" type="VBoxContainer" parent="." unique_id=401268069]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Top" type="HBoxContainer" parent="Layout" unique_id=1214103690]
+layout_mode = 2
+alignment = 1
+
+[node name="Title" type="Label" parent="Layout/Top" unique_id=1567376738]
+layout_mode = 2
+theme_type_variation = &"Title"
+text = "Credits"
+
+[node name="Info" type="GridContainer" parent="Layout" unique_id=1179002515]
+layout_mode = 2
+columns = 2
+
+[node name="MadeByName" type="Label" parent="Layout/Info" unique_id=637887018]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Muted"
+text = "Made by"
+
+[node name="MadeBy" type="Label" parent="Layout/Info" unique_id=1932303376]
+layout_mode = 2
+text = "Your name"
+horizontal_alignment = 2
+
+[node name="ArtName" type="Label" parent="Layout/Info" unique_id=1457203466]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Muted"
+text = "Art"
+
+[node name="Art" type="Label" parent="Layout/Info" unique_id=1652650325]
+layout_mode = 2
+text = "—"
+horizontal_alignment = 2
+
+[node name="MusicName" type="Label" parent="Layout/Info" unique_id=108199678]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Muted"
+text = "Music"
+
+[node name="Music" type="Label" parent="Layout/Info" unique_id=1827785621]
+layout_mode = 2
+text = "—"
+horizontal_alignment = 2
+
+[node name="ThanksName" type="Label" parent="Layout/Info" unique_id=364517577]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Muted"
+text = "Thanks"
+
+[node name="Thanks" type="Label" parent="Layout/Info" unique_id=1639530026]
+layout_mode = 2
+text = "For playing"
+horizontal_alignment = 2
+
+[node name="Buttons" type="HBoxContainer" parent="Layout" unique_id=82631996]
+layout_mode = 2
+alignment = 2
+
+[node name="Close" type="Button" parent="Layout/Buttons" unique_id=1760658796]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Close"

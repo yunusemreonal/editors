@@ -1,0 +1,51 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/window.gd" id="1_dxwh6"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/alert.svg" id="2_a54kb"]
+
+[node name="TutorialTip" type="PanelContainer" unique_id=1075925821]
+custom_minimum_size = Vector2(420, 0)
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -92.0
+offset_top = 56.0
+offset_right = 92.0
+offset_bottom = 106.0
+grow_horizontal = 2
+theme_type_variation = &"WindowPanel"
+script = ExtResource("1_dxwh6")
+draggable = false
+open_effect = 2
+
+[node name="Row" type="HBoxContainer" parent="." unique_id=165485451]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Icon" type="TextureRect" parent="Row" unique_id=1979994603]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+texture = ExtResource("2_a54kb")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Row" unique_id=40962188]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Title" type="Label" parent="Row/Texts" unique_id=294097102]
+layout_mode = 2
+theme_type_variation = &"Accent"
+text = "Your first building"
+
+[node name="Text" type="Label" parent="Row/Texts" unique_id=1185025611]
+layout_mode = 2
+text = "Press the Buildings button and build a Market. A Market brings gold every day."
+autowrap_mode = 3
+
+[node name="GotIt" type="Button" parent="Row" unique_id=114238555]
+layout_mode = 2
+size_flags_vertical = 8
+theme_type_variation = &"AccentButton"
+text = "Got it"
+
+[connection signal="pressed" from="Row/GotIt" to="." method="close"]

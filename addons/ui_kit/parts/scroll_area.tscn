@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[node name="ScrollArea" type="ScrollContainer" unique_id=184163368]
+custom_minimum_size = Vector2(240, 160)
+
+[node name="Content" type="VBoxContainer" parent="." unique_id=465890811]
+layout_mode = 2
+size_flags_horizontal = 3

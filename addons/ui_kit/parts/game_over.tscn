@@ -1,0 +1,97 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/window.gd" id="1_t0rgb"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/alert.svg" id="2_slhe6"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_llibg"]
+bg_color = Color(0, 0, 0, 0.6)
+
+[node name="GameOver" type="PanelContainer" unique_id=153504416]
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_llibg")
+script = ExtResource("1_t0rgb")
+draggable = false
+open_effect = 6
+
+[node name="Center" type="CenterContainer" parent="." unique_id=357597337]
+layout_mode = 2
+
+[node name="Card" type="PanelContainer" parent="Center" unique_id=1947407960]
+custom_minimum_size = Vector2(320, 0)
+layout_mode = 2
+theme_type_variation = &"WindowPanel"
+
+[node name="Layout" type="VBoxContainer" parent="Center/Card" unique_id=1791413827]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Top" type="HBoxContainer" parent="Center/Card/Layout" unique_id=651347199]
+layout_mode = 2
+alignment = 1
+
+[node name="Icon" type="TextureRect" parent="Center/Card/Layout/Top" unique_id=492420612]
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+texture = ExtResource("2_slhe6")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Center/Card/Layout/Top" unique_id=1269081724]
+layout_mode = 2
+theme_type_variation = &"Title"
+text = "You lost"
+
+[node name="Info" type="GridContainer" parent="Center/Card/Layout" unique_id=407654050]
+layout_mode = 2
+columns = 2
+
+[node name="ScoreName" type="Label" parent="Center/Card/Layout/Info" unique_id=2076749916]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Muted"
+text = "Score"
+
+[node name="Score" type="Label" parent="Center/Card/Layout/Info" unique_id=292038810]
+layout_mode = 2
+text = "1,250"
+horizontal_alignment = 2
+
+[node name="TimeName" type="Label" parent="Center/Card/Layout/Info" unique_id=1458225679]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Muted"
+text = "Time"
+
+[node name="Time" type="Label" parent="Center/Card/Layout/Info" unique_id=1344610906]
+layout_mode = 2
+text = "12:34"
+horizontal_alignment = 2
+
+[node name="BestName" type="Label" parent="Center/Card/Layout/Info" unique_id=1870436297]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Muted"
+text = "Best"
+
+[node name="Best" type="Label" parent="Center/Card/Layout/Info" unique_id=505929852]
+layout_mode = 2
+text = "2,400"
+horizontal_alignment = 2
+
+[node name="Buttons" type="HBoxContainer" parent="Center/Card/Layout" unique_id=952891696]
+layout_mode = 2
+alignment = 2
+
+[node name="TryAgain" type="Button" parent="Center/Card/Layout/Buttons" unique_id=645304537]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"AccentButton"
+text = "Try again"
+
+[node name="MainMenu" type="Button" parent="Center/Card/Layout/Buttons" unique_id=1916731311]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Main menu"

@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[node name="Tag" type="PanelContainer" unique_id=621694741]
+size_flags_horizontal = 0
+size_flags_vertical = 0
+theme_type_variation = &"Tag"
+
+[node name="Text" type="Label" parent="." unique_id=2118279630]
+layout_mode = 2
+theme_type_variation = &"TagText"
+text = "New"

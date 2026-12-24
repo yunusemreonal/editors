@@ -1,0 +1,20 @@
+config_version=5
+
+[application]
+
+config/name="godot-editors"
+config/features=PackedStringArray("4.7", "GL Compatibility")
+
+[autoload]
+
+Game="*res://game/values.tscn"
+Sounds="*res://addons/sound_editor/sound_player.gd"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/event_editor/plugin.cfg", "res://addons/machine_maker/plugin.cfg", "res://addons/map_workshop/plugin.cfg", "res://addons/sound_editor/plugin.cfg", "res://addons/ui_kit/plugin.cfg")
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

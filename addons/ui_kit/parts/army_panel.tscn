@@ -1,0 +1,220 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/window.gd" id="1_vcnse"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/sword.svg" id="2_tj54n"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/shield.svg" id="3_xlcqc"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/crown.svg" id="4_oc4yr"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/castle.svg" id="5_0r441"]
+
+[node name="ArmyPanel" type="PanelContainer" unique_id=249004621]
+custom_minimum_size = Vector2(340, 0)
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -84.5
+offset_top = -122.5
+offset_right = 84.5
+offset_bottom = 122.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"WindowPanel"
+script = ExtResource("1_vcnse")
+
+[node name="Layout" type="VBoxContainer" parent="." unique_id=2010436063]
+layout_mode = 2
+
+[node name="TitleBar" type="PanelContainer" parent="Layout" unique_id=1546282917]
+layout_mode = 2
+theme_type_variation = &"TitleBar"
+
+[node name="Row" type="HBoxContainer" parent="Layout/TitleBar" unique_id=1981799933]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Layout/TitleBar/Row" unique_id=1012083833]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Title"
+text = "1st Army"
+
+[node name="Close" type="Button" parent="Layout/TitleBar/Row" unique_id=487705834]
+layout_mode = 2
+tooltip_text = "Close"
+theme_type_variation = &"FlatButton"
+text = "×"
+
+[node name="Content" type="VBoxContainer" parent="Layout" unique_id=179687736]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Top" type="Label" parent="Layout/Content" unique_id=1367066153]
+layout_mode = 2
+theme_type_variation = &"Accent"
+text = "Commander: Hasan Pasha"
+
+[node name="Infantry" type="PanelContainer" parent="Layout/Content" unique_id=431654894]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/Infantry" unique_id=1330863434]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Layout/Content/Infantry/Row" unique_id=2008039404]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("2_tj54n")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/Infantry/Row" unique_id=1118368512]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/Infantry/Row/Texts" unique_id=252371498]
+layout_mode = 2
+text = "Infantry"
+
+[node name="Value" type="Label" parent="Layout/Content/Infantry/Row" unique_id=1899582192]
+layout_mode = 2
+text = "8,000"
+horizontal_alignment = 2
+
+[node name="ShieldBearer" type="PanelContainer" parent="Layout/Content" unique_id=59810361]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/ShieldBearer" unique_id=54453142]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Layout/Content/ShieldBearer/Row" unique_id=1934060231]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("3_xlcqc")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/ShieldBearer/Row" unique_id=173404546]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/ShieldBearer/Row/Texts" unique_id=1133176956]
+layout_mode = 2
+text = "Shield bearer"
+
+[node name="Value" type="Label" parent="Layout/Content/ShieldBearer/Row" unique_id=767030262]
+layout_mode = 2
+text = "3,000"
+horizontal_alignment = 2
+
+[node name="Cavalry" type="PanelContainer" parent="Layout/Content" unique_id=1731509724]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/Cavalry" unique_id=179534985]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Layout/Content/Cavalry/Row" unique_id=1449498380]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("4_oc4yr")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/Cavalry/Row" unique_id=506113680]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/Cavalry/Row/Texts" unique_id=1885956186]
+layout_mode = 2
+text = "Cavalry"
+
+[node name="Value" type="Label" parent="Layout/Content/Cavalry/Row" unique_id=1483869366]
+layout_mode = 2
+text = "2,500"
+horizontal_alignment = 2
+
+[node name="Siege" type="PanelContainer" parent="Layout/Content" unique_id=1264123039]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/Siege" unique_id=724292082]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Layout/Content/Siege/Row" unique_id=743532290]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("5_0r441")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/Siege/Row" unique_id=1011378721]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/Siege/Row/Texts" unique_id=525589098]
+layout_mode = 2
+text = "Siege"
+
+[node name="Value" type="Label" parent="Layout/Content/Siege/Row" unique_id=2136792346]
+layout_mode = 2
+text = "12"
+horizontal_alignment = 2
+
+[node name="Morale" type="PanelContainer" parent="Layout/Content" unique_id=768518243]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/Morale" unique_id=925410823]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/Morale/Row" unique_id=2097469908]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/Morale/Row/Texts" unique_id=2032095410]
+layout_mode = 2
+text = "Morale"
+
+[node name="Bar" type="ProgressBar" parent="Layout/Content/Morale/Row" unique_id=504703647]
+custom_minimum_size = Vector2(90, 14)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"ExperienceBar"
+value = 72.0
+show_percentage = false
+
+[node name="Buttons" type="HBoxContainer" parent="Layout/Content" unique_id=998037272]
+layout_mode = 2
+alignment = 2
+
+[node name="Attack" type="Button" parent="Layout/Content/Buttons" unique_id=271036444]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"AccentButton"
+text = "Attack"
+
+[node name="Retreat" type="Button" parent="Layout/Content/Buttons" unique_id=1144549511]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Retreat"

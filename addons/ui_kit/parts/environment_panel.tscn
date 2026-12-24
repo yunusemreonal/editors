@@ -1,0 +1,156 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://addons/ui_kit/window.gd" id="1_tlprp"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/tree.svg" id="2_pt57q"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/people.svg" id="3_6vloa"]
+[ext_resource type="Texture2D" path="res://addons/ui_kit/icons/alert.svg" id="4_142wp"]
+
+[node name="Environment" type="PanelContainer" unique_id=1359153456]
+custom_minimum_size = Vector2(340, 0)
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -147.5
+offset_top = -72.5
+offset_right = 147.5
+offset_bottom = 72.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_type_variation = &"WindowPanel"
+script = ExtResource("1_tlprp")
+
+[node name="Layout" type="VBoxContainer" parent="." unique_id=2020435974]
+layout_mode = 2
+
+[node name="TitleBar" type="PanelContainer" parent="Layout" unique_id=1921634834]
+layout_mode = 2
+theme_type_variation = &"TitleBar"
+
+[node name="Row" type="HBoxContainer" parent="Layout/TitleBar" unique_id=487197717]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Layout/TitleBar/Row" unique_id=273065355]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Title"
+text = "Environment"
+
+[node name="Close" type="Button" parent="Layout/TitleBar/Row" unique_id=824219514]
+layout_mode = 2
+tooltip_text = "Close"
+theme_type_variation = &"FlatButton"
+text = "×"
+
+[node name="Content" type="VBoxContainer" parent="Layout" unique_id=1821499852]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Pollution" type="PanelContainer" parent="Layout/Content" unique_id=41278244]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/Pollution" unique_id=743223077]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Layout/Content/Pollution/Row" unique_id=2041506807]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("2_pt57q")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/Pollution/Row" unique_id=584168138]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/Pollution/Row/Texts" unique_id=544535563]
+layout_mode = 2
+text = "Pollution"
+
+[node name="Bar" type="ProgressBar" parent="Layout/Content/Pollution/Row" unique_id=1218672819]
+custom_minimum_size = Vector2(90, 14)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"HealthBar"
+value = 40.0
+show_percentage = false
+
+[node name="Value" type="Label" parent="Layout/Content/Pollution/Row" unique_id=1548716645]
+layout_mode = 2
+text = "%40"
+horizontal_alignment = 2
+
+[node name="PeopleSHappiness" type="PanelContainer" parent="Layout/Content" unique_id=391112473]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/PeopleSHappiness" unique_id=1238765317]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Layout/Content/PeopleSHappiness/Row" unique_id=1867511387]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("3_6vloa")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/PeopleSHappiness/Row" unique_id=1640070333]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/PeopleSHappiness/Row/Texts" unique_id=1297720968]
+layout_mode = 2
+text = "People's happiness"
+
+[node name="Bar" type="ProgressBar" parent="Layout/Content/PeopleSHappiness/Row" unique_id=280173548]
+custom_minimum_size = Vector2(90, 14)
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"ExperienceBar"
+value = 70.0
+show_percentage = false
+
+[node name="Value" type="Label" parent="Layout/Content/PeopleSHappiness/Row" unique_id=62093570]
+layout_mode = 2
+text = "%70"
+horizontal_alignment = 2
+
+[node name="IfPollutionPasses60" type="PanelContainer" parent="Layout/Content" unique_id=1552510163]
+layout_mode = 2
+theme_type_variation = &"InnerPanel"
+
+[node name="Row" type="HBoxContainer" parent="Layout/Content/IfPollutionPasses60" unique_id=1326395690]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Icon" type="TextureRect" parent="Layout/Content/IfPollutionPasses60/Row" unique_id=253430987]
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("4_142wp")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Texts" type="VBoxContainer" parent="Layout/Content/IfPollutionPasses60/Row" unique_id=1099495017]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Name" type="Label" parent="Layout/Content/IfPollutionPasses60/Row/Texts" unique_id=1937559077]
+layout_mode = 2
+text = "If pollution passes 60%"
+
+[node name="Description" type="Label" parent="Layout/Content/IfPollutionPasses60/Row/Texts" unique_id=815909161]
+layout_mode = 2
+theme_type_variation = &"Muted"
+text = "the people go on strike"
