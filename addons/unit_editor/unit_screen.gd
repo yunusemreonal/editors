@@ -1,6 +1,6 @@
 @tool
 extends "res://addons/ui_kit/editor_screen.gd"
-## The "Units" screen. Units on the left; on the right the selected one, a battlefield to try battles on, and a table of all units.
+## The "Units" screen. Units on the left; on the right the selected one, a battlefield to try battles on, and the armor classes.
 ## Every unit is one file in res://mechanics/army/units/; changes are saved right away.
 
 const UnitDef = preload("res://mechanics/army/defs/unit_def.gd")
@@ -32,9 +32,7 @@ var _tabs: TabContainer
 var _form: VBoxContainer
 var _field: VBoxContainer
 var _outcome: VBoxContainer
-var _table: VBoxContainer
 var _classes: VBoxContainer
-var _same_money := true
 
 
 func folder() -> String:
@@ -83,7 +81,6 @@ func _build(into: Control) -> void:
 	row.add_child(_tabs)
 	_form = _tab("Unit")
 	_field = _tab("Battlefield")
-	_table = _tab("Against each other")
 	_classes = _tab("Armor classes")
 	_tabs.tab_changed.connect(func(_at: int) -> void: _fill_tab())
 
@@ -263,8 +260,6 @@ func _fill_tab() -> void:
 		1:
 			_build_field()
 		2:
-			_build_table()
-		3:
 			_build_classes()
 
 
@@ -736,78 +731,3 @@ func _show_outcome() -> void:
 
 static func _short(value: float) -> String:
 	return String.num(value, 2).trim_suffix(".0")
-
-
-# --- Against each other -------------------------------------------------------
-
-
-func _build_table() -> void:
-	clear(_table)
-	if _units.size() < 2:
-		label(_table, "Add at least two units.")
-		return
-	var top := HFlowContainer.new()
-	_table.add_child(top)
-	top.add_child(options(["For the same money", "With the same number (10)"], 0 if _same_money else 1, func(at: int) -> void:
-		_same_money = at == 0
-		_build_table.call_deferred()))
-	top.add_child(caption(Values.title_of("money") + " only; the other costs are not counted." if _same_money else ""))
-	label(_table, "How often the unit on the left wins when it attacks the one above. Green: strong, red: weak.", "dim")
-	var grid := GridContainer.new()
-	grid.columns = _units.size() + 1
-	# With many units the table scrolls instead of pushing the Inspector away.
-	var scroll := ScrollContainer.new()
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_table.add_child(scroll)
-	scroll.add_child(grid)
-	grid.add_child(caption(""))
-	for key: String in _units:
-		var head := Button.new()
-		head.flat = true
-		head.text = "%d" % _units[key].level() if _units[key].before() else ("" if _units[key].icon else _units[key].name.left(6))
-		head.icon = _units[key].icon
-		head.add_theme_constant_override("icon_max_width", roundi(24 * unit))
-		head.tooltip_text = _units[key].title()
-		head.pressed.connect(func() -> void:
-			_tabs.current_tab = 0
-			select(key))
-		grid.add_child(head)
-	var with := rules()
-	# Enough money for about ten of the dearest unit.
-	var purse := 1
-	for thing: Resource in _units.values():
-		purse = maxi(purse, roundi(thing.costs.get("money", 0.0) * 10))
-	var strength := {}
-	for row: String in _units:
-		grid.add_child(caption(_units[row].title()))
-		var sum := 0.0
-		for column: String in _units:
-			if row == column:
-				grid.add_child(_cell("–", Color(1, 1, 1, 0.06)))
-				continue
-			var share: float = Battle.chances({row: _count_for(row, purse)}, {column: _count_for(column, purse)}, terrain, _units, with, 100)["attacker"]
-			sum += share
-			grid.add_child(_cell("%d%%" % roundi(share * 100), Color("#b5473c").lerp(Color("#4f9a4a"), share)))
-		strength[row] = sum / (_units.size() - 1)
-	for key: String in strength:
-		if strength[key] > 0.9:
-			label(_table, "⚠ %s beats almost everything; nobody needs another unit." % _units[key].title(), "warning")
-		elif strength[key] < 0.1:
-			label(_table, "⚠ %s loses to almost everything as an attacker." % _units[key].title(), "warning")
-
-
-func _count_for(key: String, purse: int) -> int:
-	return maxi(roundi(purse / (maxf(_units[key].costs.get("money", 0.0), 1.0))), 1) if _same_money else 10
-
-
-func _cell(text: String, color: Color) -> Control:
-	var cell := PanelContainer.new()
-	var back := StyleBoxFlat.new()
-	back.bg_color = color
-	back.set_content_margin_all(5 * unit)
-	cell.add_theme_stylebox_override("panel", back)
-	cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var words := caption(text, 50)
-	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	cell.add_child(words)
-	return cell

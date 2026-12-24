@@ -142,8 +142,18 @@ func _on_node_added(node: Node) -> void:
 			node.pressed.connect(_on_button.bind(node))
 	elif node is Control and node.has_signal("opened") and node.has_signal("closed"):
 		if not node.is_connected("opened", _play_all):
-			node.connect("opened", _play_all.bind(When.WINDOW_OPENS))
-			node.connect("closed", _play_all.bind(When.WINDOW_CLOSES))
+			_on_signal(node, "opened", When.WINDOW_OPENS)
+			_on_signal(node, "closed", When.WINDOW_CLOSES)
+
+
+## Some windows send something along with the signal (the info box: its province); it is not needed here.
+func _on_signal(node: Node, key: String, when: int) -> void:
+	for info in node.get_signal_list():
+		if info["name"] == key:
+			var extra: int = info["args"].size()
+			var action := _play_all.bind(when)
+			node.connect(key, action.unbind(extra) if extra else action)
+			return
 
 
 func _play_all(when: int) -> void:

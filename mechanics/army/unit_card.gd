@@ -118,7 +118,11 @@ func _strength(def: UnitDef) -> void:
 	var grid := _grid(armors.size() + 1)
 	grid.add_child(_label("", 8))
 	for key: String in armors:
-		var cell: Control = _picture(armors[key].icon, Vector2(26, 13)) if armors[key].icon else _label(armors[key].name, 8, true)
+		var cell: Control
+		if armors[key].icon:
+			cell = _picture(armors[key].icon, Vector2(26, 13))
+		else:
+			cell = _label(armors[key].name, 8, true)
 		cell.tooltip_text = armors[key].name
 		grid.add_child(cell)
 	for side: Array in [["Attacking", def.attacking], ["Defending", def.defending]]:
