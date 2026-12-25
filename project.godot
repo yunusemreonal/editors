@@ -10,6 +10,8 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 Game="*res://game/values.tscn"
 Sounds="*res://addons/sound_editor/sound_player.gd"
 Talk="*res://mechanics/dialogue/talk.gd"
+Clock="*res://mechanics/time/clock.gd"
+People="*res://mechanics/characters/people.gd"
 
 [editor_plugins]
 

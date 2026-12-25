@@ -5,6 +5,7 @@ class_name ValueList
 const Store = preload("res://addons/ui_kit/scripts/store.gd")
 const TALKS := "res://dialogue/"
 const SEEN := "seen:"
+const ITEM := "item:"
 const COMPARES := ["at least", "at most", "exactly", "not"]
 
 
@@ -15,6 +16,10 @@ static func list(for_changes := false) -> Array[Dictionary]:
 		var kind := kind_of(value["value"])
 		if kind and not value["computed"]:
 			result.append({"key": value["name"], "title": value["title"], "group": "Values", "kind": kind, "start": value["value"]})
+	var bag: Variant = Store.start_value("bag", {})
+	var items := BagItem.all()
+	for key in items:
+		result.append({"key": ITEM + key, "title": items[key].name, "group": "Items the player has", "kind": "number", "start": int(bag.get(key, 0)) if bag is Dictionary else 0, "icon": items[key].icon})
 	if not for_changes and DirAccess.dir_exists_absolute(TALKS):
 		for file in ResourceLoader.list_directory(TALKS):
 			if file.ends_with(".tres"):

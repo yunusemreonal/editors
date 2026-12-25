@@ -838,7 +838,7 @@ func _insert_menu(edit: TextEdit) -> MenuButton:
 		popup.set_item_metadata(-1, EFFECTS[effect])
 	popup.add_separator("A value")
 	for value in values:
-		if not value["key"].begins_with(ValueList.SEEN):
+		if value["key"].is_valid_ascii_identifier():
 			popup.add_item(value["title"])
 			popup.set_item_metadata(-1, "{%s}" % value["key"])
 	popup.index_pressed.connect(func(at: int) -> void:

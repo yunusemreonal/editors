@@ -12,7 +12,7 @@ Editor plugins that make building a game easier, for Godot 4.7. This folder is i
 | Tech Tree Editor | "Tech" at the top | Technologies as boxes joined by lines: cost, days, what they unlock and change. | `addons/tech_editor` |
 | Unit and Battle Editor | "Units" at the top | Units with levels, costs, upkeep, strength against each armor class and terrain properties; a battlefield that fights the battle 500 times and shows who wins how often. | `addons/unit_editor` |
 | Dialogue Editor | "Talks" at the top | Conversations as boxes joined by lines: answers with conditions and results, when each one comes; plays them right there with pretended values. | `addons/dialogue_editor` |
-| Character Editor | "Characters" at the top | Who speaks: name, color, a face for each mood, voice. | `addons/character_editor` |
+| Character Editor | "Characters" at the top | Name, color, a face for each mood, voice; where they are at which hour, on a map of the scene; what they think of each gift; levels of friendship and what they open. | `addons/character_editor` |
 
 ## Using them in another game
 
@@ -28,8 +28,8 @@ Editor plugins that make building a game easier, for Godot 4.7. This folder is i
    | Event Editor | `addons/ui_kit`, `mechanics/events` |
    | Tech Tree Editor | `addons/ui_kit`, `mechanics/research`, `mechanics/events`, `mechanics/factory/defs`, `mechanics/army` |
    | Unit and Battle Editor | the same as the Tech Tree Editor, and `addons/map_workshop` (its terrains) |
-   | Dialogue Editor | `addons/ui_kit`, `addons/value_rows`, `addons/character_editor`, `mechanics/dialogue`, `mechanics/characters`, `mechanics/values` |
-   | Character Editor | `addons/ui_kit`, `mechanics/characters`, `mechanics/dialogue`, `mechanics/values` |
+   | Dialogue Editor | `addons/ui_kit`, `addons/value_rows`, `addons/character_editor`, `mechanics/dialogue`, `mechanics/characters`, `mechanics/values`, `mechanics/items`, `mechanics/time` |
+   | Character Editor | `addons/ui_kit`, `addons/value_rows`, `mechanics/characters`, `mechanics/dialogue`, `mechanics/values`, `mechanics/items`, `mechanics/time` |
 
 3. In Godot: Project > Project Settings > Plugins, tick the editor.
 
@@ -44,4 +44,10 @@ Conversations are files in `res://dialogue/`, characters in `res://characters/`.
 conversation that fits now and `Talk.start("mira_first")` starts a certain one; `Talk` and `Game` are autoloads.
 Conditions and results use the variables of `game/values.gd`. The window is `mechanics/dialogue/talk_box.tscn`.
 
-"Try in the game" opens `res://scenes/game.tscn`.
+Characters walk around in a scene that has `Place` nodes (a name, and where to stand) and one `Villagers` node; the player
+is in the group "player". Autoloads: `Talk`, `Clock` (`mechanics/time/clock.gd`) and `People`
+(`mechanics/characters/people.gd`), in this order after `Game`. `People.offer("mira")` lets the player choose a gift,
+`Clock.sleep()` goes to the next morning. They need the Bag, Time and Friendship values of `game/values.gd`. Items are files
+in `res://items/`.
+
+"Try in the game" opens `res://scenes/game.tscn`; the buttons of Talks and Characters open the main scene.

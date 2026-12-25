@@ -37,5 +37,31 @@ const LOOKS := {
 ## At least this many days pass between two events that come by chance.
 @export_range(0, 200, 1, "or_greater") var days_between_events := 10
 
+@export_group("Bag")
+## What the player carries: item -> how many. Items are files in res://items/.
+@export var bag := {}
+
+@export_group("Time")
+@export var day := 1
+## 13.5 = half past one.
+@export_range(0.0, 24.0, 0.25) var hour := 8.0
+## Minutes of the game that pass in a second.
+@export_range(0.0, 60.0, 0.5) var minutes_per_second := 4.0
+## Hour of the morning after sleeping.
+@export_range(0.0, 24.0, 0.25) var wakes_up_at := 6.0
+@export var raining := false
+
+@export_group("Friendship")
+## Points needed for each level.
+@export var friendship_levels := {"Stranger": 0, "Acquaintance": 20, "Friend": 50, "Close friend": 80}
+@export var friendship_max := 100
+## For the first conversation of a day.
+@export var friendship_for_talking := 2
+@export var gifts_per_day := 1
+@export var gift_loved := 15
+@export var gift_liked := 8
+@export var gift_neutral := 2
+@export var gift_disliked := -8
+
 ## Paid for the army every day. Computed by the game, do not set it.
 var army_upkeep := 0

@@ -8,6 +8,7 @@ extends Control
 signal finished
 ## A line came on the screen (null: only answers).
 signal line_shown(line: TalkLine)
+signal chosen(answer: TalkAnswer)
 
 ## Letters appearing in a second. 0: all at once.
 @export_range(0, 200, 1) var letters_per_second := 45.0
@@ -63,6 +64,7 @@ func go_on() -> void:
 func choose(answer: TalkAnswer) -> void:
 	runner.choose(answer)
 	_show()
+	chosen.emit(answer)
 
 
 func _show() -> void:
@@ -165,9 +167,9 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	var key: Key = event.physical_keycode if event.physical_keycode else event.keycode
 	if key in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_E]:
 		get_viewport().set_input_as_handled()
-		var chosen := get_viewport().gui_get_focus_owner() as Button
-		if chosen and _answers.is_ancestor_of(chosen):
-			chosen.pressed.emit()
+		var focused := get_viewport().gui_get_focus_owner() as Button
+		if focused and _answers.is_ancestor_of(focused):
+			focused.pressed.emit()
 		else:
 			go_on()
 	elif key >= KEY_1 and key <= KEY_9 and key - KEY_1 < _answers.get_child_count():
