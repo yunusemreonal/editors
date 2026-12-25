@@ -1,0 +1,36 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://mechanics/hero/hero.gd" id="1"]
+[ext_resource type="Texture2D" path="res://mechanics/hero/hero.svg" id="2"]
+[ext_resource type="Texture2D" path="res://mechanics/dungeon/light.tres" id="3"]
+
+[sub_resource type="CircleShape2D" id="shape"]
+radius = 13.0
+
+[node name="Hero" type="CharacterBody2D"]
+collision_layer = 8
+collision_mask = 3
+motion_mode = 1
+script = ExtResource("1")
+
+[node name="Shape" type="CollisionShape2D" parent="."]
+shape = SubResource("shape")
+
+[node name="Picture" type="Sprite2D" parent="."]
+position = Vector2(0, -20)
+scale = Vector2(0.44, 0.44)
+texture = ExtResource("2")
+
+[node name="Sword" type="Node2D" parent="."]
+position = Vector2(0, -8)
+
+[node name="Light" type="PointLight2D" parent="."]
+color = Color(1, 0.9, 0.75, 1)
+energy = 0.55
+texture = ExtResource("3")
+texture_scale = 1.3
+
+[node name="Camera" type="Camera2D" parent="."]
+zoom = Vector2(1.3, 1.3)
+position_smoothing_enabled = true
+position_smoothing_speed = 7.0

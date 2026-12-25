@@ -63,5 +63,47 @@ const LOOKS := {
 @export var gift_neutral := 2
 @export var gift_disliked := -8
 
+@export_group("Player")
+@export var coins := 0
+@export var health := 6
+@export var max_health := 6
+## Pixels per second.
+@export var walk_speed := 190.0
+## Seconds without damage after being hit.
+@export var safe_after_hit := 0.9
+
+@export_group("Sword")
+@export var sword_damage := 2
+## Pixels from the middle of the player.
+@export var sword_reach := 62.0
+## Width of the swing, in degrees.
+@export var sword_angle := 120.0
+## Seconds a swing takes, and the wait before the next one.
+@export var sword_time := 0.14
+@export var sword_rest := 0.22
+## How far an enemy is pushed back, in pixels.
+@export var sword_push := 34.0
+
+@export_group("Dodge")
+@export var dodge_distance := 125.0
+@export var dodge_time := 0.24
+@export var dodge_rest := 0.5
+
+@export_group("Dungeon")
+@export var spike_damage := 1
+## Seconds the spikes are down and up.
+@export var spikes_down := 1.4
+@export var spikes_up := 0.8
+## Arrows that come out of walls; pixels per second.
+@export var arrow_damage := 1
+@export var arrow_speed := 300.0
+## Health a heart gives back.
+@export var heart_health := 2
+## Chance that a broken pot holds a heart or a coin.
+@export_range(0.0, 1.0, 0.05) var pot_heart_chance := 0.2
+@export_range(0.0, 1.0, 0.05) var pot_coin_chance := 0.5
+## Light of the dungeon. White: no darkness.
+@export var darkness := Color(0.62, 0.6, 0.74)
+
 ## Paid for the army every day. Computed by the game, do not set it.
 var army_upkeep := 0

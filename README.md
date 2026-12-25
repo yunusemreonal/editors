@@ -13,6 +13,8 @@ Editor plugins that make building a game easier, for Godot 4.7. This folder is i
 | Unit and Battle Editor | "Units" at the top | Units with levels, costs, upkeep, strength against each armor class and terrain properties; a battlefield that fights the battle 500 times and shows who wins how often. | `addons/unit_editor` |
 | Dialogue Editor | "Talks" at the top | Conversations as boxes joined by lines: answers with conditions and results, when each one comes; plays them right there with pretended values. | `addons/dialogue_editor` |
 | Character Editor | "Characters" at the top | Name, color, a face for each mood, voice; where they are at which hour, on a map of the scene; what they think of each gift; levels of friendship and what they open. | `addons/character_editor` |
+| Dungeon Editor | "Dungeon" at the top | Draws rooms (enemies in waves, chests, traps, switches and gates, cracked walls) and joins them to dungeons, by hand or at random; finds rooms and keys nobody can reach and shows how hard each room is. | `addons/dungeon_editor` |
+| Enemy Editor | "Enemies" at the top | Health, movement and attacks of each enemy; a fight against it right there, and many at once to see how often a player wins. | `addons/enemy_editor` |
 
 ## Using them in another game
 
@@ -30,6 +32,8 @@ Editor plugins that make building a game easier, for Godot 4.7. This folder is i
    | Unit and Battle Editor | the same as the Tech Tree Editor, and `addons/map_workshop` (its terrains) |
    | Dialogue Editor | `addons/ui_kit`, `addons/value_rows`, `addons/character_editor`, `mechanics/dialogue`, `mechanics/characters`, `mechanics/values`, `mechanics/items`, `mechanics/time` |
    | Character Editor | `addons/ui_kit`, `addons/value_rows`, `mechanics/characters`, `mechanics/dialogue`, `mechanics/values`, `mechanics/items`, `mechanics/time` |
+   | Dungeon Editor | `addons/ui_kit`, `addons/value_rows`, `mechanics/dungeon`, `mechanics/enemies`, `mechanics/hero`, `mechanics/values`, `mechanics/items` |
+   | Enemy Editor | the same as the Dungeon Editor |
 
 3. In Godot: Project > Project Settings > Plugins, tick the editor.
 
@@ -50,4 +54,8 @@ is in the group "player". Autoloads: `Talk`, `Clock` (`mechanics/time/clock.gd`)
 `Clock.sleep()` goes to the next morning. They need the Bag, Time and Friendship values of `game/values.gd`. Items are files
 in `res://items/`.
 
-"Try in the game" opens `res://scenes/game.tscn`; the buttons of Talks and Characters open the main scene.
+Rooms are files in `res://rooms/`, dungeons in `res://dungeons/`, enemies in `res://enemies/`. A top-down scene with a
+`Dungeon` node (`mechanics/dungeon/dungeon.gd`) and `mechanics/hero/hero.tscn` plays them. They need the Player, Sword, Dodge
+and Dungeon values of `game/values.gd` and the `Game` and `Sounds` autoloads.
+
+"Try in the game" opens `res://scenes/game.tscn`; the buttons of Talks, Characters, Dungeon and Enemies open the main scene.
