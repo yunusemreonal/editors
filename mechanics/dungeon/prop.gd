@@ -90,11 +90,11 @@ func open() -> void:
 			continue
 		if change.value.begins_with(ValueList.ITEM):
 			var item := change.value.trim_prefix(ValueList.ITEM)
-			Game.bag[item] = int(change.applied(Game.bag.get(item, 0)))
+			Gear.give(item, int(change.applied(Gear.count(item))) - Gear.count(item))
 		else:
 			Game.set(change.value, change.applied(Game.get(change.value)))
 		texts.append(ValueList.change_text(change, all))
-	Game.health = mini(Game.health, Game.max_health)
+	Game.health = mini(Game.health, int(Gear.value("max_health")))
 	if texts:
 		_dungeon.message.emit("   ".join(texts))
 	if key:
@@ -108,8 +108,9 @@ func break_it() -> void:
 	_done = true
 	Sounds.play("pot")
 	var dice := randf()
-	if dice < Game.pot_heart_chance:
+	var heart: float = Gear.value("pot_heart_chance")
+	if dice < heart:
 		Pickup.drop(_dungeon, "heart", position)
-	elif dice < Game.pot_heart_chance + Game.pot_coin_chance:
+	elif dice < heart + float(Gear.value("pot_coin_chance")):
 		Pickup.drop(_dungeon, "coin", position)
 	queue_free()

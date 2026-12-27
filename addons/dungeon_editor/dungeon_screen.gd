@@ -6,7 +6,7 @@ extends "res://addons/value_rows/value_screen.gd"
 const Map = preload("dungeon_map.gd")
 const MiniRoom = preload("mini_room.gd")
 const HardGraph = preload("hard_graph.gd")
-const Measure = preload("measure.gd")
+const Measure = preload("res://mechanics/enemies/fight_meter.gd")
 ## How many random dungeons "Check" makes.
 const CHECKS := 100
 

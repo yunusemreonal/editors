@@ -14,7 +14,8 @@ Editor plugins that make building a game easier, for Godot 4.7. This folder is i
 | Dialogue Editor | "Talks" at the top | Conversations as boxes joined by lines: answers with conditions and results, when each one comes; plays them right there with pretended values. | `addons/dialogue_editor` |
 | Character Editor | "Characters" at the top | Name, color, a face for each mood, voice; where they are at which hour, on a map of the scene; what they think of each gift; levels of friendship and what they open. | `addons/character_editor` |
 | Dungeon Editor | "Dungeon" at the top | Draws rooms (enemies in waves, chests, traps, switches and gates, cracked walls) and joins them to dungeons, by hand or at random; finds rooms and keys nobody can reach and shows how hard each room is. | `addons/dungeon_editor` |
-| Enemy Editor | "Enemies" at the top | Health, movement and attacks of each enemy; a fight against it right there, and many at once to see how often a player wins. | `addons/enemy_editor` |
+| Enemy Editor | "Enemies" at the top | Health, movement and attacks of each enemy; a fight against it right there, and many at once to see how often a player wins; what it leaves behind. | `addons/enemy_editor` |
+| Item Editor | "Items" at the top | Weapons, armor, rings and potions: what they change, compared with what is worn now and against every enemy; a table of all items that can be edited like a spreadsheet; finds items nobody can get or needs. | `addons/item_editor` |
 
 ## Using them in another game
 
@@ -34,6 +35,7 @@ Editor plugins that make building a game easier, for Godot 4.7. This folder is i
    | Character Editor | `addons/ui_kit`, `addons/value_rows`, `mechanics/characters`, `mechanics/dialogue`, `mechanics/values`, `mechanics/items`, `mechanics/time` |
    | Dungeon Editor | `addons/ui_kit`, `addons/value_rows`, `mechanics/dungeon`, `mechanics/enemies`, `mechanics/hero`, `mechanics/values`, `mechanics/items` |
    | Enemy Editor | the same as the Dungeon Editor |
+   | Item Editor | the same as the Dungeon Editor |
 
 3. In Godot: Project > Project Settings > Plugins, tick the editor.
 
@@ -56,6 +58,12 @@ in `res://items/`.
 
 Rooms are files in `res://rooms/`, dungeons in `res://dungeons/`, enemies in `res://enemies/`. A top-down scene with a
 `Dungeon` node (`mechanics/dungeon/dungeon.gd`) and `mechanics/hero/hero.tscn` plays them. They need the Player, Sword, Dodge
-and Dungeon values of `game/values.gd` and the `Game` and `Sounds` autoloads.
+and Dungeon values of `game/values.gd` and the `Game`, `Gear` (`mechanics/items/gear.gd`, right after `Game`) and `Sounds`
+autoloads.
 
-"Try in the game" opens `res://scenes/game.tscn`; the buttons of Talks, Characters, Dungeon and Enemies open the main scene.
+`Gear.value("sword_damage")` is a value with everything the player wears and drank; `Game.sword_damage` is the one without.
+`Gear.give("iron_sword")`, `Gear.wear("iron_sword")` and `Gear.use("healing_potion")` do the rest. The window for the bag is
+`mechanics/items/bag_window.gd`: add `BagWindow.new()` to a CanvasLayer. It needs the Bag values of `game/values.gd`; the
+places to wear things (`gear_slots`) and the rarities are there too.
+
+"Try in the game" opens `res://scenes/game.tscn`; the buttons of Talks, Characters, Dungeon, Enemies and Items open the main scene.

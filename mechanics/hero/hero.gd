@@ -1,6 +1,6 @@
 extends CharacterBody2D
 ## The player. WASD or arrows: walk. Left mouse or J: sword. Right mouse, Space or K: dodge.
-## Its numbers are in game/values.gd; edit them in game/values.tscn.
+## Its numbers are in game/values.gd; edit them in game/values.tscn. What it wears changes them (mechanics/items/gear.gd).
 
 const SWORD := preload("res://mechanics/hero/sword.svg")
 
@@ -15,7 +15,8 @@ var _steps := 0.0
 ## Already here, because the dungeon looks for the player while the scene is still being built.
 func _enter_tree() -> void:
 	add_to_group("player")
-	brain = HeroBrain.new(func(key: String) -> Variant: return Game.get(key))
+	brain = HeroBrain.new(Gear.value)
+	brain.blocked.connect(func() -> void: Sounds.play("block"))
 	brain.at = position
 
 
@@ -30,9 +31,9 @@ func arrived() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	# The numbers may have been changed by a chest, or by hand while the game runs.
+	# The numbers may have been changed by an item or a chest, or by hand while the game runs.
 	for key: String in HeroBrain.NUMBERS:
-		brain.numbers[key] = float(Game.get(key))
+		brain.numbers[key] = float(Gear.value(key))
 	brain.health = Game.health
 	brain.at = position
 	var way := Vector2(
@@ -80,7 +81,7 @@ func _strike() -> void:
 	for enemy: Node2D in get_tree().get_nodes_in_group("enemies"):
 		if not brain.struck.has(enemy) and enemy.visible and brain.sword_touches(enemy.position, enemy.body()):
 			brain.struck.append(enemy)
-			enemy.hurt(int(brain.numbers["sword_damage"]), position.direction_to(enemy.position) * brain.numbers["sword_push"])
+			enemy.hurt(brain.strike(), position.direction_to(enemy.position) * brain.numbers["sword_push"])
 	for pot: Node2D in get_tree().get_nodes_in_group("breakable"):
 		if pot.visible and brain.sword_touches(pot.position, 14.0):
 			pot.break_it()
@@ -109,11 +110,12 @@ func _show(delta: float, way: Vector2) -> void:
 
 
 func _draw_sword() -> void:
-	draw_sword_on(_sword, brain, Vector2.ZERO)
+	var held := Gear.held()
+	draw_sword_on(_sword, brain, Vector2.ZERO, 1.0, held if held else SWORD)
 
 
 ## Also used by the trial in the editor.
-static func draw_sword_on(on: CanvasItem, who: HeroBrain, at: Vector2, zoom := 1.0) -> void:
+static func draw_sword_on(on: CanvasItem, who: HeroBrain, at: Vector2, zoom := 1.0, picture: Texture2D = SWORD) -> void:
 	if who.state != HeroBrain.State.SWING:
 		return
 	var wide := deg_to_rad(who.numbers["sword_angle"])
@@ -124,5 +126,5 @@ static func draw_sword_on(on: CanvasItem, who: HeroBrain, at: Vector2, zoom := 1
 		on.draw_arc(at, reach * 0.8, from, from + wide * done, 24, Color(1, 1, 1, 0.35), reach * 0.36)
 	on.draw_set_transform(at, from + wide * done + PI / 2.0)
 	var tall := reach * 0.85
-	on.draw_texture_rect(SWORD, Rect2(-tall / 6.0, -reach, tall / 3.0, tall), false)
+	on.draw_texture_rect(picture, Rect2(-tall / 6.0, -reach, tall / 3.0, tall), false)
 	on.draw_set_transform(Vector2.ZERO)

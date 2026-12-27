@@ -6,9 +6,14 @@ extends RefCounted
 
 enum State { FREE, SWING, DODGE, DEAD }
 
-const NUMBERS := ["walk_speed", "safe_after_hit", "sword_damage", "sword_reach", "sword_angle", "sword_time", "sword_rest", "sword_push", "dodge_distance", "dodge_time", "dodge_rest"]
+const NUMBERS := ["walk_speed", "safe_after_hit", "sword_damage", "sword_reach", "sword_angle", "sword_time", "sword_rest", "sword_push", "dodge_distance", "dodge_time", "dodge_rest", "armor", "block_chance", "critical_chance", "critical_times"]
+
+## For a game whose values.gd does not have them.
+const USUAL := {"armor": 0, "block_chance": 0.0, "critical_chance": 0.0, "critical_times": 2.0}
 
 signal hurt_by(damage: int)
+## A hit that did nothing.
+signal blocked
 
 ## Half of the width.
 var body := 13.0
@@ -80,6 +85,14 @@ func dodge(way := Vector2.ZERO) -> bool:
 	return true
 
 
+## Damage of the hit that lands now; sometimes a critical one.
+func strike() -> int:
+	var damage: float = numbers["sword_damage"]
+	if randf() < numbers["critical_chance"]:
+		damage *= maxf(numbers["critical_times"], 1.0)
+	return roundi(damage)
+
+
 ## Does the sword touch this right now?
 func sword_touches(where: Vector2, radius: float) -> bool:
 	if state != State.SWING:
@@ -98,8 +111,12 @@ func is_safe() -> bool:
 func hurt(damage: int, push := Vector2.ZERO) -> bool:
 	if is_safe() or damage <= 0:
 		return false
-	health = maxi(health - damage, 0)
 	_safe = numbers["safe_after_hit"]
+	if randf() < numbers["block_chance"]:
+		blocked.emit()
+		return false
+	damage = GearRules.after_armor(damage, numbers["armor"])
+	health = maxi(health - damage, 0)
 	_pushed = push * 14.0
 	hurt_by.emit(damage)
 	if health == 0:

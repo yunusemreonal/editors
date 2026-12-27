@@ -8,8 +8,8 @@ var _is_up := false
 
 
 func _physics_process(_delta: float) -> void:
-	var whole: float = Game.spikes_down + Game.spikes_up
-	var now := fmod(Time.get_ticks_msec() / 1000.0, maxf(whole, 0.1)) > Game.spikes_down
+	var whole: float = Gear.value("spikes_down") + Gear.value("spikes_up")
+	var now: bool = fmod(Time.get_ticks_msec() / 1000.0, maxf(whole, 0.1)) > Gear.value("spikes_down")
 	if now != _is_up:
 		_is_up = now
 		queue_redraw()
@@ -18,7 +18,7 @@ func _physics_process(_delta: float) -> void:
 	for hero: Node2D in get_tree().get_nodes_in_group("player"):
 		var far := (hero.global_position - global_position).abs()
 		if maxf(far.x, far.y) < SIDE.x / 2.0:
-			hero.hurt(Game.spike_damage)
+			hero.hurt(Gear.value("spike_damage"))
 
 
 func _draw() -> void:

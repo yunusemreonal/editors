@@ -37,7 +37,7 @@ const THINGS := {Tool.ENEMY: DungeonThing.Kind.ENEMY, Tool.CHEST: DungeonThing.K
 	Tool.SWITCH: DungeonThing.Kind.SWITCH, Tool.GATE: DungeonThing.Kind.GATE, Tool.ARROWS: DungeonThing.Kind.ARROWS, Tool.SIGN: DungeonThing.Kind.SIGN, Tool.PICTURE: DungeonThing.Kind.PICTURE}
 const DOOR := preload("res://mechanics/dungeon/pictures/door.svg")
 const ARROW := preload("res://mechanics/dungeon/pictures/arrow.svg")
-const Measure = preload("measure.gd")
+const Measure = preload("res://mechanics/enemies/fight_meter.gd")
 ## Shapes for a new room, inside the walls.
 const SHAPES := {
 	"Rectangle": ["       ", "       ", "       ", "       ", "       "],

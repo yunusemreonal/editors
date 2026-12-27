@@ -272,6 +272,39 @@ func _build_form() -> void:
 	coins.add_child(number(def, "coins_from", 0, 1000, 1, "Coins", "", 60))
 	coins.add_child(number(def, "coins_to", 0, 1000, 1, "to"))
 	_number(def, "heart_chance", 0, 1, 0.05, "Chance of a heart", "", "0.25: one time in four")
+	_build_drops()
+
+
+## Items it may leave behind; made in the Items screen.
+func _build_drops() -> void:
+	var things: Array[Dictionary] = []
+	var items := BagItem.all()
+	for key in items:
+		things.append({"key": key, "title": items[key].name, "group": "", "icon": items[key].icon})
+	for drop: ItemDrop in def.drops:
+		if drop == null:
+			continue
+		var row := HBoxContainer.new()
+		_form.add_child(row)
+		row.add_child(picker(things, drop.item, func(key: String) -> void:
+			remember()
+			drop.item = key
+			changed()))
+		row.add_child(number_box(drop.chance * 100.0, 1, 100, 1, func(to: float) -> void:
+			remember()
+			drop.chance = clampf(to / 100.0, 0.0, 1.0)
+			changed()))
+		row.add_child(caption("%"))
+		button(row, "×", func() -> void:
+			remember()
+			def.drops.erase(drop)
+			changed(true), "Remove")
+	button(_form, "+ Item", func() -> void:
+		remember()
+		var made := ItemDrop.new()
+		made.item = things[0]["key"] if things else ""
+		def.drops.append(made)
+		changed(true), "It may leave this item behind" if things else "Make items in the Items screen first").size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 
 
 func _number(target: Resource, key: String, low: float, high: float, step: float, before: String, after := "", tip := "", parent: Control = null) -> void:

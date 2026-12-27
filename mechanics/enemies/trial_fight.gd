@@ -40,7 +40,7 @@ var _side := 1.0
 ## numbers: name -> value of game/values.gd.
 func _init(waves: Array[Array], player: Skill, numbers: Dictionary) -> void:
 	skill = player
-	hero = HeroBrain.new(func(key: String) -> Variant: return numbers.get(key, 1))
+	hero = HeroBrain.new(func(key: String) -> Variant: return numbers.get(key, HeroBrain.USUAL.get(key, 1)))
 	hero.at = Vector2(AREA.size.x * 0.5, AREA.size.y * 0.85)
 	_start_health = hero.health
 	_waves = waves
@@ -109,7 +109,7 @@ func step(delta: float, wish := Vector2.ZERO) -> void:
 		foe.at = _inside(foe.at + foe.velocity * delta, foe.def.body)
 		if hero.sword_touches(foe.at, foe.def.body) and not hero.struck.has(foe) and foe.state != EnemyBrain.State.DEAD:
 			hero.struck.append(foe)
-			foe.hurt(int(hero.numbers["sword_damage"]), hero.at.direction_to(foe.at) * hero.numbers["sword_push"])
+			foe.hurt(hero.strike(), hero.at.direction_to(foe.at) * hero.numbers["sword_push"])
 	# They do not stand on top of each other.
 	for a in foes.size():
 		for b in range(a + 1, foes.size()):

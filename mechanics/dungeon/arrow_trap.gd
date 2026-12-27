@@ -35,8 +35,8 @@ func _physics_process(delta: float) -> void:
 	_wait += rest()
 	var attack := EnemyAttack.new()
 	attack.kind = EnemyAttack.Kind.SHOT
-	attack.damage = Game.arrow_damage
-	attack.shot_speed = Game.arrow_speed
+	attack.damage = Gear.value("arrow_damage")
+	attack.shot_speed = Gear.value("arrow_speed")
 	attack.shot_size = 6.0
 	attack.shot_picture = ARROW
 	attack.reach = 3000.0

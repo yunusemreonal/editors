@@ -1,5 +1,5 @@
 extends Node2D
-## Something lying on the floor: a heart, a coin or a key. Walking over it picks it up.
+## Something lying on the floor: a heart, a coin, a key or an item. Walking over it picks it up.
 
 const PICTURES := {
 	"heart": preload("res://mechanics/dungeon/pictures/heart.svg"),
@@ -9,6 +9,7 @@ const PICTURES := {
 
 var kind := "coin"
 var color := 0
+var item: BagItem
 
 var _dungeon: Dungeon
 var _age := 0.0
@@ -20,6 +21,14 @@ func set_up(dungeon: Dungeon, what: String, key := 0) -> void:
 	color = key
 
 
+static func drop_item(dungeon: Dungeon, what: BagItem, at: Vector2) -> void:
+	var made := new()
+	made.set_up(dungeon, "item")
+	made.item = what
+	made.position = at
+	dungeon.add_child.call_deferred(made)
+
+
 static func drop(dungeon: Dungeon, what: String, at: Vector2) -> void:
 	var made := new()
 	made.set_up(dungeon, what)
@@ -28,6 +37,12 @@ static func drop(dungeon: Dungeon, what: String, at: Vector2) -> void:
 
 
 func _draw() -> void:
+	if kind == "item":
+		var glow: Color = Game.rarities.get(item.rarity, Color.WHITE) if item is GearItem else Color.WHITE
+		draw_circle(Vector2.ZERO, 19.0 + sin(_age * 3.0) * 1.5, Color(glow, 0.22))
+		if item.icon:
+			draw_texture_rect(item.icon, Rect2(-15, -18 - sin(_age * 4.0) * 2.5, 30, 30), false)
+		return
 	var side := 30.0 if kind == "key" else 22.0
 	draw_texture_rect(PICTURES[kind], Rect2(-side / 2.0, -side / 2.0 - 3.0 - sin(_age * 4.0) * 2.5, side, side), false, DungeonPlace.KEY_COLORS[color] if kind == "key" else Color.WHITE)
 
@@ -40,13 +55,17 @@ func _physics_process(delta: float) -> void:
 		return
 	match kind:
 		"heart":
-			if Game.health >= Game.max_health:
+			if Game.health >= int(Gear.value("max_health")):
 				return
-			Game.health = mini(Game.health + Game.heart_health, Game.max_health)
+			Game.health = mini(Game.health + int(Gear.value("heart_health")), int(Gear.value("max_health")))
 			Sounds.play("heart")
 		"coin":
 			Game.coins += 1
 			Sounds.play("coin")
+		"item":
+			Gear.give(item.id())
+			_dungeon.message.emit(item.name)
+			Sounds.play("item")
 		"key":
 			_dungeon.take_key(color)
 	queue_free()

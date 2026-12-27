@@ -1,6 +1,7 @@
 @tool
 extends RefCounted
-## How much health a player loses in a room, found out by letting one fight there many times.
+## How much health a player loses against enemies, found out by letting one fight them many times.
+## Used by the Dungeon and the Items screens.
 ## The enemies stand in an empty room: spikes, arrows, pits and pillars are not counted.
 
 const Trial = preload("res://mechanics/enemies/trial_fight.gd")
@@ -26,10 +27,11 @@ func forget() -> void:
 
 
 ## Health lost in a fight with these; -1: not known yet, ask again later.
-func lost(waves: Array[Array], skill: Trial.Skill) -> float:
+## with: other numbers for the player, for example with a better sword.
+func lost(waves: Array[Array], skill: Trial.Skill, with := {}) -> float:
 	if waves.is_empty():
 		return 0.0
-	var key := str(skill)
+	var key := "%d %d" % [skill, HeroBrain.NUMBERS.map(func(one: String) -> Variant: return with.get(one)).hash() if with else 0]
 	for wave in waves:
 		var names := wave.map(func(def: EnemyDef) -> String: return def.id())
 		names.sort()
@@ -37,7 +39,7 @@ func lost(waves: Array[Array], skill: Trial.Skill) -> float:
 	if _known.has(key):
 		return _known[key]
 	if not _todo.any(func(one: Dictionary) -> bool: return one["key"] == key):
-		_todo.append({"key": key, "waves": waves, "skill": skill, "fights": 0, "lost": 0.0})
+		_todo.append({"key": key, "waves": waves, "skill": skill, "with": with if with else numbers, "fights": 0, "lost": 0.0})
 	return -1.0
 
 
@@ -45,11 +47,11 @@ func lost(waves: Array[Array], skill: Trial.Skill) -> float:
 func work(milliseconds: int) -> bool:
 	var until := Time.get_ticks_msec() + milliseconds
 	var news := false
-	# So much health that nobody falls: what is lost is counted to the end.
-	var tough := numbers.duplicate()
-	tough["health"] = 1000
 	while _todo and Time.get_ticks_msec() < until:
 		var one: Dictionary = _todo[0]
+		# So much health that nobody falls: what is lost is counted to the end.
+		var tough: Dictionary = one["with"].duplicate()
+		tough["health"] = 1000
 		one["lost"] += Trial.fight(one["waves"], one["skill"], tough)["lost"]
 		one["fights"] += 1
 		if one["fights"] >= FIGHTS:

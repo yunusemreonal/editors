@@ -40,6 +40,17 @@ const LOOKS := {
 @export_group("Bag")
 ## What the player carries: item -> how many. Items are files in res://items/.
 @export var bag := {}
+## Items the player wears; they are in the bag too.
+@export var worn := []
+## Where something can be worn, and how many at each place.
+@export var gear_slots := {"Weapon": 1, "Helmet": 1, "Armor": 1, "Boots": 1, "Ring": 2}
+## How rare an item can be, and the color of its name.
+@export var rarities := {
+	"Common": Color("#d9d4e3"),
+	"Uncommon": Color("#8fd07a"),
+	"Rare": Color("#5cb8e8"),
+	"Legendary": Color("#f0a04b"),
+}
 
 @export_group("Time")
 @export var day := 1
@@ -71,6 +82,10 @@ const LOOKS := {
 @export var walk_speed := 190.0
 ## Seconds without damage after being hit.
 @export var safe_after_hit := 0.9
+## Taken off every hit; at least 1 damage is always left.
+@export var armor := 0
+## Chance that a hit does nothing (0.2 = one in five).
+@export_range(0.0, 1.0, 0.05) var block_chance := 0.0
 
 @export_group("Sword")
 @export var sword_damage := 2
@@ -83,6 +98,9 @@ const LOOKS := {
 @export var sword_rest := 0.22
 ## How far an enemy is pushed back, in pixels.
 @export var sword_push := 34.0
+## Chance of a critical hit, and how many times stronger it is.
+@export_range(0.0, 1.0, 0.05) var critical_chance := 0.0
+@export var critical_times := 2.0
 
 @export_group("Dodge")
 @export var dodge_distance := 125.0

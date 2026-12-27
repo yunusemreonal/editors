@@ -151,6 +151,10 @@ func _die() -> void:
 		Pickup.drop(_dungeon, "coin", position + Vector2.from_angle(randf() * TAU) * randf_range(4.0, 18.0))
 	if randf() < brain.def.heart_chance:
 		Pickup.drop(_dungeon, "heart", position)
+	for drop: ItemDrop in brain.def.drops:
+		var item := BagItem.read(drop.item) if drop and randf() < drop.chance else null
+		if item:
+			Pickup.drop_item(_dungeon, item, position + Vector2.from_angle(randf() * TAU) * 14.0)
 	died.emit()
 	var tween := create_tween().set_parallel()
 	tween.tween_property(_picture, "scale", _picture.scale * Vector2(1.3, 0.2), 0.2)

@@ -8,6 +8,7 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 [autoload]
 
 Game="*res://game/values.tscn"
+Gear="*res://mechanics/items/gear.gd"
 Sounds="*res://addons/sound_editor/sound_player.gd"
 Talk="*res://mechanics/dialogue/talk.gd"
 Clock="*res://mechanics/time/clock.gd"
@@ -15,7 +16,7 @@ People="*res://mechanics/characters/people.gd"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/character_editor/plugin.cfg", "res://addons/dialogue_editor/plugin.cfg", "res://addons/dungeon_editor/plugin.cfg", "res://addons/enemy_editor/plugin.cfg", "res://addons/event_editor/plugin.cfg", "res://addons/machine_maker/plugin.cfg", "res://addons/map_workshop/plugin.cfg", "res://addons/sound_editor/plugin.cfg", "res://addons/tech_editor/plugin.cfg", "res://addons/ui_kit/plugin.cfg", "res://addons/unit_editor/plugin.cfg")
+enabled=PackedStringArray("res://addons/character_editor/plugin.cfg", "res://addons/dialogue_editor/plugin.cfg", "res://addons/dungeon_editor/plugin.cfg", "res://addons/enemy_editor/plugin.cfg", "res://addons/event_editor/plugin.cfg", "res://addons/item_editor/plugin.cfg", "res://addons/machine_maker/plugin.cfg", "res://addons/map_workshop/plugin.cfg", "res://addons/sound_editor/plugin.cfg", "res://addons/tech_editor/plugin.cfg", "res://addons/ui_kit/plugin.cfg", "res://addons/unit_editor/plugin.cfg")
 
 [rendering]
 

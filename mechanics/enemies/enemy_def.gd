@@ -49,6 +49,8 @@ enum Before { STANDS, WANDERS }
 @export var coins_from := 0
 @export var coins_to := 2
 @export_range(0.0, 1.0, 0.05) var heart_chance := 0.15
+## ItemDrop: each one falls or not on its own.
+@export var drops: Array[Resource] = []
 
 
 func id() -> String:
