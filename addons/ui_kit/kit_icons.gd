@@ -104,6 +104,7 @@ func _shapes_side() -> Control:
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 	column.add_child(scroll)
 	var inside := VBoxContainer.new()
 	inside.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -269,6 +270,7 @@ func _colors_side() -> Control:
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 	column.add_child(scroll)
 	_color_list = VBoxContainer.new()
 	_color_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -512,24 +514,33 @@ func _write(plain: String, color: String) -> String:
 
 ## Lets Godot import the files, so that they can be used right away.
 func _import(files: PackedStringArray) -> void:
-	if not Engine.is_editor_hint():
+	await take_in(files, get_tree())
+
+
+## Godot has to read new or changed picture files before they can be shown.
+static func take_in(files: PackedStringArray, tree: SceneTree) -> void:
+	if not Engine.is_editor_hint() or files.is_empty():
 		return
 	var system := EditorInterface.get_resource_filesystem()
-	var known := PackedStringArray()
-	for file in files:
-		if ResourceLoader.exists(file):
-			known.append(file)
-	if known:
-		system.reimport_files(known)
-	if known.size() < files.size():
+	await _wait_for(system, tree)
+	# Files in a folder that Godot does not know yet cannot be added one by one.
+	if Array(files).any(func(file: String) -> bool: return system.get_filesystem_path(file.get_base_dir()) == null):
 		system.scan()
-		for i in 600:
-			await get_tree().process_frame
-			if not system.is_scanning() and Array(files).all(func(file: String) -> bool: return ResourceLoader.exists(file)):
-				break
+		await _wait_for(system, tree)
+	for file in files:
+		system.update_file(file)
+	system.reimport_files(files)
 	for file in files:
 		if ResourceLoader.exists(file):
 			ResourceLoader.load(file, "", ResourceLoader.CACHE_MODE_REPLACE)
+
+
+## While Godot reads the folders its list of files is about to be replaced, and it cannot do two of these at once.
+static func _wait_for(system: EditorFileSystem, tree: SceneTree) -> void:
+	var quiet := 0
+	while quiet < 3:
+		await tree.process_frame
+		quiet = 0 if system.is_scanning() or system.is_importing() else quiet + 1
 
 
 func save_one() -> String:

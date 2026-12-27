@@ -1,12 +1,14 @@
 extends CharacterBody2D
-## The player. WASD or arrows: walk. Left mouse or J: sword. Right mouse, Space or K: dodge.
+## The player. WASD or arrows: walk. Left mouse or J: strike, hold for the charged move of the weapon.
+## Right mouse, Space or K: dodge. Its strikes land in the Fight of the dungeon.
 ## Its numbers are in game/values.gd; edit them in game/values.tscn. What it wears changes them (mechanics/items/gear.gd).
 
-const SWORD := preload("res://mechanics/hero/sword.svg")
-
 var brain: HeroBrain
+## Set by the dungeon.
+var fight: Fight
 
 var _steps := 0.0
+var _held_by_key := false
 
 @onready var _picture: Sprite2D = $Picture
 @onready var _sword: Node2D = $Sword
@@ -16,7 +18,12 @@ var _steps := 0.0
 func _enter_tree() -> void:
 	add_to_group("player")
 	brain = HeroBrain.new(Gear.value)
-	brain.blocked.connect(func() -> void: Sounds.play("block"))
+	brain.hurt_by.connect(func(_damage: int) -> void:
+		Game.health = brain.health
+		Sounds.play("player_hurt"))
+	brain.healed.connect(func(_health: int) -> void:
+		Game.health = brain.health
+		Sounds.play("heart"))
 	brain.at = position
 
 
@@ -34,6 +41,7 @@ func _physics_process(delta: float) -> void:
 	# The numbers may have been changed by an item or a chest, or by hand while the game runs.
 	for key: String in HeroBrain.NUMBERS:
 		brain.numbers[key] = float(Gear.value(key))
+	brain.kit = Gear.kit()
 	brain.health = Game.health
 	brain.at = position
 	var way := Vector2(
@@ -44,7 +52,12 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	brain.at = position
 	if brain.state == HeroBrain.State.SWING:
-		_strike()
+		_break_pots()
+	if brain.is_holding:
+		if _held_by_key:
+			brain.is_holding = brain.is_holding and brain.health > 0
+		elif brain.charge > 0.1:
+			brain.facing = (get_global_mouse_position() - global_position).normalized()
 	_show(delta, way)
 
 
@@ -53,18 +66,27 @@ static func _down(a: Key, b: Key) -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if brain.health <= 0 or not event.is_pressed() or event.is_echo():
+	if brain.health <= 0 or event.is_echo():
 		return
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_LEFT:
-			swing(get_global_mouse_position() - global_position)
-		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			_press(event.pressed, get_global_mouse_position() - global_position, false)
+		elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 			dodge()
 	elif event is InputEventKey:
 		if event.physical_keycode == KEY_J:
-			swing(Vector2.ZERO)
-		elif event.physical_keycode in [KEY_K, KEY_SPACE]:
+			_press(event.pressed, Vector2.ZERO, true)
+		elif event.physical_keycode in [KEY_K, KEY_SPACE] and event.pressed:
 			dodge()
+
+
+func _press(down: bool, way: Vector2, by_key: bool) -> void:
+	_held_by_key = by_key
+	if down:
+		swing(way)
+		brain.is_holding = true
+	elif brain.let_go(way):
+		Sounds.play("sword")
 
 
 func swing(way: Vector2) -> void:
@@ -77,21 +99,18 @@ func dodge() -> void:
 		Sounds.play("dodge")
 
 
-func _strike() -> void:
-	for enemy: Node2D in get_tree().get_nodes_in_group("enemies"):
-		if not brain.struck.has(enemy) and enemy.visible and brain.sword_touches(enemy.position, enemy.body()):
-			brain.struck.append(enemy)
-			enemy.hurt(brain.strike(), position.direction_to(enemy.position) * brain.numbers["sword_push"])
+func _break_pots() -> void:
 	for pot: Node2D in get_tree().get_nodes_in_group("breakable"):
 		if pot.visible and brain.sword_touches(pot.position, 14.0):
 			pot.break_it()
 
 
-## push: how far, in pixels.
+## By something that is no enemy: spikes, traps. push: how far, in pixels.
 func hurt(damage: int, push := Vector2.ZERO) -> void:
-	if brain.hurt(damage, push):
-		Game.health = brain.health
-		Sounds.play("player_hurt")
+	if fight:
+		fight.hurt_hero(damage, "", push, "Traps")
+	else:
+		brain.hurt(damage, push)
 
 
 func _show(delta: float, way: Vector2) -> void:
@@ -105,26 +124,11 @@ func _show(delta: float, way: Vector2) -> void:
 	elif brain.health <= 0:
 		_picture.rotation = PI / 2.0
 	var blinks := brain.is_safe() and brain.state != HeroBrain.State.DODGE and brain.health > 0
-	_picture.modulate.a = 0.4 if blinks and fmod(brain.time, 0.16) < 0.08 else 1.0
+	_picture.modulate = FightPainter.tint(brain.effects)
+	_picture.modulate.a = 0.4 if blinks and fmod(Time.get_ticks_msec() / 1000.0, 0.16) < 0.08 else 1.0
 	_sword.queue_redraw()
 
 
 func _draw_sword() -> void:
-	var held := Gear.held()
-	draw_sword_on(_sword, brain, Vector2.ZERO, 1.0, held if held else SWORD)
-
-
-## Also used by the trial in the editor.
-static func draw_sword_on(on: CanvasItem, who: HeroBrain, at: Vector2, zoom := 1.0, picture: Texture2D = SWORD) -> void:
-	if who.state != HeroBrain.State.SWING:
-		return
-	var wide := deg_to_rad(who.numbers["sword_angle"])
-	var done := clampf(who.time / maxf(who.numbers["sword_time"], 0.01), 0.0, 1.0)
-	var from := who.facing.angle() - wide / 2.0
-	var reach: float = who.numbers["sword_reach"] * zoom
-	if done > 0.03:
-		on.draw_arc(at, reach * 0.8, from, from + wide * done, 24, Color(1, 1, 1, 0.35), reach * 0.36)
-	on.draw_set_transform(at, from + wide * done + PI / 2.0)
-	var tall := reach * 0.85
-	on.draw_texture_rect(picture, Rect2(-tall / 6.0, -reach, tall / 3.0, tall), false)
-	on.draw_set_transform(Vector2.ZERO)
+	FightPainter.weapon(_sword, brain, Vector2.ZERO)
+	FightPainter.effects(_sword, brain.effects, Vector2(0, 19), 14.0, 46.0)

@@ -52,6 +52,7 @@ func _ready() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(COLUMNS * (SLOT.x + 6) + 10, 330)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
 	bag.add_child(scroll)
 	_items = GridContainer.new()
 	_items.columns = COLUMNS
@@ -59,7 +60,13 @@ func _ready() -> void:
 	_items.add_theme_constant_override("v_separation", 6)
 	scroll.add_child(_items)
 	_text(bag, "Click: look    Double click: wear or use    I: close", "Muted")
-	_about = _column(row, 230)
+	var about := ScrollContainer.new()
+	about.custom_minimum_size = Vector2(270, 330)
+	about.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	about.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
+	row.add_child(about)
+	_about = _column(about, 0)
+	_about.size_flags_horizontal = SIZE_EXPAND_FILL
 	Gear.changed.connect(_refresh)
 
 
@@ -101,7 +108,7 @@ func show_bag(on: bool) -> void:
 ## The first item in the bag that can be used up.
 func drink() -> void:
 	for key: String in Game.bag:
-		var item := BagItem.read(key) as GearItem
+		var item := Gear.item(key)
 		if item and item.use == GearItem.Use.USED_UP and Gear.is_allowed(item):
 			Gear.use(key)
 			return
@@ -120,15 +127,15 @@ func _refresh() -> void:
 			_places.add_child(row)
 			var key := there[i] if i < there.size() else ""
 			row.add_child(_slot(key, Vector2(46, 46), false))
-			var title := _text(row, BagItem.read(key).name if key else slot, "" if key else "Muted")
+			var title := _text(row, Gear.thing(key).name if key else slot, "" if key else "Muted")
 			title.size_flags_horizontal = SIZE_EXPAND_FILL
 			title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_clear(_items)
 	for key: String in Game.bag:
 		_items.add_child(_slot(key, SLOT, true))
 	_show_item()
-	_sums.text = "Health %d    Armor %d\nDamage %s    %.1f swings/s" % [Gear.value("max_health"), Gear.value("armor"),
-		_short(GearRules.damage(_numbers(Gear.items_at_work()))), GearRules.hits_per_second(_numbers(Gear.items_at_work()))]
+	_sums.text = "Health %d    Armor %d\nDamage per second %s" % [Gear.value("max_health"), Gear.value("armor"),
+		_short(snappedf(GearRules.round_of(_numbers(Gear.items_at_work()))["per_second"], 0.1))]
 
 
 func _slot(key: String, side: Vector2, in_bag: bool) -> Button:
@@ -138,7 +145,7 @@ func _slot(key: String, side: Vector2, in_bag: bool) -> Button:
 	made.expand_icon = true
 	made.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	made.focus_mode = FOCUS_NONE
-	var item := BagItem.read(key)
+	var item := Gear.thing(key)
 	if item == null:
 		made.disabled = true
 		return made
@@ -152,7 +159,7 @@ func _slot(key: String, side: Vector2, in_bag: bool) -> Button:
 
 ## The color of its rarity, how many there are, and a mark on worn ones.
 func _draw_frame(slot: Button, key: String, in_bag: bool) -> void:
-	var item := BagItem.read(key)
+	var item := Gear.thing(key)
 	var box := Rect2(Vector2.ZERO, slot.size).grow(-2.0)
 	if item is GearItem:
 		slot.draw_rect(box, Game.rarities.get(item.rarity, Color.WHITE), false, 3.0)
@@ -179,7 +186,7 @@ func _on_slot_input(event: InputEvent, key: String) -> void:
 
 ## Wears it, takes it off or uses it up.
 func act(key: String) -> void:
-	var item := BagItem.read(key) as GearItem
+	var item := Gear.item(key)
 	if item == null:
 		return
 	if item.use == GearItem.Use.USED_UP:
@@ -196,7 +203,7 @@ func _numbers(items: Array) -> Dictionary:
 
 func _show_item() -> void:
 	_clear(_about)
-	var item := BagItem.read(selected)
+	var item := Gear.thing(selected)
 	if item == null:
 		_text(_about, "The bag is empty.", "Muted")
 		return
@@ -218,6 +225,20 @@ func _show_item() -> void:
 			for change in gear.changes:
 				if change:
 					_text(_about, ValueList.change_text(change, all) + (" for %s s" % _short(gear.seconds) if gear.is_for_a_while() else ""))
+	if gear.damage_kind:
+		_text(_about, "%s damage" % gear.damage_kind).add_theme_color_override("font_color", _dark(Game.damage_kinds.get(gear.damage_kind, Color.GRAY)))
+	for against: String in gear.resists:
+		_text(_about, "%d%% less %s damage" % [roundi(gear.resists[against] * 100.0), against])
+	for effect in gear.immune:
+		var given := EffectDef.read(effect)
+		if given:
+			_text(_about, "Never %s" % given.name.to_lower())
+	for power: FightPower in gear.powers:
+		if power:
+			_text(_about, power.words("you")).add_theme_color_override("font_color", Color("#3d4f9a"))
+	if gear.charged:
+		_text(_about, "Hold to charge: %s" % gear.charged.name).add_theme_color_override("font_color", Color("#3d4f9a"))
+	_show_set(gear, all)
 	var allowed := Gear.is_allowed(gear)
 	for check in gear.needs:
 		if check:
@@ -231,23 +252,59 @@ func _show_item() -> void:
 	button.disabled = not allowed
 	button.pressed.connect(act.bind(selected), CONNECT_DEFERRED)
 	_about.add_child(button)
+	var next := Gear.next_level(selected)
+	if next:
+		var better := Button.new()
+		var price := "%d coins" % next.price if next.price else ""
+		if next.item and BagItem.read(next.item):
+			price += "%s%d %s" % [" and " if price else "", next.count, BagItem.read(next.item).name]
+		better.text = "Improve: %s" % price
+		better.disabled = not Gear.can_improve(selected)
+		better.tooltip_text = "\n".join(next.changes.map(func(change: ValueChange) -> String: return ValueList.change_text(change, all) if change else ""))
+		better.pressed.connect(Gear.improve.bind(selected), CONNECT_DEFERRED)
+		_about.add_child(better)
+
+
+## The set it belongs to: how many are worn, and what that gives.
+func _show_set(gear: GearItem, all: Array[Dictionary]) -> void:
+	var whole := ItemSet.read(gear.set_key)
+	if whole == null:
+		return
+	var worn := {}
+	for one in Gear.items_at_work():
+		if one.set_key == gear.set_key and one.made_from != GearRules.SET:
+			worn[one.id()] = true
+	_text(_about, "%s (%d of %d)" % [whole.name, worn.size(), whole.pieces().size()]).add_theme_color_override("font_color", _dark(whole.color))
+	for step: SetStep in whole.steps:
+		if step:
+			var gives := PackedStringArray()
+			for change in step.changes:
+				if change:
+					gives.append(ValueList.change_text(change, all))
+			for power: FightPower in step.powers:
+				if power:
+					gives.append(power.words("you"))
+			_text(_about, "%d: %s" % [step.pieces, ", ".join(gives)], "" if worn.size() >= step.pieces else "Muted")
+
+
+static func _dark(color: Color) -> Color:
+	return color.darkened(0.5)
 
 
 ## What would be different if it were put on, or taken off.
 func _show_difference(gear: GearItem) -> void:
-	var now := Gear.items_at_work()
-	var then := now.duplicate()
+	var then: Array = Game.worn.duplicate()
 	if Gear.is_worn(selected):
-		then.erase(gear)
+		then.erase(selected)
 		_text(_about, "Without it:", "Muted")
 	else:
 		var there := Gear.worn_at(gear.slot)
 		if there and there.size() >= int(Game.gear_slots.get(gear.slot, 0)):
-			then.erase(BagItem.read(there[0]))
-			_text(_about, "Instead of %s:" % BagItem.read(there[0]).name, "Muted")
-		then.append(gear)
-	var before := _numbers(now)
-	var after := _numbers(then)
+			then.erase(there[0])
+			_text(_about, "Instead of %s:" % Gear.item(there[0]).name, "Muted")
+		then.append(selected)
+	var before := _numbers(Gear.items_at_work())
+	var after := _numbers(Gear.items_with(then))
 	for key: String in before:
 		if not (before[key] is int or before[key] is float):
 			continue

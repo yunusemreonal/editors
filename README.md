@@ -14,8 +14,18 @@ Editor plugins that make building a game easier, for Godot 4.7. This folder is i
 | Dialogue Editor | "Talks" at the top | Conversations as boxes joined by lines: answers with conditions and results, when each one comes; plays them right there with pretended values. | `addons/dialogue_editor` |
 | Character Editor | "Characters" at the top | Name, color, a face for each mood, voice; where they are at which hour, on a map of the scene; what they think of each gift; levels of friendship and what they open. | `addons/character_editor` |
 | Dungeon Editor | "Dungeon" at the top | Draws rooms (enemies in waves, chests, traps, switches and gates, cracked walls) and joins them to dungeons, by hand or at random; finds rooms and keys nobody can reach and shows how hard each room is. | `addons/dungeon_editor` |
-| Enemy Editor | "Enemies" at the top | Health, movement and attacks of each enemy; a fight against it right there, and many at once to see how often a player wins; what it leaves behind. | `addons/enemy_editor` |
-| Item Editor | "Items" at the top | Weapons, armor, rings and potions: what they change, compared with what is worn now and against every enemy; a table of all items that can be edited like a spreadsheet; finds items nobody can get or needs. | `addons/item_editor` |
+| Enemy Editor | "Enemies" at the top | Health, movement, shield and weak spots of each enemy; attacks with their times and shapes to drag; phases of a boss; powers ("when it is hit: calls two slimes"); a fight against it right there, and many at once to see how often a player wins; what it leaves behind. | `addons/enemy_editor` |
+| Item Editor | "Items" at the top | Weapons, armor, rings and potions, compared with what is worn now and against every enemy. See below. | `addons/item_editor` |
+
+### Item Editor
+
+- **New weapon...** makes a whole weapon out of a few wishes: one of 13 kinds, how strong it is next to the other weapons, quick or heavy, its damage and what else it does. It strikes before it exists; name, price, moves and pictures are made for you. "Surprise me" makes one by chance.
+- **Picture** draws the weapon from parts: head, guard, grip, materials, light.
+- **Moves**: strikes one after the other, on a bar of times, with shapes to drag. **All moves...** shows ready-made ones, those you kept (`res://moves/`) and those of your other weapons.
+- **Make a series...** makes several items out of one: stronger and stronger, or one of each kind of damage.
+- **Powers, Levels**: what happens on a hit or a kill, improvements to pay for, properties by chance.
+- **All items**: a table that can be edited like a spreadsheet, and a **map of weapons**: damage against price. Drag a weapon to change it.
+- **Effects** and **Sets** have their own tabs: burning, frozen, haste...; bonuses for wearing several pieces.
 
 ## Using them in another game
 
@@ -33,7 +43,7 @@ Editor plugins that make building a game easier, for Godot 4.7. This folder is i
    | Unit and Battle Editor | the same as the Tech Tree Editor, and `addons/map_workshop` (its terrains) |
    | Dialogue Editor | `addons/ui_kit`, `addons/value_rows`, `addons/character_editor`, `mechanics/dialogue`, `mechanics/characters`, `mechanics/values`, `mechanics/items`, `mechanics/time` |
    | Character Editor | `addons/ui_kit`, `addons/value_rows`, `mechanics/characters`, `mechanics/dialogue`, `mechanics/values`, `mechanics/items`, `mechanics/time` |
-   | Dungeon Editor | `addons/ui_kit`, `addons/value_rows`, `mechanics/dungeon`, `mechanics/enemies`, `mechanics/hero`, `mechanics/values`, `mechanics/items` |
+   | Dungeon Editor | `addons/ui_kit`, `addons/value_rows`, `addons/battle_rows`, `mechanics/battle`, `mechanics/dungeon`, `mechanics/enemies`, `mechanics/hero`, `mechanics/values`, `mechanics/items` |
    | Enemy Editor | the same as the Dungeon Editor |
    | Item Editor | the same as the Dungeon Editor |
 
@@ -56,7 +66,8 @@ is in the group "player". Autoloads: `Talk`, `Clock` (`mechanics/time/clock.gd`)
 `Clock.sleep()` goes to the next morning. They need the Bag, Time and Friendship values of `game/values.gd`. Items are files
 in `res://items/`.
 
-Rooms are files in `res://rooms/`, dungeons in `res://dungeons/`, enemies in `res://enemies/`. A top-down scene with a
+Rooms are files in `res://rooms/`, dungeons in `res://dungeons/`, enemies in `res://enemies/`, effects in `res://effects/`, sets in
+`res://sets/`. A top-down scene with a
 `Dungeon` node (`mechanics/dungeon/dungeon.gd`) and `mechanics/hero/hero.tscn` plays them. They need the Player, Sword, Dodge
 and Dungeon values of `game/values.gd` and the `Game`, `Gear` (`mechanics/items/gear.gd`, right after `Game`) and `Sounds`
 autoloads.
@@ -64,6 +75,6 @@ autoloads.
 `Gear.value("sword_damage")` is a value with everything the player wears and drank; `Game.sword_damage` is the one without.
 `Gear.give("iron_sword")`, `Gear.wear("iron_sword")` and `Gear.use("healing_potion")` do the rest. The window for the bag is
 `mechanics/items/bag_window.gd`: add `preload("res://mechanics/items/bag_window.gd").new()` to a CanvasLayer. It needs the Bag values of `game/values.gd`; the
-places to wear things (`gear_slots`) and the rarities are there too.
+places to wear things (`gear_slots`), the rarities and the kinds of damage (`damage_kinds`) are there too.
 
 "Try in the game" opens `res://scenes/game.tscn`; the buttons of Talks, Characters, Dungeon, Enemies and Items open the main scene.

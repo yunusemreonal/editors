@@ -51,6 +51,18 @@ const LOOKS := {
 	"Rare": Color("#5cb8e8"),
 	"Legendary": Color("#f0a04b"),
 }
+## Kinds of damage and their colors. What has no kind counts as Physical.
+@export var damage_kinds := {
+	"Physical": Color("#ffffff"),
+	"Fire": Color("#ff8a3c"),
+	"Ice": Color("#7fd4ff"),
+	"Poison": Color("#9be05a"),
+	"Lightning": Color("#ffe45c"),
+}
+## How often each item in the bag has been improved.
+@export var gear_levels := {}
+## Items that were found with properties of their own: "iron_sword#1" -> [[name, value, action, amount]]
+@export var rolled := {}
 
 @export_group("Time")
 @export var day := 1

@@ -31,7 +31,8 @@ func forget() -> void:
 func lost(waves: Array[Array], skill: Trial.Skill, with := {}) -> float:
 	if waves.is_empty():
 		return 0.0
-	var key := "%d %d" % [skill, HeroBrain.NUMBERS.map(func(one: String) -> Variant: return with.get(one)).hash() if with else 0]
+	var worn := with.get("kit") as GearKit
+	var key := "%d %d %d" % [skill, HeroBrain.NUMBERS.map(func(one: String) -> Variant: return with.get(one)).hash() if with else 0, worn.number() if worn else 0]
 	for wave in waves:
 		var names := wave.map(func(def: EnemyDef) -> String: return def.id())
 		names.sort()
@@ -52,7 +53,7 @@ func work(milliseconds: int) -> bool:
 		# So much health that nobody falls: what is lost is counted to the end.
 		var tough: Dictionary = one["with"].duplicate()
 		tough["health"] = 1000
-		one["lost"] += Trial.fight(one["waves"], one["skill"], tough)["lost"]
+		one["lost"] += Trial.play(one["waves"], one["skill"], tough)["lost"]
 		one["fights"] += 1
 		if one["fights"] >= FIGHTS:
 			_known[one["key"]] = one["lost"] / FIGHTS

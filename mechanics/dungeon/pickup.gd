@@ -63,8 +63,7 @@ func _physics_process(delta: float) -> void:
 			Game.coins += 1
 			Sounds.play("coin")
 		"item":
-			Gear.give(item.id())
-			_dungeon.message.emit(item.name)
+			_dungeon.message.emit(Gear.thing(Gear.give(item.id())).name)
 			Sounds.play("item")
 		"key":
 			_dungeon.take_key(color)

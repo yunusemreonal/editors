@@ -18,6 +18,7 @@ const Switch := preload("switch.gd")
 const Gate := preload("gate.gd")
 const ArrowTrap := preload("arrow_trap.gd")
 const CrackedWall := preload("cracked_wall.gd")
+const FightView := preload("res://mechanics/battle/fight_view.gd")
 ## Set by the "In the game" buttons of the editor.
 const TRY := "TRY_DUNGEON"
 const TRY_ROOM := "TRY_ROOM"
@@ -49,10 +50,22 @@ var _open: Dictionary[Vector2i, bool] = {}
 var _walk := AStarGrid2D.new()
 var _fly := AStarGrid2D.new()
 var _leaving := false
+## Everything between the player and the enemies happens here.
+var fight := Fight.new()
+## Pictures that nobody holds are gone right after they were drawn.
+var _held := []
 
 
 func _ready() -> void:
 	y_sort_enabled = true
+	fight.is_blocked = is_blocked
+	fight.colors = Game.damage_kinds
+	fight.summoned.connect(_on_summoned)
+	fight.told.connect(message.emit)
+	fight.heard.connect(func(sound: String) -> void: Sounds.play(sound))
+	fight.foe_hurt.connect(func(_foe: EnemyBrain, _damage: int) -> void: Sounds.play("enemy_hurt"))
+	Gear.powers_used.connect(_on_powers_used)
+	_held = [EffectDef.all(), EnemyDef.all()]
 	if OS.has_environment(TRY_NUMBER):
 		number = int(OS.get_environment(TRY_NUMBER))
 	if OS.has_environment(TRY_ENEMY):
@@ -134,6 +147,9 @@ func build(new_def: DungeonDef, places: Array[DungeonPlace], shelf: RoomShelf = 
 	_shut.clear()
 	_open.clear()
 	keys.clear()
+	fight.clear()
+	for on_floor: bool in [true, false]:
+		add_child(FightView.new(fight, on_floor))
 	here = -1
 	_leaving = false
 	def = new_def
@@ -160,6 +176,8 @@ func build(new_def: DungeonDef, places: Array[DungeonPlace], shelf: RoomShelf = 
 		hero.global_position = to_global(middle(places[plan.start].at + plan.rooms[plan.start].start_cell()))
 		if hero.has_method("arrived"):
 			hero.arrived()
+		hero.fight = fight
+		fight.set_hero(hero.brain)
 	message.emit(def.name if def.resource_path else "")
 
 
@@ -266,6 +284,22 @@ func add_enemy(enemy_def: EnemyDef, at: Vector2, room: int) -> void:
 	add_child(enemy)
 	_views[room].enemies.append(enemy)
 	enemy.died.connect(_on_enemy_died.bind(enemy, room))
+
+
+## Called by another enemy, or what is left of one.
+func _on_summoned(enemy_def: EnemyDef, at: Vector2) -> void:
+	if here < 0:
+		return
+	add_enemy(enemy_def, at, here)
+	var made: Node = _views[here].enemies.back()
+	made.brain.is_called = true
+	made.wake()
+	made.brain.notice()
+
+
+func _on_powers_used(powers: Array) -> void:
+	if fight.hero:
+		fight.run(powers, FightPower.When.USED, fight.hero, fight.hero.at, fight._nearest(fight.hero.at))
 
 
 ## The next enemies of a room, once those before them are dead.
@@ -379,8 +413,9 @@ func set_shut(cells: Array[Vector2i], shut: bool) -> void:
 # --- Playing ------------------------------------------------------------------
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	var hero := player()
+	fight.step(delta)
 	if hero == null or plan == null or _leaving:
 		return
 	var at := to_local(hero.global_position)

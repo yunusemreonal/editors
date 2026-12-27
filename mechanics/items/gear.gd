@@ -13,29 +13,37 @@ signal message(text: String)
 ## Start the game with these items: "iron_sword,leather_boots"
 const TRY := "TRY_ITEMS"
 
+## "iron_sword#2": an iron sword with properties of its own; they are in Game.rolled.
+const MARK := "#"
+
 ## Used items that still work: [{item, left}]
 var active: Array[Dictionary] = []
 
 ## Only held: a picture that nobody holds is gone right after it was drawn.
 var _items := {}
+## Improved items and those with properties of their own, so that they are not made again and again.
+var _made := {}
+## What is at work now, and for which state of the bag that is true.
+var _at_work: Array[GearItem] = []
+var _at_work_for := 0
+var _kit: GearKit
 
 
 func _ready() -> void:
 	_items = BagItem.all()
 	for key in OS.get_environment(TRY).split(",", false):
-		var item := BagItem.read(key) as GearItem
-		if item:
-			give(key, 3 if item.use == GearItem.Use.USED_UP else 1)
-			wear(key)
+		var one := BagItem.read(key) as GearItem
+		if one:
+			wear(give(key, 3 if one.use == GearItem.Use.USED_UP else 1))
 
 
 func _process(delta: float) -> void:
 	for i in range(active.size() - 1, -1, -1):
 		active[i]["left"] -= delta
 		if active[i]["left"] <= 0.0:
-			var item: GearItem = active[i]["item"]
+			var gone: GearItem = active[i]["item"]
 			active.remove_at(i)
-			message.emit("%s wears off" % item.name)
+			message.emit("%s wears off" % gone.name)
 			_after_change()
 
 
@@ -50,31 +58,59 @@ func reset() -> void:
 
 ## A value of the game with everything that is worn and everything that still works.
 func value(key: String) -> Variant:
+	if key == "kit":
+		return kit()
 	return GearRules.value(key, Game.get(key), items_at_work())
 
 
+## The moves of the weapon, all powers and all protection.
+func kit() -> GearKit:
+	items_at_work()
+	return _kit
+
+
+## What is worn, what still works, and what the sets give.
 func items_at_work() -> Array[GearItem]:
-	var result := worn_items()
+	var now := [Game.worn, Game.gear_levels, active.map(func(one: Dictionary) -> int: return one["item"].get_instance_id())].hash()
+	if _kit == null or now != _at_work_for:
+		_at_work_for = now
+		_at_work = items_with(Game.worn)
+		_kit = GearRules.kit(_at_work)
+	return _at_work
+
+
+## The same if these keys were worn.
+func items_with(worn: Array) -> Array[GearItem]:
+	var all: Array = worn.map(item).filter(func(one: GearItem) -> bool: return one != null)
 	for one in active:
-		result.append(one["item"])
-	return result
-
-
-func worn_items() -> Array[GearItem]:
+		all.append(one["item"])
 	var result: Array[GearItem] = []
-	for key: String in Game.worn:
-		var item := BagItem.read(key) as GearItem
-		if item:
-			result.append(item)
+	result.assign(GearRules.with_sets(all))
 	return result
 
 
-## The picture of the weapon in the hand; null: the usual sword.
-func held() -> Texture2D:
-	for item in worn_items():
-		if item.held:
-			return item.held
-	return null
+## An item as the player has it: improved, and with its own properties.
+func item(key: String) -> GearItem:
+	var base := BagItem.read(base_of(key)) as GearItem
+	var level := int(Game.gear_levels.get(key, 0))
+	var rolled: Array = Game.rolled.get(key, [])
+	if base == null or (level == 0 and rolled.is_empty()):
+		return base
+	var name_of := "%s %d %d" % [key, level, rolled.hash()]
+	if not _made.has(name_of):
+		_made[name_of] = base.made(level, rolled)
+	return _made[name_of]
+
+
+## "iron_sword#2" -> "iron_sword"
+static func base_of(key: String) -> String:
+	return key.get_slice(MARK, 0)
+
+
+## Everything that lies in the bag, also things that are no GearItem.
+func thing(key: String) -> BagItem:
+	var gear := item(key)
+	return gear if gear else BagItem.read(key)
 
 
 # --- Bag ----------------------------------------------------------------------
@@ -84,17 +120,85 @@ func count(key: String) -> int:
 	return int(Game.bag.get(key, 0))
 
 
-## A negative number takes them away.
-func give(key: String, how_many := 1) -> void:
-	var now := maxi(count(key) + how_many, 0)
-	if now:
+## All of a kind, those with properties of their own, too.
+func count_all(base: String) -> int:
+	var sum := 0
+	for key: String in Game.bag:
+		if base_of(key) == base:
+			sum += count(key)
+	return sum
+
+
+## A negative number takes them away. Returns the key of the (last) new one: "iron_sword" or "iron_sword#2".
+func give(key: String, how_many := 1) -> String:
+	var base := BagItem.read(key) as GearItem
+	var last := key
+	if how_many > 0 and base and base.rolls and base.rolls_to > 0:
+		for i in how_many:
+			var rolled := base.roll()
+			last = key
+			if rolled:
+				var number := 1
+				while Game.rolled.has(key + MARK + str(number)):
+					number += 1
+				last = key + MARK + str(number)
+				Game.rolled[last] = rolled
+			Game.bag[last] = count(last) + 1
+		_after_change()
+		return last
+	var left := -how_many
+	if how_many < 0 and count(key) < left and not key.contains(MARK):
+		# Those with properties of their own go, too, but only after the plain ones.
+		left -= count(key)
+		for other: String in Game.bag.keys():
+			if left > 0 and other != key and base_of(other) == key:
+				_set_count(other, 0)
+				left -= 1
+	_set_count(key, count(key) + how_many)
+	_after_change()
+	return last
+
+
+func _set_count(key: String, now: int) -> void:
+	if now > 0:
 		Game.bag[key] = now
 	else:
 		Game.bag.erase(key)
+		Game.rolled.erase(key)
+		Game.gear_levels.erase(key)
 	# Nothing is worn that is not there any more.
-	while Game.worn.count(key) > now:
+	while Game.worn.count(key) > maxi(now, 0):
 		Game.worn.erase(key)
+
+
+# --- Improving ----------------------------------------------------------------
+
+
+## What the next improvement would be; null: there is none.
+func next_level(key: String) -> ItemLevel:
+	var base := BagItem.read(base_of(key)) as GearItem
+	var now := int(Game.gear_levels.get(key, 0))
+	return base.levels[now] if base and now < base.levels.size() else null
+
+
+func can_improve(key: String) -> bool:
+	var next := next_level(key)
+	return next != null and count(key) > 0 and Game.coins >= next.price and (next.item == "" or count_all(next.item) >= next.count)
+
+
+## Pays for it and makes it better.
+func improve(key: String) -> bool:
+	if not can_improve(key):
+		return false
+	var next := next_level(key)
+	Game.coins -= next.price
+	if next.item:
+		give(next.item, -next.count)
+	Game.gear_levels[key] = int(Game.gear_levels.get(key, 0)) + 1
 	_after_change()
+	message.emit(item(key).name)
+	Sounds.play("wear")
+	return true
 
 
 # --- Wearing ------------------------------------------------------------------
@@ -108,30 +212,30 @@ func is_worn(key: String) -> bool:
 func worn_at(slot: String) -> PackedStringArray:
 	var result := PackedStringArray()
 	for key: String in Game.worn:
-		var item := BagItem.read(key) as GearItem
-		if item and item.slot == slot:
+		var one := item(key)
+		if one and one.slot == slot:
 			result.append(key)
 	return result
 
 
 ## Can it be worn or used now?
-func is_allowed(item: GearItem) -> bool:
-	return ValueCheck.all_hold(item.needs, read)
+func is_allowed(which: GearItem) -> bool:
+	return ValueCheck.all_hold(which.needs, read)
 
 
 ## For conditions: "coins" or "item:flower".
 func read(key: String) -> Variant:
-	return count(key.trim_prefix(ValueList.ITEM)) if key.begins_with(ValueList.ITEM) else value(key)
+	return count_all(key.trim_prefix(ValueList.ITEM)) if key.begins_with(ValueList.ITEM) else value(key)
 
 
 func wear(key: String) -> bool:
-	var item := BagItem.read(key) as GearItem
-	if item == null or item.use != GearItem.Use.WORN or not is_allowed(item) or Game.worn.count(key) >= count(key):
+	var one := item(key)
+	if one == null or one.use != GearItem.Use.WORN or not is_allowed(one) or Game.worn.count(key) >= count(key):
 		return false
-	var room := int(Game.gear_slots.get(item.slot, 0))
+	var room := int(Game.gear_slots.get(one.slot, 0))
 	if room < 1:
 		return false
-	var there := worn_at(item.slot)
+	var there := worn_at(one.slot)
 	# The one that has been worn longest makes room.
 	if there.size() >= room:
 		Game.worn.erase(there[0])
@@ -151,29 +255,36 @@ func take_off(key: String) -> void:
 # --- Using up -----------------------------------------------------------------
 
 
+## Things an item does when it is used up: "when it is used: a blast". The dungeon has the fight for that.
+signal powers_used(powers: Array)
+
+
 func use(key: String) -> bool:
-	var item := BagItem.read(key) as GearItem
-	if item == null or item.use != GearItem.Use.USED_UP or count(key) < 1 or not is_allowed(item):
+	var one := item(key)
+	if one == null or one.use != GearItem.Use.USED_UP or count(key) < 1 or not is_allowed(one):
 		return false
-	if item.is_for_a_while():
+	var now: Array = one.powers.filter(func(power: FightPower) -> bool: return power and power.when == FightPower.When.USED)
+	if one.is_for_a_while():
 		# The same one again begins anew instead of counting twice.
-		var again := active.find_custom(func(one: Dictionary) -> bool: return one["item"] == item)
+		var again := active.find_custom(func(other: Dictionary) -> bool: return other["item"].id() == one.id())
 		if again >= 0:
-			active[again]["left"] = item.seconds
+			active[again]["left"] = one.seconds
 		else:
-			active.append({"item": item, "left": item.seconds})
-	elif not _change_now(item):
+			active.append({"item": one, "left": one.seconds})
+	elif not _change_now(one) and now.is_empty():
 		message.emit("You do not need it now")
 		return false
+	if now:
+		powers_used.emit(now)
 	give(key, -1)
 	Sounds.play("potion")
 	return true
 
 
 ## Returns false if nothing would be different (a healing potion at full health).
-func _change_now(item: GearItem) -> bool:
+func _change_now(which: GearItem) -> bool:
 	var before := {}
-	for change in item.changes:
+	for change in which.changes:
 		if change == null:
 			continue
 		if change.value.begins_with(ValueList.ITEM):

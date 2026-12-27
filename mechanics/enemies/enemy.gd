@@ -1,9 +1,9 @@
 extends CharacterBody2D
-## An enemy in the game. What it does is decided by EnemyBrain, with the numbers of its file in res://enemies/.
+## An enemy in the game. What it does is decided by EnemyBrain, with the numbers of its file in res://enemies/;
+## who hurts whom is worked out by the Fight of the dungeon.
 
 signal died
 
-const Shot := preload("shot.gd")
 const Pickup := preload("res://mechanics/dungeon/pickup.gd")
 
 var brain: EnemyBrain
@@ -12,6 +12,8 @@ var _dungeon: Dungeon
 var _awake := false
 var _steps := 0.0
 var _flash := 0.0
+## The health it had a moment ago.
+var _health := 0
 var _way := Vector2.ZERO
 var _way_age := 1.0
 
@@ -25,14 +27,23 @@ func set_up(dungeon: Dungeon, def: EnemyDef, _room: int) -> void:
 	brain = EnemyBrain.new(def)
 	brain.sees = dungeon.sees
 	brain.way_to = _way_to
-	brain.hits.connect(func(attack: EnemyAttack, way: Vector2) -> void: _hurt_player(attack.damage, way * attack.push))
-	brain.touched.connect(func(damage: int, way: Vector2) -> void: _hurt_player(damage, way * 30.0))
-	brain.shoots.connect(_shoot)
 	brain.dies.connect(_die)
-	brain.attack_begins.connect(func(attack: EnemyAttack) -> void:
-		if attack.sound:
-			_voice.stream = attack.sound
-			_voice.play())
+	brain.attack_begins.connect(_on_attack)
+	brain.phase_begins.connect(_on_phase)
+
+
+func _on_attack(_who: EnemyBrain, attack: EnemyAttack) -> void:
+	_say(attack.sound)
+
+
+func _on_phase(_who: EnemyBrain, phase: EnemyPhase) -> void:
+	_say(phase.sound)
+
+
+func _say(sound: AudioStream) -> void:
+	if sound:
+		_voice.stream = sound
+		_voice.play()
 
 
 func _ready() -> void:
@@ -45,6 +56,7 @@ func _ready() -> void:
 	$Shape.shape = circle
 	brain.at = position
 	brain._home = position
+	_health = brain.health
 	_picture.texture = brain.def.picture
 	_shape.draw.connect(_draw_attack)
 
@@ -54,6 +66,7 @@ func wake() -> void:
 	if not _awake and not is_dead():
 		_awake = true
 		visible = true
+		_dungeon.fight.join(brain)
 		modulate.a = 0.0
 		create_tween().tween_property(self, "modulate:a", 1.0, 0.35)
 
@@ -79,6 +92,9 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	brain.at = position
 	_flash = maxf(_flash - delta, 0.0)
+	if brain.health < _health:
+		_flash = 0.1
+	_health = brain.health
 	_show(delta)
 
 
@@ -98,14 +114,18 @@ func _show(delta: float) -> void:
 		_steps += delta * (12.0 if velocity.length() > 8.0 or def.flies else 0.0)
 		var squash := 0.08 * brain.readiness()
 		_picture.scale = Vector2(size * (1.0 + squash), size * (1.0 - squash))
-		_picture.position.y = def.body * 0.8 - def.tall / 2.0 - absf(sin(_steps)) * 3.0 - (10.0 if def.flies else 0.0)
+		_picture.position.y = def.body * 0.8 - def.tall / 2.0 - absf(sin(_steps)) * 3.0 - (10.0 if def.flies else 0.0) - brain.height() * 70.0
 		_picture.flip_h = brain.facing.x < 0.0
-	_picture.self_modulate = Color(3, 3, 3) if _flash > 0.0 else Color.WHITE
+	_picture.self_modulate = Color(3, 3, 3) if _flash > 0.0 else FightPainter.tint(brain.effects)
+	if brain.state == EnemyBrain.State.CHANGES:
+		_picture.self_modulate = Color(1.8, 1.2, 1.2) if fmod(brain.time, 0.2) < 0.1 else Color.WHITE
 	_shape.queue_redraw()
 	queue_redraw()
 
 
 func _draw() -> void:
+	FightPainter.shield(self, brain, Vector2.ZERO)
+	FightPainter.effects(self, brain.effects, Vector2(0, brain.def.body * 0.8), brain.def.body, brain.def.tall)
 	# Its health, once it has been hit. A boss has a large bar at the top of the screen.
 	if brain.def.is_boss or brain.health >= brain.def.health or is_dead():
 		return
@@ -118,31 +138,24 @@ func _draw() -> void:
 func _draw_attack() -> void:
 	if brain.attack and brain.state in [EnemyBrain.State.READY, EnemyBrain.State.HIT]:
 		AttackPainter.draw(_shape, brain.attack, Vector2.ZERO, brain.facing, brain.def.body, brain.readiness(), brain.state == EnemyBrain.State.HIT)
+		if brain.is_in_air():
+			FightPainter.place(_shape, brain.goal - brain.at, brain.attack.reach, clampf(brain.time / maxf(brain.attack.hit_time, 0.01), 0.0, 1.0), AttackPainter.RED)
 
 
+## Hurt by the player in another way than by a strike.
 func hurt(damage: int, push: Vector2) -> void:
-	if not _awake:
-		return
-	_flash = 0.1
-	brain.hurt(damage, push)
-	Sounds.play("enemy_hurt")
+	if _awake:
+		_dungeon.fight.hurt_foe(brain, damage, "", push)
 
 
-func _hurt_player(damage: int, push: Vector2) -> void:
-	var hero := _dungeon.player()
-	if hero:
-		hero.hurt(damage, push)
+func _exit_tree() -> void:
+	if _dungeon and _dungeon.fight:
+		_dungeon.fight.leave(brain)
 
 
-func _shoot(attack: EnemyAttack, way: Vector2) -> void:
-	var shot := Shot.new()
-	shot.set_up(_dungeon, attack, way)
-	shot.position = position + way * brain.def.body
-	_dungeon.add_child(shot)
-
-
-func _die() -> void:
+func _die(_who: EnemyBrain) -> void:
 	Sounds.play("enemy_dies")
+	_dungeon.fight.leave(brain)
 	remove_from_group("enemies")
 	collision_layer = 0
 	_shape.visible = false

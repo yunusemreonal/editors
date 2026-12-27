@@ -106,6 +106,14 @@ func select(key: String) -> void:
 
 ## Writes a new file and selects it; returns its key.
 func add(made: Resource, title: String) -> String:
+	var key := write_new(made, title)
+	scan()
+	select(key)
+	return key
+
+
+## Only writes the file, for several new ones at once.
+func write_new(made: Resource, title: String) -> String:
 	DirAccess.make_dir_recursive_absolute(folder())
 	var base := plain(title) if plain(title) else "new"
 	var key := base
@@ -115,8 +123,6 @@ func add(made: Resource, title: String) -> String:
 		number += 1
 	ResourceSaver.save(made, path_of(key))
 	made.take_over_path(path_of(key))
-	scan()
-	select(key)
 	return key
 
 

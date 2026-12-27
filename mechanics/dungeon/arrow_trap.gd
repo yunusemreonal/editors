@@ -1,7 +1,6 @@
 extends Node2D
 ## A hole in the wall that shoots an arrow again and again. How strong and fast is in game/values.gd.
 
-const Shot := preload("res://mechanics/enemies/shot.gd")
 const ARROW := preload("pictures/arrow.svg")
 
 var thing: DungeonThing
@@ -33,17 +32,15 @@ func _physics_process(delta: float) -> void:
 	if _wait > 0.0:
 		return
 	_wait += rest()
-	var attack := EnemyAttack.new()
-	attack.kind = EnemyAttack.Kind.SHOT
-	attack.damage = Gear.value("arrow_damage")
-	attack.shot_speed = Gear.value("arrow_speed")
-	attack.shot_size = 6.0
-	attack.shot_picture = ARROW
-	attack.reach = 3000.0
-	var shot := Shot.new()
-	shot.set_up(_dungeon, attack, Vector2(_way))
-	shot.position = position + Vector2(_way) * (DungeonRoom.CELL / 2.0 + 4.0)
-	_dungeon.add_child(shot)
+	var shot := FightShot.new()
+	shot.what = "Arrow trap"
+	shot.damage = Gear.value("arrow_damage")
+	shot.speed = Gear.value("arrow_speed")
+	shot.size = 6.0
+	shot.picture = ARROW
+	shot.reach = 3000.0
+	shot.counts_as_hit = false
+	_dungeon.fight.shoot(shot, position + Vector2(_way) * (DungeonRoom.CELL / 2.0 + 4.0), Vector2(_way))
 	Sounds.play("arrow")
 
 

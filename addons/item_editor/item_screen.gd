@@ -1,10 +1,20 @@
 @tool
-extends "res://addons/value_rows/value_screen.gd"
-## The "Items" screen. On the left: what an item changes, its price and rarity. Try on: the player without and with it,
-## against every enemy. All items: a table that can be edited like a spreadsheet.
+extends "res://addons/battle_rows/battle_screen.gd"
+## The "Items" tab. On the left: what an item changes, its price and rarity. Try on: the player without and with it,
+## against every enemy. Fight: play with it. Moves: the strikes of a weapon. Powers: what happens when it hits,
+## what it protects from, its set. Picture: drawing it from parts. Levels: improving it. All items: a table that can be edited like a spreadsheet.
+## "New weapon..." makes a whole weapon out of a few wishes.
 ## Every item is one file in res://items/; changes are saved right away.
 
-const Swing = preload("swing_view.gd")
+const MoveView = preload("move_view.gd")
+const MovesPage = preload("moves_page.gd")
+const LevelsPage = preload("levels_page.gd")
+const PicturePage = preload("picture_page.gd")
+const MakerPage = preload("maker_page.gd")
+const SeriesPage = preload("series_page.gd")
+const WeaponMap = preload("weapon_map.gd")
+const Recipes = preload("weapon_recipes.gd")
+const TryPage = preload("res://addons/battle_rows/try_page.gd")
 const Meter = preload("res://mechanics/enemies/fight_meter.gd")
 const BETTER := Color("#8fd07a")
 const WORSE := Color("#ff8a80")
@@ -14,14 +24,17 @@ const SPENT := ["health", "coins"]
 const POTION := "Potion"
 const CARRIED := "Just carried"
 
-## What the player wears already, place by place ("" = nothing).
-var outfit: Array[String] = []
+enum Tab { TRY_ON, FIGHT, MOVES, POWERS, LEVELS, PICTURE, ALL }
+
 var skill := Meter.Trial.Skill.AVERAGE
 ## Which items the table shows; "" = all.
 var shown := ""
-## The numbers of the player without any item: name -> value of game/values.gd.
-var plain_numbers := {}
 
+var pictures: PicturePage
+var maker: MakerPage
+var series: SeriesPage
+
+var _split: HBoxContainer
 var _list: VBoxContainer
 var _form: VBoxContainer
 var _new_name: LineEdit
@@ -38,13 +51,24 @@ var _places := {}
 
 # Trying it on
 var _outfit_row: HFlowContainer
-var _swing: Swing
+var _swing: MoveView
 var _numbers_grid: GridContainer
 var _numbers_title: Label
 var _fights: GridContainer
 var _fights_note: Label
 var _worn_part: Control
 var _not_worn: Label
+var _extra: VBoxContainer
+
+# Playing with it
+var _play: TryPage
+var _play_against: OptionButton
+## Key of the enemy to play against.
+var _rival := ""
+
+var _moves: MovesPage
+var _levels: LevelsPage
+var _powers: VBoxContainer
 
 # Table
 var _filter: OptionButton
@@ -53,6 +77,13 @@ var _table: Tree
 var _columns: Array[String] = []
 var _sort := 0
 var _sort_down := false
+# The same as a map
+var map: WeaponMap
+var _map_page: VBoxContainer
+var _table_page: VBoxContainer
+var _map_words: Label
+## The weapon as it was before it was dragged on the map.
+var _before_drag: GearItem
 
 
 func folder() -> String:
@@ -80,12 +111,6 @@ func make_new(title: String) -> Resource:
 	return made
 
 
-## {"Weapon": 1, "Ring": 2}
-func slots() -> Dictionary:
-	var found: Variant = plain_numbers.get("gear_slots")
-	return found if found is Dictionary else {"Weapon": 1}
-
-
 func rarities() -> Array:
 	var found: Variant = plain_numbers.get("rarities")
 	return found.keys() if found is Dictionary and found else ["Common"]
@@ -101,11 +126,13 @@ func color_of(item: GearItem) -> Color:
 
 func _build(into: Control) -> void:
 	var split := HBoxContainer.new()
+	_split = split
 	split.add_theme_constant_override("separation", roundi(10 * unit))
 	into.add_child(split)
 	var left := VBoxContainer.new()
-	left.custom_minimum_size.x = 280 * unit
+	left.custom_minimum_size.x = 356 * unit
 	split.add_child(left)
+	button(left, "New weapon...", open_maker, "Choose a kind, how strong it is, its damage and its looks; the moves, numbers and pictures are made for you")
 	var row := HBoxContainer.new()
 	left.add_child(row)
 	_new_name = LineEdit.new()
@@ -124,37 +151,71 @@ func _build(into: Control) -> void:
 	var halves := VSplitContainer.new()
 	halves.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left.add_child(halves)
-	_list = _scroll(halves)
+	_list = scroll_box(halves)
 	_list.add_theme_constant_override("separation", roundi(2 * unit))
-	_form = _scroll(halves)
+	_form = scroll_box(halves)
 	_list.get_parent().size_flags_stretch_ratio = 0.6
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.custom_minimum_size.x = 440 * unit
+	right.custom_minimum_size.x = 400 * unit
 	split.add_child(right)
 	_tabs = TabContainer.new()
 	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.add_child(_tabs)
 	_build_try()
+	_build_play()
+	_moves = MovesPage.new()
+	_tabs.add_child(_moves)
+	_moves.build(self)
+	var page := VBoxContainer.new()
+	page.name = "Powers"
+	_tabs.add_child(page)
+	_powers = scroll_box(page)
+	_levels = LevelsPage.new()
+	_tabs.add_child(_levels)
+	_levels.build(self)
+	pictures = PicturePage.new()
+	_tabs.add_child(pictures)
+	pictures.build(self)
 	_build_table()
-	_tabs.tab_changed.connect(func(_tab: int) -> void: _show())
+	_tabs.tab_changed.connect(func(_tab: int) -> void:
+		_build_page()
+		_show())
 	_found = label(right, "", "dim")
 	_warnings = VBoxContainer.new()
 	_warnings.add_theme_constant_override("separation", 0)
 	right.add_child(_warnings)
+	maker = MakerPage.new()
+	maker.visible = false
+	into.add_child(maker)
+	maker.build(self)
+	maker.closed.connect(close_maker)
+	series = SeriesPage.new()
+	series.visible = false
+	into.add_child(series)
+	series.build(self)
+	series.closed.connect(close_maker)
 
 
-func _scroll(parent: Control) -> VBoxContainer:
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	parent.add_child(scroll)
-	var box := VBoxContainer.new()
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.add_theme_constant_override("separation", roundi(6 * unit))
-	scroll.add_child(box)
-	return box
+## item: a weapon that was made there, to change it.
+func open_maker(item: GearItem = null) -> void:
+	_split.hide()
+	maker.show()
+	maker.open(item)
+
+
+## Several items out of the one that is selected.
+func open_series() -> void:
+	_split.hide()
+	series.show()
+	series.open(def)
+
+
+func close_maker() -> void:
+	maker.hide()
+	series.hide()
+	_split.show()
+	_build_all()
 
 
 func _create_typed() -> void:
@@ -173,13 +234,13 @@ func refresh() -> void:
 	_items = GearItem.everything()
 	_enemies = EnemyDef.all()
 	_meter.forget()
-	plain_numbers = _meter.numbers.duplicate()
+	read_plain()
 	_find_places()
 	if def == null and not _items.is_empty():
 		def = _items.values()[0]
 	read_values()
 	_fill_kinds()
-	_fit_outfit()
+	fit_outfit(_items)
 	_fill_list()
 	_build_all()
 
@@ -207,11 +268,25 @@ func _on_changed(rebuild: bool) -> void:
 func _build_all() -> void:
 	read_values()
 	_build_form()
+	_build_page()
 	_show()
 
 
+## The rows of the tab that is open; the others are built when they are opened.
+func _build_page() -> void:
+	match _tabs.current_tab:
+		Tab.MOVES:
+			_moves.show_item()
+		Tab.POWERS:
+			_build_powers()
+		Tab.LEVELS:
+			_levels.show_item()
+		Tab.PICTURE:
+			pictures.show_item()
+
+
 func _process(_delta: float) -> void:
-	if is_visible_in_tree() and _tabs.current_tab == 0 and _meter.is_busy() and _meter.work(8):
+	if is_visible_in_tree() and _tabs.current_tab == Tab.TRY_ON and _meter.is_busy() and _meter.work(8):
 		_show_fights()
 
 
@@ -223,10 +298,22 @@ func _show() -> void:
 		_found.text = "Found: " + ", ".join(where) if where else ""
 		for problem in problems():
 			label(_warnings, "⚠ " + problem, "warning")
-	if _tabs.current_tab == 0:
-		_show_try()
-	else:
-		_fill_table.call_deferred()
+	match _tabs.current_tab:
+		Tab.TRY_ON:
+			_show_try()
+		Tab.FIGHT:
+			_restart()
+		Tab.MOVES:
+			_moves.show_numbers()
+		Tab.POWERS:
+			fresh_power_words(_powers, false)
+		Tab.LEVELS:
+			_levels.show_numbers()
+		Tab.PICTURE:
+			pictures.show_numbers()
+		Tab.ALL:
+			_fill_table.call_deferred()
+			fill_map.call_deferred()
 
 
 func _fill_kinds() -> void:
@@ -270,8 +357,8 @@ func _fill_list() -> void:
 			line_button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			line_button.toggle_mode = true
 			line_button.button_pressed = item == def
+			plain_icon(line_button)
 			for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
-				line_button.add_theme_color_override("icon_%s_color" % state, Color.WHITE)
 				line_button.add_theme_color_override("font_color" if state == "normal" else "font_%s_color" % state, color_of(item))
 
 
@@ -281,6 +368,33 @@ func _sorted(kind: String) -> Array:
 	mine.sort_custom(func(a: String, b: String) -> bool:
 		return _items[a].price < _items[b].price if _items[a].price != _items[b].price else a < b)
 	return mine
+
+
+# --- Pictures -----------------------------------------------------------------
+
+
+## Undo brings these files back as they are now. Call after remember().
+func keep_pictures(files: PackedStringArray) -> void:
+	var texts := {}
+	for file in files:
+		texts[file] = FileAccess.get_file_as_string(file)
+	_history.back().set_meta("pictures", texts)
+
+
+func undo() -> void:
+	var texts: Dictionary = _history.back().get_meta("pictures", {}) if _history else {}
+	for path: String in texts:
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		if file:
+			file.store_string(texts[path])
+			file.close()
+	if texts:
+		await import_files(PackedStringArray(texts.keys()))
+	super()
+
+
+func import_files(files: PackedStringArray) -> void:
+	await Icons.take_in(files, get_tree())
 
 
 # --- Where it is found --------------------------------------------------------
@@ -327,7 +441,7 @@ func problems() -> PackedStringArray:
 		result.append("It has no picture.")
 	if item.use == GearItem.Use.WORN and int(slots().get(item.slot, 0)) < 1:
 		result.append("There is no place \"%s\" to wear it. The places are gear_slots in game/values.tscn." % item.slot)
-	if item.use != GearItem.Use.CARRIED and item.changes.is_empty():
+	if item.use != GearItem.Use.CARRIED and item.changes.is_empty() and not item.is_special():
 		result.append("It changes nothing.")
 	var known := ValueList.list()
 	for change in item.changes:
@@ -344,11 +458,42 @@ func problems() -> PackedStringArray:
 	for check in item.needs:
 		if check and ValueList.find(check.value, known).is_empty():
 			result.append("One of its conditions has no value.")
+	result.append_array(_deeper_problems(item))
 	if not _places.has(item.id()):
 		result.append("It is found nowhere: put it in a chest (Dungeon > Rooms) or let an enemy leave it behind (Enemies).")
 	var other := beaten_by(item)
 	if other:
 		result.append("Nobody needs it: \"%s\" is at least as good in everything and does not cost more." % other.name)
+	return result
+
+
+## Moves, powers, levels and properties.
+func _deeper_problems(item: GearItem) -> PackedStringArray:
+	var result := PackedStringArray()
+	for one: WeaponMove in item.moves + [item.charged]:
+		if one:
+			result.append_array(one.problems())
+	for power: FightPower in item.powers:
+		if power:
+			result.append_array(power.problems(false))
+	if item.use == GearItem.Use.USED_UP and item.seconds <= 0.0 and item.powers.any(func(one: FightPower) -> bool: return one and one.when != FightPower.When.USED):
+		result.append("A power only works while the item lasts, but it is over at once. Give it some seconds.")
+	if item.set_key and ItemSet.read(item.set_key) == null:
+		result.append("Its set \"%s\" does not exist." % item.set_key)
+	var before := 0
+	for number in item.levels.size():
+		var level: ItemLevel = item.levels[number]
+		if level == null:
+			continue
+		if level.changes.is_empty():
+			result.append("The improvement +%d makes nothing better." % (number + 1))
+		if level.price < before:
+			result.append("The improvement +%d is cheaper than the one before." % (number + 1))
+		if level.item and BagItem.read(level.item) == null:
+			result.append("The improvement +%d needs \"%s\", which does not exist." % [number + 1, level.item])
+		before = level.price
+	if maxi(item.rolls_from, item.rolls_to) > item.rolls.size() and item.rolls:
+		result.append("It can have %d properties, but there are only %d to choose from." % [maxi(item.rolls_from, item.rolls_to), item.rolls.size()])
 	return result
 
 
@@ -361,12 +506,13 @@ func _is_same_after(change: ValueChange) -> bool:
 
 ## Another item for the same place that is at least as good in every way, and not more expensive. null: none.
 func beaten_by(item: GearItem) -> GearItem:
-	if item.use != GearItem.Use.WORN or item.changes.is_empty():
+	# What it does besides changing numbers cannot be compared.
+	if item.use != GearItem.Use.WORN or item.changes.is_empty() or item.is_special():
 		return null
 	var mine := GearRules.numbers(plain_numbers, [item])
 	for key in _items:
 		var other := _items[key]
-		if other == item or other.use != GearItem.Use.WORN or other.slot != item.slot or other.price > item.price or not other.needs.is_empty():
+		if other == item or other.use != GearItem.Use.WORN or other.slot != item.slot or other.price > item.price or not other.needs.is_empty() or other.is_special():
 			continue
 		var theirs := GearRules.numbers(plain_numbers, [other])
 		var fine := true
@@ -374,7 +520,7 @@ func beaten_by(item: GearItem) -> GearItem:
 			if mine[value] is int or mine[value] is float:
 				fine = fine and GearRules.better(value, mine[value], theirs[value]) >= 0
 			else:
-				fine = fine and mine[value] == theirs[value]
+				fine = fine and (value == "kit" or mine[value] == theirs[value])
 		if fine:
 			return other
 	return null
@@ -393,6 +539,11 @@ func _build_form() -> void:
 		label(_form, "Add your first item above.")
 		return
 	head_row(_form)
+	var tools := flow(_form)
+	if def.recipe:
+		button(tools, "Change in the maker...", func() -> void: open_maker(def), "Opens it with the wishes it was made from")
+	if def.use == GearItem.Use.WORN:
+		button(tools, "Make a series...", open_series, "Several items from this one: stronger and stronger, or one of each kind of damage")
 	var top := HBoxContainer.new()
 	_form.add_child(top)
 	top.add_child(picture_slot("icon", 72.0))
@@ -426,6 +577,15 @@ func _build_form() -> void:
 		values = ValueList.list()
 		checks_box(_form, def.needs)
 		values = some
+	var deeper := PackedStringArray()
+	if def.powers:
+		deeper.append("%d power%s" % [def.powers.size(), "" if def.powers.size() == 1 else "s"])
+	if def.moves:
+		deeper.append("%d move%s" % [def.moves.size(), "" if def.moves.size() == 1 else "s"])
+	if def.levels:
+		deeper.append("%d level%s" % [def.levels.size(), "" if def.levels.size() == 1 else "s"])
+	if deeper:
+		label(_form, "It also has %s; see the tabs on the right." % ", ".join(deeper), "dim")
 	if kind_of(def) == "Weapon" or def.held:
 		label(_form, "In the hand", "title")
 		var hand := HBoxContainer.new()
@@ -441,7 +601,10 @@ func _change_row(parent: Control, changes: Array[ValueChange], at: int) -> void:
 		super(parent, changes, at)
 		return
 	var flow := _row(parent, changes, at)
-	flow.add_child(value_picker(change, true))
+	var what := value_picker(change, true)
+	what.custom_minimum_size.x = 100 * unit
+	what.fit_to_longest_item = false
+	flow.add_child(what)
 	var action := options(["+", "×", "="], change.action, func(to: int) -> void:
 		remember()
 		change.action = to
@@ -474,9 +637,7 @@ func _build_try() -> void:
 	var page := VBoxContainer.new()
 	page.name = "Try on"
 	_tabs.add_child(page)
-	var box := _scroll(page)
-	# On a small screen it can be moved sideways instead of making everything wider.
-	box.get_parent().horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	var box := scroll_box(page)
 	label(box, "The player already wears", "title")
 	_outfit_row = HFlowContainer.new()
 	box.add_child(_outfit_row)
@@ -486,9 +647,9 @@ func _build_try() -> void:
 	var middle := HFlowContainer.new()
 	middle.add_theme_constant_override("h_separation", roundi(8 * unit))
 	_worn_part.add_child(middle)
-	_swing = Swing.new()
+	_swing = MoveView.new()
 	_swing.unit = unit
-	_swing.custom_minimum_size = Vector2(124, 140) * unit
+	_swing.custom_minimum_size = Vector2(200, 170) * unit
 	_swing.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	middle.add_child(_swing)
 	var side := VBoxContainer.new()
@@ -499,6 +660,9 @@ func _build_try() -> void:
 	_numbers_grid.columns = 3
 	_numbers_grid.add_theme_constant_override("h_separation", roundi(8 * unit))
 	side.add_child(_numbers_grid)
+	_extra = VBoxContainer.new()
+	_extra.add_theme_constant_override("separation", 0)
+	_worn_part.add_child(_extra)
 	var row := HFlowContainer.new()
 	_worn_part.add_child(row)
 	row.add_child(caption("Against one of each, for"))
@@ -508,46 +672,10 @@ func _build_try() -> void:
 		_show_fights()))
 	button(row, "▶ In the game with this", try_in_game, "Starts the game with everything above in the bag and worn")
 	_fights = GridContainer.new()
-	_fights.columns = 4
+	_fights.columns = 5
 	_fights.add_theme_constant_override("h_separation", roundi(10 * unit))
-	_worn_part.add_child(_fights)
-	_fights_note = label(_worn_part, "Hits to fall: how many the player takes, by its strongest attack. Health lost: the average of %d fights in an empty room." % Meter.FIGHTS, "dim")
-
-
-## One entry for each place; those whose item is gone become empty.
-func _fit_outfit() -> void:
-	var places := outfit_places()
-	outfit.resize(places.size())
-	for i in places.size():
-		if not _items.has(outfit[i]) or _items[outfit[i]].slot != places[i]:
-			outfit[i] = ""
-
-
-## ["Weapon", "Helmet", "Ring", "Ring"]
-func outfit_places() -> PackedStringArray:
-	var result := PackedStringArray()
-	for slot: String in slots():
-		for i in int(slots()[slot]):
-			result.append(slot)
-	return result
-
-
-func _fill_outfit() -> void:
-	clear(_outfit_row)
-	var places := outfit_places()
-	for i in places.size():
-		var column := VBoxContainer.new()
-		column.add_theme_constant_override("separation", 0)
-		_outfit_row.add_child(column)
-		label(column, places[i], "dim").custom_minimum_size.x = 0
-		var things: Array[Dictionary] = [{"key": "", "title": "Nothing", "group": ""}]
-		for key: String in _sorted(places[i]):
-			things.append({"key": key, "title": _items[key].name, "group": "", "icon": _items[key].icon})
-		var choice := picker(things, outfit[i], func(key: String) -> void:
-			outfit[i] = key
-			_show_try())
-		choice.custom_minimum_size.x = 104 * unit
-		column.add_child(choice)
+	sideways(_worn_part).add_child(_fights)
+	_fights_note = label(_worn_part, "Hits to fall: how many the player takes, by its strongest attack. Health lost: how much a player who plays on their own loses, the average of %d fights in an empty room." % Meter.FIGHTS, "dim")
 
 
 ## Without the item that is looked at.
@@ -571,7 +699,7 @@ func items_with() -> Array[GearItem]:
 
 
 func _show_try() -> void:
-	_fill_outfit()
+	fill_outfit(_outfit_row, _items, _show_try)
 	_worn_part.visible = def != null and def.is_for_a_while()
 	_not_worn.visible = not _worn_part.visible
 	if def == null:
@@ -584,14 +712,23 @@ func _show_try() -> void:
 	var after := GearRules.numbers(plain_numbers, items_with())
 	_swing.without = before
 	_swing.with = after
-	_swing.held = null
-	for item in items_with():
-		if item.held:
-			_swing.held = item.held
-	_swing.foe = _enemies.values()[0] if _enemies else null
+	_swing.foe = somebody()
 	_swing.start()
 	_show_numbers(before, after)
 	_show_fights()
+
+
+func numbers_with_item() -> Dictionary:
+	return GearRules.numbers(plain_numbers, items_with())
+
+
+## An enemy that stands there to be hit.
+## Rather one that this kind of damage really hurts; "" is the usual damage.
+func somebody(damage: String = def.damage_kind if def else "") -> EnemyDef:
+	for foe: EnemyDef in _enemies.values():
+		if foe.takes_of(damage) >= 1.0:
+			return foe
+	return _enemies.values()[0] if _enemies else null
 
 
 ## "+4 Health: two hearts of three."
@@ -604,6 +741,9 @@ func used_text() -> String:
 		if change.value == "health" and change.action == ValueChange.Action.ADD:
 			text += " (%d%% of a full bar)" % roundi(change.amount / maxf(float(plain_numbers.get("max_health", 1)), 1.0) * 100.0)
 		parts.append(text)
+	for power: FightPower in def.powers:
+		if power:
+			parts.append(power.what("the player"))
 	return ", ".join(parts)
 
 
@@ -611,9 +751,13 @@ func _show_numbers(before: Dictionary, after: Dictionary) -> void:
 	var gone := items_without().filter(func(item: GearItem) -> bool: return not items_with().has(item))
 	_numbers_title.text = "%s instead of %s" % [def.name, gone[0].name] if gone else "With %s" % def.name
 	clear(_numbers_grid)
-	_number_row("Damage of a hit", GearRules.damage(before), GearRules.damage(after))
-	_number_row("Damage per second", GearRules.damage(before) * GearRules.hits_per_second(before), GearRules.damage(after) * GearRules.hits_per_second(after))
+	var round_before := GearRules.round_of(before)
+	var round_after := GearRules.round_of(after)
+	_number_row("Damage of a hit", round_before["damage"] / round_before["hits"], round_after["damage"] / round_after["hits"])
+	_number_row("Damage per second", round_before["per_second"], round_after["per_second"])
 	for key: String in after:
+		if key == "kit":
+			continue
 		if after[key] is int or after[key] is float:
 			var side := GearRules.better(key, before[key], after[key])
 			if side:
@@ -622,6 +766,39 @@ func _show_numbers(before: Dictionary, after: Dictionary) -> void:
 			_cell(_numbers_grid, title_of(key))
 			_cell(_numbers_grid, _any(before[key]))
 			_cell(_numbers_grid, _any(after[key]))
+
+
+	_show_extra(before["kit"], after["kit"])
+
+
+## What numbers do not tell: moves, powers, protection, bonuses of sets.
+func _show_extra(before: GearKit, after: GearKit) -> void:
+	clear(_extra)
+	var words := PackedStringArray()
+	if def.moves:
+		words.append("%d moves: %s" % [def.moves.size(), ", ".join(def.moves.map(func(one: WeaponMove) -> String: return one.name))])
+	if def.charged:
+		words.append("Holding the button: %s" % def.charged.name)
+	if after.damage_kind != before.damage_kind:
+		words.append("%s damage" % (after.damage_kind if after.damage_kind else "Physical"))
+	for power in after.powers:
+		if not before.powers.has(power):
+			words.append(power.words("you"))
+	for power in before.powers:
+		if not after.powers.has(power):
+			words.append("No longer: " + power.words("you"))
+	for kind: String in after.resists:
+		if not is_equal_approx(after.resists[kind], before.resists.get(kind, 0.0)):
+			words.append("%d%% less %s damage" % [roundi(after.resists[kind] * 100.0), kind])
+	for effect in after.immune:
+		if not before.immune.has(effect):
+			words.append("Never %s" % (EffectDef.read(effect).name if EffectDef.read(effect) else effect))
+	var whole := ItemSet.read(def.set_key)
+	if whole:
+		var there := items_with().filter(func(one: GearItem) -> bool: return one.set_key == def.set_key).size()
+		words.append("Set \"%s\": %d of %d worn" % [whole.name, there, whole.pieces().size()])
+	for one in words:
+		label(_extra, "• " + one)
 
 
 static func _any(value: Variant) -> String:
@@ -660,7 +837,7 @@ func _show_fights() -> void:
 	_fights_note.visible = true
 	var before := GearRules.numbers(plain_numbers, items_without())
 	var after := GearRules.numbers(plain_numbers, items_with())
-	for title: String in ["", "Hits to kill", "Hits to fall", "Health lost"]:
+	for title: String in ["", "Hits to kill", "Seconds", "Hits to fall", "Health lost"]:
 		_cell(_fights, title).modulate = Color(1, 1, 1, 0.65)
 	for key in _enemies:
 		var foe := _enemies[key]
@@ -674,6 +851,7 @@ func _show_fights() -> void:
 		head.add_child(face)
 		_cell(head, foe.name)
 		_pair(_hits_to_kill(foe, before), _hits_to_kill(foe, after), true)
+		_pair(_seconds_to_kill(foe, before), _seconds_to_kill(foe, after), true, 0.06)
 		_pair(_hits_to_fall(foe, before), _hits_to_fall(foe, after), false)
 		var waves: Array[Array] = [[foe]]
 		var lost_before := _meter.lost(waves, skill, before)
@@ -693,18 +871,27 @@ func _pair(before: float, after: float, less_is_better: bool, least := 0.01) -> 
 	_cell(_fights, "%s → %s" % [_short(before), _short(after)] if side else _short(after), side)
 
 
+## Weak spots of the enemy count, powers do not.
 static func _hits_to_kill(foe: EnemyDef, with: Dictionary) -> float:
-	var damage := GearRules.damage(with)
+	var one := GearRules.round_of(with)
+	var damage: float = one["damage"] / one["hits"] * foe.takes_of(with["kit"].damage_kind)
 	return ceilf(foe.health / damage - 0.001) if damage > 0.0 else INF
+
+
+static func _seconds_to_kill(foe: EnemyDef, with: Dictionary) -> float:
+	var damage: float = GearRules.round_of(with)["per_second"] * foe.takes_of(with["kit"].damage_kind)
+	return snappedf(foe.health / damage, 0.1) if damage > 0.0 else INF
 
 
 ## By its strongest attack.
 static func _hits_to_fall(foe: EnemyDef, with: Dictionary) -> float:
-	var most := foe.touch_damage
+	var kit: GearKit = with["kit"]
+	var after := func(damage: int, kind: String) -> int:
+		return GearRules.after_armor(roundi(damage * (1.0 - kit.resists.get(kind if kind else "Physical", 0.0))), with.get("armor", 0))
+	var most: int = after.call(foe.touch_damage, foe.touch_kind)
 	for attack: EnemyAttack in foe.attacks:
 		if attack:
-			most = maxi(most, attack.damage)
-	most = GearRules.after_armor(most, with.get("armor", 0))
+			most = maxi(most, after.call(attack.damage, attack.damage_kind))
 	return ceilf(float(with.get("max_health", 1)) / most) if most > 0 else INF
 
 
@@ -725,6 +912,124 @@ func try_text() -> String:
 	return ",".join(all)
 
 
+# --- Playing with it ----------------------------------------------------------
+
+
+func _build_play() -> void:
+	_play = TryPage.new()
+	_play.name = "Fight"
+	_tabs.add_child(_play)
+	_play.build(self, unit)
+	_play.restart_wanted.connect(_restart)
+	_play.game_wanted.connect(try_in_game)
+
+
+func _restart() -> void:
+	if not _play.is_visible_in_tree() or def == null or _enemies.is_empty():
+		return
+	if not _enemies.has(_rival):
+		_rival = _enemies.keys()[0]
+	if is_instance_valid(_play_against):
+		_play_against.free()
+	var things: Array[Dictionary] = []
+	for key in _enemies:
+		things.append({"key": key, "title": _enemies[key].name, "group": "", "icon": _enemies[key].picture})
+	_play_against = picker(things, _rival, func(key: String) -> void:
+		_rival = key
+		_restart.call_deferred())
+	_play.against.add_child(_play_against)
+	_play.start(_enemies[_rival], numbers_with_item() if def.is_for_a_while() else GearRules.numbers(plain_numbers, items_without()))
+
+
+# --- Powers, protection, set --------------------------------------------------
+
+
+func _build_powers() -> void:
+	clear(_powers)
+	if def == null:
+		return
+	if def.use == GearItem.Use.CARRIED:
+		label(_powers, "It is only carried; it cannot do anything.", "dim")
+		return
+	label(_powers, "What happens", "title")
+	var whens := FightPower.WHEN_ITEM.duplicate()
+	if def.use == GearItem.Use.USED_UP:
+		whens = [FightPower.When.USED] + (whens if def.seconds > 0.0 else [])
+	powers_box(_powers, def.powers, whens, false)
+	copy_menu(_powers, "powers")
+	if def.use == GearItem.Use.USED_UP:
+		return
+	label(_powers, "Less damage of a kind", "title")
+	shares_box(_powers, def, "resists", 0.0, 1.0)
+	label(_powers, "Whoever wears it is never", "title")
+	immune_box(_powers, def)
+	label(_powers, "Set", "title")
+	var things: Array[Dictionary] = [{"key": "", "title": "No set", "group": ""}]
+	var sets := ItemSet.all()
+	for key in sets:
+		things.append({"key": key, "title": sets[key].name, "group": "", "icon": dot(sets[key].color)})
+	var row := flow(_powers)
+	var made := picker(things, def.set_key, func(to: String) -> void:
+		remember()
+		def.set_key = to
+		changed(true))
+	made.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	row.add_child(made)
+	if sets.has(def.set_key):
+		for step: SetStep in sets[def.set_key].steps:
+			if step:
+				label(_powers, "%d pieces: %s" % [step.pieces, ", ".join(step_words(step))], "dim")
+	else:
+		label(row, "Sets are made in the Sets tab.", "dim").size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+
+## "Copy from...": the powers, levels or rolls of another item. Powers and rolls are added, levels take the place
+## of the old ones.
+func copy_menu(parent: Control, key: String) -> void:
+	var others := _items.values().filter(func(item: GearItem) -> bool: return item != def and item.use == def.use and not (item.get(key) as Array).is_empty())
+	if others.is_empty():
+		return
+	var made := MenuButton.new()
+	made.text = "Copy from..."
+	made.flat = false
+	made.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	made.tooltip_text = {"powers": "Adds the powers of another item", "levels": "Takes the levels of another item in place of these", "rolls": "Adds the properties of another item"}[key]
+	var menu := made.get_popup()
+	menu.add_theme_constant_override("icon_max_width", roundi(18 * unit))
+	for item: GearItem in others:
+		if item.icon:
+			menu.add_icon_item(item.icon, "%s (%d)" % [item.name, item.get(key).size()])
+		else:
+			menu.add_item("%s (%d)" % [item.name, item.get(key).size()])
+	menu.index_pressed.connect(func(at: int) -> void: copy_from(others[at], key))
+	parent.add_child(made)
+
+
+func copy_from(other: GearItem, key: String) -> void:
+	remember()
+	var copy := other.duplicate_deep(Resource.DEEP_DUPLICATE_INTERNAL) as GearItem
+	var mine: Array = def.get(key)
+	if key == "levels":
+		mine.clear()
+	mine.append_array(copy.get(key))
+	if key == "rolls":
+		def.rolls_from = maxi(def.rolls_from, 1)
+		def.rolls_to = maxi(def.rolls_to, copy.rolls_to)
+	changed(true)
+
+
+static func step_words(step: SetStep) -> PackedStringArray:
+	var words := PackedStringArray()
+	var known := ValueList.list()
+	for change in step.changes:
+		if change:
+			words.append(ValueList.change_text(change, known))
+	for power: FightPower in step.powers:
+		if power:
+			words.append(power.words("you"))
+	return words
+
+
 # --- All items ----------------------------------------------------------------
 
 
@@ -732,6 +1037,23 @@ func _build_table() -> void:
 	var page := VBoxContainer.new()
 	page.name = "All items"
 	_tabs.add_child(page)
+	var ways := HBoxContainer.new()
+	page.add_child(ways)
+	var group := ButtonGroup.new()
+	for way: String in ["Table", "Map of weapons"]:
+		var made := button(ways, way, func() -> void:
+			_table_page.visible = way == "Table"
+			_map_page.visible = not _table_page.visible
+			_fill_table()
+			fill_map())
+		made.toggle_mode = true
+		made.button_group = group
+		made.button_pressed = way == "Table"
+	_build_map(page)
+	_table_page = VBoxContainer.new()
+	_table_page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	page.add_child(_table_page)
+	page = _table_page
 	var row := HBoxContainer.new()
 	page.add_child(row)
 	row.add_child(caption("Show"))
@@ -754,6 +1076,69 @@ func _build_table() -> void:
 		_sort = column
 		_fill_table())
 	page.add_child(_table)
+
+
+func _build_map(page: Control) -> void:
+	_map_page = VBoxContainer.new()
+	_map_page.visible = false
+	_map_page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	page.add_child(_map_page)
+	var row := flow(_map_page)
+	row.add_child(caption("Damage per second against"))
+	row.add_child(options(["price", "reach", "seconds for a strike", "damage of a hit"], 0, func(at: int) -> void:
+		map.across = WeaponMap.ACROSS.keys()[at]
+		map.queue_redraw()))
+	label(_map_page, "Drag a weapon up or down to make it stronger or weaker, sideways to change its price.", "dim")
+	map = WeaponMap.new()
+	map.unit = unit
+	map.custom_minimum_size.y = 200 * unit
+	map.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_map_page.add_child(map)
+	_map_words = label(_map_page, "", "dim")
+	map.picked.connect(func(key: String) -> void:
+		_take(key)
+		map.chosen = key)
+	map.move_started.connect(func() -> void:
+		remember()
+		_before_drag = def.duplicate_deep(Resource.DEEP_DUPLICATE_INTERNAL))
+	map.strength_changed.connect(func(to: float) -> void:
+		# Always from how it was before the drag, so that nothing gets lost by rounding again and again.
+		var made := _before_drag.duplicate_deep(Resource.DEEP_DUPLICATE_INTERNAL) as GearItem
+		Recipes.tune(made, to, plain_numbers)
+		def.changes = made.changes
+		def.moves = made.moves
+		def.charged = made.charged
+		_save_soon()
+		_fill_map_point())
+	map.price_changed.connect(func(to: int) -> void:
+		def.price = to
+		_save_soon()
+		_fill_map_point())
+	map.move_ended.connect(func() -> void: changed(true))
+
+
+func _map_point(item: GearItem) -> Dictionary:
+	var made := {"key": item.id(), "name": item.name, "icon": item.icon, "color": color_of(item), "far": Recipes.is_far(item), "price": item.price}
+	made.merge(Recipes.facts(item, plain_numbers))
+	return made
+
+
+func _fill_map_point() -> void:
+	map.point(def.id()).merge(_map_point(def), true)
+	_map_words.text = map.words()
+	map.queue_redraw()
+
+
+func fill_map() -> void:
+	if not _map_page.is_visible_in_tree():
+		return
+	map.points.clear()
+	for item: GearItem in _items.values():
+		if Recipes.is_weapon(item):
+			map.points.append(_map_point(item))
+	map.chosen = def.id() if def else ""
+	_map_words.text = map.words()
+	map.queue_redraw()
 
 
 ## Name, kind, rarity, price, one column per value, damage in a second.
@@ -807,7 +1192,7 @@ func _fill_table() -> void:
 		var last := titles.size() - 1
 		if item.use == GearItem.Use.WORN:
 			var numbers := GearRules.numbers(plain_numbers, [item])
-			row.set_text(last, _short(snappedf(GearRules.damage(numbers) * GearRules.hits_per_second(numbers), 0.1)))
+			row.set_text(last, _short(snappedf(GearRules.round_of(numbers)["per_second"], 0.1)))
 		for i in titles.size():
 			row.set_editable(i, i != 1 and i != last)
 		row.set_custom_color(1, Color(1, 1, 1, 0.6))
@@ -831,7 +1216,7 @@ func _sort_value(item: GearItem, column: int) -> Variant:
 		var change := _change_of(item, _columns[column - 4])
 		return change.amount if change else -INF
 	var numbers := GearRules.numbers(plain_numbers, [item])
-	return GearRules.damage(numbers) * GearRules.hits_per_second(numbers)
+	return GearRules.round_of(numbers)["per_second"]
 
 
 static func _change_of(item: GearItem, key: String) -> ValueChange:

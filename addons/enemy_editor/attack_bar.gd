@@ -37,11 +37,16 @@ func x_of(seconds: float) -> float:
 	return seconds / whole() * size.x
 
 
+func time_of(part: int) -> float:
+	# Several shots one after the other take longer.
+	return attack.hit_length() if part == 1 else attack.get(PARTS[part][0])
+
+
 ## Where a part ends, in seconds.
 func edge(part: int) -> float:
 	var sum := 0.0
 	for i in part + 1:
-		sum += attack.get(PARTS[i][0])
+		sum += time_of(i)
 	return sum
 
 
@@ -52,12 +57,15 @@ func _draw() -> void:
 	var font := get_theme_default_font()
 	var letters := roundi(get_theme_default_font_size() * 0.85)
 	var steps := roundi(whole() * 2.0)
+	var free := 0.0
 	for i in steps + 1:
 		var x := x_of(i * 0.5)
 		var text := "%.1f" % (i * 0.5)
 		var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x
-		if steps <= 16 or i % 2 == 0:
-			draw_string(font, Vector2(clampf(x - wide / 2.0, 0, size.x - wide), _top() - 4 * unit), text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters, Color(1, 1, 1, 0.5))
+		var at := clampf(x - wide / 2.0, 0, size.x - wide)
+		if at >= free:
+			free = at + wide + 8 * unit
+			draw_string(font, Vector2(at, _top() - 4 * unit), text, HORIZONTAL_ALIGNMENT_LEFT, -1, letters, Color(1, 1, 1, 0.5))
 		draw_line(Vector2(x, _top()), Vector2(x, size.y), Color(1, 1, 1, 0.07))
 	var from := 0.0
 	for i in PARTS.size():
@@ -68,7 +76,7 @@ func _draw() -> void:
 		if room > 14 * unit:
 			var at := box.position + Vector2(5 * unit, 4 * unit + font.get_ascent(letters))
 			draw_string(font, at, PARTS[i][1], HORIZONTAL_ALIGNMENT_LEFT, room, letters, Color.WHITE)
-			draw_string(font, at + Vector2(0, font.get_height(letters)), "%.2f s" % attack.get(PARTS[i][0]), HORIZONTAL_ALIGNMENT_LEFT, room, letters, Color(1, 1, 1, 0.75))
+			draw_string(font, at + Vector2(0, font.get_height(letters)), "%.2f s" % time_of(i), HORIZONTAL_ALIGNMENT_LEFT, room, letters, Color(1, 1, 1, 0.75))
 		from = to
 	var x := x_of(now)
 	draw_line(Vector2(x, _top() - 3 * unit), Vector2(x, size.y), Color.WHITE, 2 * unit)
@@ -99,6 +107,9 @@ func _gui_input(event: InputEvent) -> void:
 		if _dragged >= 0 and attack:
 			var before := edge(_dragged - 1) if _dragged > 0 else 0.0
 			var seconds := snappedf(maxf(event.position.x / size.x * whole() - before, 0.0), 0.05)
-			time_changed.emit(PARTS[_dragged][0], maxf(seconds, 0.05 if _dragged == 1 else 0.0))
+			if _dragged == 1 and attack.kind == EnemyAttack.Kind.SHOT and attack.bursts > 1:
+				time_changed.emit("burst_gap", maxf(snappedf((seconds - 0.05) / (attack.bursts - 1), 0.01), 0.03))
+			else:
+				time_changed.emit(PARTS[_dragged][0], maxf(seconds, 0.05 if _dragged == 1 else 0.0))
 			queue_redraw()
 		mouse_default_cursor_shape = Control.CURSOR_HSIZE if _dragged >= 0 or _edge_at(event.position) >= 0 else Control.CURSOR_ARROW

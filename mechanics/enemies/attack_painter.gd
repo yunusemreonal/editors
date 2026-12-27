@@ -8,6 +8,13 @@ const RED := Color("#e8493f")
 
 ## at: the enemy. ready: 0 - 1. hitting: it hits right now. zoom: size of a pixel of the game.
 static func draw(on: CanvasItem, attack: EnemyAttack, at: Vector2, facing: Vector2, body: float, ready: float, hitting: bool, zoom := 1.0) -> void:
+	if attack.kind == EnemyAttack.Kind.JUMP:
+		# Where it lands is shown by the one who knows it.
+		return
+	if attack.kind == EnemyAttack.Kind.GROUND or attack.kind == EnemyAttack.Kind.SUMMON:
+		if ready > 0.0:
+			on.draw_arc(at, (body + 10.0) * zoom, -PI / 2.0, -PI / 2.0 + TAU * ready, 40, Color("#b99af0") if attack.kind == EnemyAttack.Kind.SUMMON else RED, 3.0 * zoom, true)
+		return
 	var edge := Color(RED, 0.75)
 	var full := Color(RED, 0.5 if hitting else 0.16)
 	var fill := Color(RED, 0.28)

@@ -1,12 +1,14 @@
 @tool
-extends "res://addons/value_rows/value_screen.gd"
+extends "res://addons/battle_rows/battle_screen.gd"
 ## The "Enemies" screen. On the left: strength, movement, what it leaves behind. Attacks: how long each part takes
-## and what it hits. Try it: fight it yourself, or let players of different skill fight it 100 times.
+## and what it hits. Phases: how it changes when it loses health. Powers: what happens when it dies or is hurt,
+## and what it is weak against. Try it: fight it yourself, or let players of different skill fight it 100 times.
 ## Every enemy is one file in res://enemies/; changes are saved right away.
 
 const Bar = preload("attack_bar.gd")
 const Shape = preload("attack_shape.gd")
-const Arena = preload("arena.gd")
+const PhaseBar = preload("phase_bar.gd")
+const TryPage = preload("res://addons/battle_rows/try_page.gd")
 const Trial = preload("res://mechanics/enemies/trial_fight.gd")
 const FIGHTS := 100
 const SKILLS := [Trial.Skill.BEGINNER, Trial.Skill.AVERAGE, Trial.Skill.GOOD]
@@ -18,11 +20,21 @@ const NEW_ATTACKS := {
 	"Shot": {"kind": EnemyAttack.Kind.SHOT, "reach": 450.0, "to_distance": 330.0, "from_distance": 50.0, "hit_time": 0.05, "angle": 0.0},
 	"Three shots": {"kind": EnemyAttack.Kind.SHOT, "reach": 450.0, "to_distance": 330.0, "from_distance": 50.0, "hit_time": 0.05, "angle": 40.0, "shots": 3},
 	"Ring of shots": {"kind": EnemyAttack.Kind.SHOT, "reach": 400.0, "to_distance": 300.0, "hit_time": 0.05, "angle": 360.0, "shots": 10, "ready_time": 0.8, "shot_speed": 180.0, "rest_time": 3.0},
+	"Spiral of shots": {"kind": EnemyAttack.Kind.SHOT, "reach": 420.0, "to_distance": 320.0, "angle": 360.0, "shots": 4, "bursts": 12, "burst_gap": 0.12, "burst_turn": 14.0, "ready_time": 0.8, "shot_speed": 170.0, "rest_time": 4.0},
+	"Quick volley": {"kind": EnemyAttack.Kind.SHOT, "reach": 450.0, "to_distance": 330.0, "angle": 0.0, "bursts": 4, "burst_gap": 0.14, "ready_time": 0.6, "rest_time": 2.5},
+	"Shot that follows": {"kind": EnemyAttack.Kind.SHOT, "reach": 520.0, "to_distance": 340.0, "angle": 0.0, "hit_time": 0.05, "homing": 90.0, "shot_speed": 170.0, "rest_time": 2.0},
+	"Exploding shot": {"kind": EnemyAttack.Kind.SHOT, "reach": 380.0, "to_distance": 320.0, "angle": 0.0, "hit_time": 0.05, "blast": 55.0, "shot_speed": 200.0, "shot_size": 11.0, "ready_time": 0.7, "rest_time": 2.5},
+	"Jump": {"kind": EnemyAttack.Kind.JUMP, "reach": 70.0, "from_distance": 60.0, "to_distance": 260.0, "ready_time": 0.5, "hit_time": 0.6, "recover_time": 0.8, "rest_time": 3.0, "push": 60.0},
+	"Burning floor": {"kind": EnemyAttack.Kind.GROUND, "to_distance": 340.0, "shots": 5, "ready_time": 0.6, "hit_time": 0.1, "rest_time": 5.0, "mark_time": 0.9, "mark_stays": 2.0},
+	"Falling rocks": {"kind": EnemyAttack.Kind.GROUND, "to_distance": 500.0, "shots": 8, "ready_time": 0.6, "hit_time": 0.1, "rest_time": 5.0, "mark_time": 1.0, "mark_size": 38.0, "mark_spread": 180.0},
+	"Call helpers": {"kind": EnemyAttack.Kind.SUMMON, "damage": 0, "to_distance": 400.0, "shots": 2, "most": 4, "ready_time": 0.9, "hit_time": 0.1, "rest_time": 8.0},
 }
 
 var _list: VBoxContainer
 var _form: VBoxContainer
 var _new_name: LineEdit
+enum Tab { ATTACKS, PHASES, POWERS, TRY_IT }
+
 var _tabs: TabContainer
 var _facts: Label
 var _warnings: VBoxContainer
@@ -36,16 +48,22 @@ var _new_attack: MenuButton
 var _attack := 0
 var _now := 0.0
 
+# Phases and powers
+var _phase_bar: PhaseBar
+var _phase_grid: GridContainer
+var _phase_form: VBoxContainer
+var _phase := 0
+var _powers: VBoxContainer
+
 # Trying it
-var _arena: Arena
-var _skill: OptionButton
-var _how_many: SpinBox
-var _last: Label
+var _play: TryPage
+var _outfit_row: HFlowContainer
+var _items: Dictionary[String, GearItem] = {}
 var _results: VBoxContainer
-## Skill -> {fights, won, lost, time, damage_by}
+## Skill -> {fights, won, lost, time, damage_by, used, landed}
 var _score := {}
 var _is_scoring := false
-var _numbers := {}
+var _with := {}
 
 
 func folder() -> String:
@@ -80,37 +98,31 @@ func _build(into: Control) -> void:
 	var halves := VSplitContainer.new()
 	halves.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left.add_child(halves)
-	_list = _scroll(halves)
-	_form = _scroll(halves)
+	_list = scroll_box(halves)
+	_form = scroll_box(halves)
 	_list.get_parent().size_flags_stretch_ratio = 0.5
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.custom_minimum_size.x = 390 * unit
 	split.add_child(right)
 	_tabs = TabContainer.new()
 	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right.add_child(_tabs)
 	_build_attacks()
+	_build_phases()
+	var page := VBoxContainer.new()
+	page.name = "Powers"
+	_tabs.add_child(page)
+	_powers = scroll_box(page)
 	_build_trial()
 	_tabs.tab_changed.connect(func(_tab: int) -> void:
-		if _arena.is_visible_in_tree() and _arena.trial == null:
+		_build_page()
+		if _play.arena.is_visible_in_tree() and _play.arena.trial == null:
 			restart())
 	_facts = label(right, "", "dim")
 	_warnings = VBoxContainer.new()
 	_warnings.add_theme_constant_override("separation", 0)
 	right.add_child(_warnings)
-
-
-func _scroll(parent: Control) -> VBoxContainer:
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	parent.add_child(scroll)
-	var box := VBoxContainer.new()
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	box.add_theme_constant_override("separation", roundi(6 * unit))
-	scroll.add_child(box)
-	return box
 
 
 func _create_typed() -> void:
@@ -130,6 +142,9 @@ func refresh() -> void:
 		return
 	if def and not ResourceLoader.exists(def.resource_path):
 		def = null
+	read_plain()
+	_items = GearItem.everything()
+	fit_outfit(_items)
 	var all := keys()
 	if def == null and not all.is_empty():
 		def = read(all[0])
@@ -140,6 +155,7 @@ func refresh() -> void:
 
 func select(key: String) -> void:
 	_attack = 0
+	_phase = 0
 	super(key)
 
 
@@ -157,23 +173,41 @@ func _forget_trial() -> void:
 	_score.clear()
 	_is_scoring = false
 	_show_results()
-	_arena.trial = null
-	if _arena.is_visible_in_tree():
+	_play.arena.trial = null
+	if _play.arena.is_visible_in_tree():
 		restart()
 
 
 func _build_all() -> void:
 	_build_form()
-	_build_attack_form()
+	_build_page()
 	_show()
+
+
+## The rows of the tab that is open; the others are built when they are opened.
+func _build_page() -> void:
+	match _tabs.current_tab:
+		Tab.ATTACKS:
+			_build_attack_form()
+		Tab.PHASES:
+			_build_phase_form()
+		Tab.POWERS:
+			_build_powers()
+		Tab.TRY_IT:
+			fill_outfit(_outfit_row, _items, _forget_trial)
 
 
 func _show() -> void:
 	clear(_warnings)
+	_phase_bar.def = def
+	_phase_bar.queue_redraw()
+	fresh_power_words(_powers, true)
+	fresh_power_words(_phase_form, true)
 	_bar.attack = attack()
 	_bar.queue_redraw()
 	_shape.def = def
 	_shape.attack = attack()
+	_shape.colors = damage_kinds()
 	_shape.queue_redraw()
 	_facts.text = facts() if def else ""
 	if def:
@@ -184,12 +218,15 @@ func _show() -> void:
 ## The strength of the enemy next to that of the player.
 func facts() -> String:
 	var parts := PackedStringArray()
-	var hits := ceili(def.health / maxf(float(Store.start_value("sword_damage", 1)), 1.0))
+	var hits := ceili(def.health / maxf(float(Store.start_value("sword_damage", 1)) * def.takes_of(""), 0.01))
 	parts.append("Falls after %d hit%s with the sword." % [hits, "" if hits == 1 else "s"])
 	var most: int = def.touch_damage
 	for it: EnemyAttack in def.attacks:
 		if it:
 			most = maxi(most, it.damage)
+	for phase: EnemyPhase in def.phases:
+		if phase:
+			most = maxi(most, roundi(most * phase.damage))
 	if most > 0:
 		parts.append("The player falls after %d hits." % ceili(float(Store.start_value("health", 1)) / most))
 	var walk := float(Store.start_value("walk_speed", 1))
@@ -220,13 +257,7 @@ func _fill_list() -> void:
 		item.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		item.toggle_mode = true
 		item.button_pressed = foe == def
-		_plain_icon(item)
-
-
-## The editor paints the pictures of pressed buttons blue.
-func _plain_icon(item: Button) -> void:
-	for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
-		item.add_theme_color_override("icon_%s_color" % state, Color.WHITE)
+		plain_icon(item)
 
 
 # --- The enemy itself ---------------------------------------------------------
@@ -251,27 +282,29 @@ func _build_form() -> void:
 	label(_form, "Strength", "title")
 	_number(def, "health", 1, 1000, 1, "Health")
 	_number(def, "touch_damage", 0, 100, 1, "Touching it", "damage", "Damage when the player runs into it")
+	choice_row(_form, "It also gives", effect_picker(def, "touch_effect"))
 	_number(def, "pushed", 0, 2, 0.05, "Pushed back", "×", "1: as usual, 0: the sword does not move it")
 	_number(def, "stunned", 0, 2, 0.05, "A hit stops it", "s", "0: nothing interrupts it")
-	label(_form, "Movement", "title")
-	var before := HBoxContainer.new()
-	_form.add_child(before)
-	before.add_child(caption("Until it sees you", 110))
-	before.add_child(options(["stands still", "walks around"], def.before, func(to: int) -> void:
-		remember()
-		def.before = to
-		changed()))
-	_number(def, "speed", 0, 600, 1, "Speed", "px/s")
+	label(_form, "Until it sees you", "title")
+	choice_row(_form, "It", choice(def, "before", EnemyDef.BEFORE_NAMES, true))
+	if def.before == EnemyDef.Before.HIDES:
+		_number(def, "hidden_until", 10, 1000, 5, "Comes out at", "px", "When the player is this close")
+		picture_of(_form, def, "hidden_picture", "Hidden", 48)
 	_number(def, "sight", 0, 2000, 1, "Sees up to", "px")
+	_number(def, "calls", 0, 2000, 5, "Wakes others", "px", "When it notices the player, others this close notice, too. 0: nobody")
 	_number(def, "gives_up_after", 0, 60, 0.5, "Gives up after", "s", "Seconds without seeing the player")
+	label(_form, "Then", "title")
+	choice_row(_form, "It walks", choice(def, "walks", EnemyDef.WALKS_NAMES))
+	_number(def, "speed", 0, 600, 1, "Speed", "px/s")
 	_number(def, "keeps_distance", 0, 1000, 1, "Keeps distance", "px", "0: comes as close as it can. For those who shoot.")
+	percent_row(_form, def, "flees_below", "Flees below", "% health", "0: never")
 	_form.add_child(_tick("flies", "Flies over pits and spikes"))
 	label(_form, "Leaves behind", "title")
 	var coins := HBoxContainer.new()
 	_form.add_child(coins)
 	coins.add_child(number(def, "coins_from", 0, 1000, 1, "Coins", "", 60))
 	coins.add_child(number(def, "coins_to", 0, 1000, 1, "to"))
-	_number(def, "heart_chance", 0, 1, 0.05, "Chance of a heart", "", "0.25: one time in four")
+	percent_row(_form, def, "heart_chance", "A heart", "% of the time")
 	_build_drops()
 
 
@@ -346,23 +379,18 @@ func _build_attacks() -> void:
 		changed())
 	_bar.move_ended.connect(changed.bind(true))
 	page.add_child(_bar)
-	var split := HBoxContainer.new()
-	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	page.add_child(split)
 	_shape = Shape.new()
 	_shape.unit = unit
-	_shape.custom_minimum_size = Vector2(200, 180) * unit
-	_shape.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_shape.custom_minimum_size = Vector2(200, 160) * unit
+	_shape.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_shape.move_started.connect(remember)
 	_shape.shape_changed.connect(func(key: String, to: float) -> void:
 		attack().set(key, to)
 		changed())
 	_shape.move_ended.connect(changed.bind(true))
-	split.add_child(_shape)
-	var side := VBoxContainer.new()
-	side.custom_minimum_size.x = 225 * unit
-	split.add_child(side)
-	_attack_form = _scroll(side)
+	page.add_child(_shape)
+	_attack_form = scroll_box(page)
+	_attack_form.get_parent().size_flags_stretch_ratio = 1.25
 
 
 func attack() -> EnemyAttack:
@@ -375,7 +403,7 @@ func _process(delta: float) -> void:
 	if _bar.is_visible_in_tree() and attack():
 		_now += delta
 		# A short pause before it begins again; a shot may fly for a while.
-		if _now > attack().total_time() + 0.5:
+		if _now > maxf(attack().total_time(), attack().ready_time + _afterwards()) + 0.5:
 			_now = 0.0
 		_bar.now = minf(_now, attack().total_time())
 		_shape.now = _now
@@ -383,6 +411,16 @@ func _process(delta: float) -> void:
 		_shape.queue_redraw()
 	if _is_scoring:
 		_score_some()
+
+
+## Seconds something is still going on after it hit: shots that fly, places that burn.
+func _afterwards() -> float:
+	match attack().kind:
+		EnemyAttack.Kind.SHOT:
+			return attack().hit_length() + minf(attack().reach / maxf(attack().shot_speed, 1.0), 1.6)
+		EnemyAttack.Kind.GROUND:
+			return attack().mark_time + maxf(attack().mark_stays, 0.2)
+	return 0.0
 
 
 func add_attack(kind: String) -> void:
@@ -393,6 +431,11 @@ func add_attack(kind: String) -> void:
 	made.name = kind
 	for key: String in NEW_ATTACKS[kind]:
 		made.set(key, NEW_ATTACKS[kind][key])
+	if made.kind == EnemyAttack.Kind.SUMMON:
+		# The first one that is not itself.
+		for key in keys():
+			if key != def.id() and made.enemy == "":
+				made.enemy = key
 	def.attacks.append(made)
 	_attack = def.attacks.size() - 1
 	_now = 0.0
@@ -428,155 +471,285 @@ func _build_attack_form() -> void:
 	if now == null:
 		label(_attack_form, "It has no attack yet; it only hurts when it is touched." if def.touch_damage else "It has no attack yet.", "dim")
 		return
-	_attack_form.add_child(line(now, "name", "Name of the attack"))
-	_attack_form.add_child(options(EnemyAttack.KIND_NAMES, now.kind, func(to: int) -> void:
+	var top := flow(_attack_form)
+	var title := line(now, "name", "Name of the attack")
+	title.custom_minimum_size.x = 130 * unit
+	top.add_child(title)
+	top.add_child(options(EnemyAttack.KIND_NAMES, now.kind, func(to: int) -> void:
 		remember()
 		now.kind = to
 		changed(true)))
-	_number(now, "damage", 0, 100, 1, "Damage", "", "", _attack_form)
-	_number(now, "push", 0, 500, 1, "Pushes back", "px", "", _attack_form)
-	label(_attack_form, "Starts when the player is", "title")
-	var row := HBoxContainer.new()
-	_attack_form.add_child(row)
+	button(top, "Copy", func() -> void:
+		remember()
+		var copy := now.duplicate() as EnemyAttack
+		copy.name = now.name + " 2"
+		def.attacks.insert(_attack + 1, copy)
+		_attack += 1
+		changed(true))
+	button(top, "Remove", func() -> void:
+		remember()
+		def.attacks.erase(now)
+		changed(true))
+	var sides := flow(_attack_form)
+	var box: VBoxContainer
+	if now.kind == EnemyAttack.Kind.SUMMON:
+		box = side_section(sides, "Who comes")
+		choice_row(box, "Enemy", enemy_picker(now, "enemy"))
+		_number(now, "shots", 1, 24, 1, "How many", "", "", box)
+		_number(now, "most", 1, 60, 1, "Not more than", "at once", "", box)
+	else:
+		box = side_section(sides, "Hit")
+		_number(now, "damage", 0, 100, 1, "Damage", "", "", box)
+		choice_row(box, "Kind", kind_picker(now, "damage_kind"))
+		_number(now, "push", 0, 500, 1, "Pushes back", "px", "", box)
+		choice_row(box, "Gives", effect_picker(now, "effect"))
+		if now.effect:
+			percent_row(box, now, "effect_chance", "in")
+		box = side_section(sides, "Shape")
+		_shape_rows(box, now)
+	box = side_section(sides, "When")
+	label(box, "The player is", "dim")
+	var row := HFlowContainer.new()
+	box.add_child(row)
 	row.add_child(number(now, "from_distance", 0, 2000, 1))
 	row.add_child(number(now, "to_distance", 0, 2000, 1, "to", "px away"))
 	if def.attacks.size() > 1:
-		_number(now, "weight", 0, 10, 0.1, "Picked", "×", "Compared with its other attacks: 2 is picked twice as often as 1", _attack_form)
-	_attack_form.add_child(_tick("follows", "Turns to the player until it hits", "Off: whoever steps aside is safe", now))
-	label(_attack_form, "Shape", "title")
+		_number(now, "weight", 0, 10, 0.1, "Picked", "×", "Compared with its other attacks: 2 is picked twice as often as 1. 0: only when another one is followed by it", box)
+	box.add_child(_tick("follows", "Turns to the player until it hits", "Off: whoever steps aside is safe", now))
+	for number in def.phases.size() + 1 if def.phases else 0:
+		_phase_tick(box, now, number, "In \"%s\"" % ("Start" if number == 0 else def.phases[number - 1].name))
+	if def.attacks.size() > 1:
+		box = side_section(sides, "Followed by", now.then != "")
+		var names: Array[Dictionary] = [{"key": "", "title": "Nothing", "group": ""}]
+		for other: EnemyAttack in def.attacks:
+			if other:
+				names.append({"key": other.name, "title": other.name, "group": ""})
+		box.add_child(picker(names, now.then, func(to: String) -> void:
+			remember()
+			now.then = to
+			changed(true)))
+		if now.then:
+			percent_row(box, now, "then_chance", "in", "% of the time")
+			label(box, "The next one begins at once, without standing still in between. With a weight of 0 it never comes on its own.", "dim")
+	box = side_section(sides, "Pictures and sound", false)
+	var pictures := HFlowContainer.new()
+	box.add_child(pictures)
+	picture_of(pictures, now, "ready_picture", "Gets ready")
+	picture_of(pictures, now, "hit_picture", "Hits")
+	if now.kind == EnemyAttack.Kind.SHOT:
+		picture_of(pictures, now, "shot_picture", "The shot")
+	sound_of(box, now)
+
+
+func _shape_rows(box: Control, now: EnemyAttack) -> void:
 	match now.kind:
 		EnemyAttack.Kind.DASH:
-			_number(now, "reach", 10, 2000, 1, "Goes", "px", "", _attack_form)
+			_number(now, "reach", 10, 2000, 1, "Goes", "px", "", box)
 		EnemyAttack.Kind.SHOT:
-			_number(now, "shots", 1, 24, 1, "Shots", "", "", _attack_form)
+			var count := number(now, "shots", 1, 36, 1, "Shots", "at once", 110)
+			(count.get_child(1) as SpinBox).value_changed.connect(func(_to: float) -> void: _build_attack_form.call_deferred())
+			box.add_child(count)
 			if now.shots > 1:
-				_number(now, "angle", 0, 360, 1, "Spread", "°", "360: in all directions", _attack_form)
-			_number(now, "shot_speed", 20, 2000, 1, "Speed", "px/s", "", _attack_form)
-			_number(now, "shot_size", 2, 60, 1, "Half width", "px", "", _attack_form)
-			_number(now, "reach", 10, 4000, 1, "Flies", "px", "", _attack_form)
+				_number(now, "angle", 0, 360, 1, "Spread", "°", "360: in all directions", box)
+			number_row(box, now, "bursts", 1, 60, 1, "Again", "times", "One after the other", true)
+			if now.bursts > 1:
+				_number(now, "burst_gap", 0.03, 5, 0.01, "every", "s", "", box)
+				_number(now, "burst_turn", -180, 180, 1, "and turned by", "°", "A ring that turns becomes a spiral", box)
+			_number(now, "shot_speed", 20, 2000, 1, "Speed", "px/s", "", box)
+			_number(now, "shot_size", 2, 60, 1, "Half width", "px", "", box)
+			_number(now, "reach", 10, 4000, 1, "Flies", "px", "", box)
+			_number(now, "homing", 0, 720, 5, "Follows you", "°/s", "How fast it turns to the player. 0: flies straight", box)
+			_number(now, "bounces", 0, 50, 1, "Bounces off", "walls", "", box)
+			_number(now, "blast", 0, 500, 5, "Explodes", "px", "Hurts whoever is this close to where it ends", box)
+		EnemyAttack.Kind.GROUND:
+			_number(now, "shots", 1, 40, 1, "Places", "", "The first one is under the player", box)
+			_number(now, "mark_size", 8, 500, 1, "Each reaches", "px", "", box)
+			_number(now, "mark_spread", 0, 1000, 5, "Spread", "px", "How far from the player", box)
+			_number(now, "mark_time", 0.1, 10, 0.05, "Shown", "s before", "The time to get away", box)
+			_number(now, "mark_stays", 0, 60, 0.5, "Keeps hurting", "s", "Every half second", box)
 		_:
-			_number(now, "reach", 10, 2000, 1, "Reaches", "px", "", _attack_form)
+			_number(now, "reach", 10, 2000, 1, "Reaches", "px", "", box)
 			if now.kind == EnemyAttack.Kind.SWING:
-				_number(now, "angle", 5, 360, 1, "Width", "°", "", _attack_form)
-	label(_attack_form, "Pictures", "title")
-	var pictures := HFlowContainer.new()
-	_attack_form.add_child(pictures)
-	_picture(pictures, now, "ready_picture", "Gets ready")
-	_picture(pictures, now, "hit_picture", "Hits")
-	if now.kind == EnemyAttack.Kind.SHOT:
-		_picture(pictures, now, "shot_picture", "The shot")
-	if Engine.is_editor_hint():
-		label(_attack_form, "Sound", "title")
-		var sound := EditorResourcePicker.new()
-		sound.base_type = "AudioStream"
-		sound.edited_resource = now.sound
-		sound.resource_changed.connect(func(to: Resource) -> void:
-			remember()
-			now.sound = to
-			changed())
-		_attack_form.add_child(sound)
-	button(_attack_form, "Remove this attack", func() -> void:
-		remember()
-		def.attacks.erase(now)
-		changed(true)).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+				_number(now, "angle", 5, 360, 1, "Width", "°", "", box)
 
 
-## Like picture_slot, for something other than the enemy itself.
-func _picture(parent: Control, target: Resource, key: String, title: String) -> void:
-	var column := VBoxContainer.new()
-	parent.add_child(column)
-	var slot := Button.new()
-	slot.custom_minimum_size = Vector2(56, 56) * unit
-	slot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	slot.icon = target.get(key)
-	slot.expand_icon = true
-	slot.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	slot.text = "" if slot.icon else "+"
-	slot.tooltip_text = "Drag a picture here from the FileSystem.\nClick: make one in the Icon Maker.\nRight click: remove.\nEmpty: the usual picture."
-	_plain_icon(slot)
-	var put := func(picture: Texture2D) -> void:
+## Does the attack belong to this phase?
+func _phase_tick(parent: Control, of: EnemyAttack, number: int, text: String) -> void:
+	var made := CheckBox.new()
+	made.text = text
+	made.button_pressed = of.is_in_phase(number)
+	made.toggled.connect(func(on: bool) -> void:
 		remember()
-		target.set(key, picture)
-		changed(true)
-	slot.pressed.connect(func() -> void:
-		var stand_in := IconTarget.new()
-		stand_in.name = "%s %s" % [def.name, title]
-		stand_in.icon = target.get(key)
-		make_picture_for(stand_in, func() -> void: put.call(stand_in.icon)))
-	slot.gui_input.connect(func(event: InputEvent) -> void:
-		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
-			put.call(null))
-	slot.set_drag_forwarding(Callable(),
-		func(_at: Vector2, data: Variant) -> bool: return dropped_picture(data) != null,
-		func(_at: Vector2, data: Variant) -> void: put.call(dropped_picture(data)))
-	column.add_child(slot)
-	column.add_child(caption(title))
+		var all := range(def.phases.size() + 1)
+		var now := all.filter(func(one: int) -> bool: return of.is_in_phase(one) if one != number else on)
+		# In all of them: nothing needs to be written down. In none: a phase that does not exist.
+		of.phases = PackedInt32Array([] if now.size() == all.size() else now if now else [-1])
+		changed())
+	parent.add_child(made)
+
+
+# --- Phases -------------------------------------------------------------------
+
+
+func _build_phases() -> void:
+	var page := VBoxContainer.new()
+	page.name = "Phases"
+	_tabs.add_child(page)
+	label(page, "Its health from full to empty. Drag an edge; click a phase to change it.", "dim")
+	_phase_bar = PhaseBar.new()
+	_phase_bar.unit = unit
+	_phase_bar.custom_minimum_size.y = 66 * unit
+	_phase_bar.picked.connect(func(number: int) -> void:
+		_phase = number
+		_build_phase_form.call_deferred())
+	_phase_bar.move_started.connect(remember)
+	_phase_bar.below_changed.connect(func(number: int, to: float) -> void:
+		def.phases[number - 1].below = to
+		changed())
+	_phase_bar.move_ended.connect(changed.bind(true))
+	page.add_child(_phase_bar)
+	var sides := flow(scroll_box(page))
+	sides.add_theme_constant_override("h_separation", roundi(14 * unit))
+	_phase_form = VBoxContainer.new()
+	_phase_form.custom_minimum_size.x = 290 * unit
+	_phase_form.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var side := VBoxContainer.new()
+	sides.add_child(side)
+	sides.add_child(_phase_form)
+	label(side, "Which attack comes when", "title")
+	_phase_grid = GridContainer.new()
+	_phase_grid.add_theme_constant_override("h_separation", roundi(14 * unit))
+	side.add_child(_phase_grid)
+
+
+func add_phase() -> void:
+	remember()
+	var made := EnemyPhase.new()
+	if def.phases:
+		made.below = maxf(snappedf(def.phases.back().below / 2.0, 0.05), 0.05)
+		made.name = "Phase %d" % (def.phases.size() + 2)
+	def.phases.append(made)
+	_phase = def.phases.size()
+	changed(true)
+
+
+func _build_phase_form() -> void:
+	clear(_phase_form)
+	clear(_phase_grid)
+	if def == null:
+		return
+	_phase = clampi(_phase, 0, def.phases.size())
+	_phase_bar.chosen = _phase
+	_phase_bar.queue_redraw()
+	button(_phase_form, "+ Phase", add_phase, "It begins at half of the health of the last one").size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	if _phase == 0:
+		label(_phase_form, "It begins like this, with the numbers on the left." if def.phases else "It is the same from beginning to end. A phase makes it faster, angrier, or gives it other attacks once it has lost some health.", "dim")
+	else:
+		_phase_rows(def.phases[_phase - 1])
+	_fill_phase_grid()
+
+
+func _phase_rows(now: EnemyPhase) -> void:
+	var head := HBoxContainer.new()
+	_phase_form.add_child(head)
+	head.add_child(line(now, "name", "Name of the phase"))
+	button(head, "Remove", _remove_phase)
+	percent_row(_phase_form, now, "below", "Begins at", "% health")
+	percent_row(_phase_form, now, "speed", "Walks at", "% speed", "", 110, 500)
+	percent_row(_phase_form, now, "tempo", "Attacks at", "% speed", "All times of its attacks are shorter", 110, 500)
+	percent_row(_phase_form, now, "damage", "Does", "% damage", "", 110, 1000)
+	percent_row(_phase_form, now, "takes", "Takes", "% damage", "", 110, 1000)
+	label(_phase_form, "When it begins", "title")
+	_number(now, "change_time", 0, 20, 0.1, "Stands still", "s", "Nothing can hurt it meanwhile", _phase_form)
+	_phase_form.add_child(line(now, "text", "What the player reads"))
+	powers_box(_phase_form, now.begins, [], true, "+ Something happens")
+	label(_phase_form, "Picture and sound", "title")
+	picture_of(_phase_form, now, "picture", "From then on")
+	sound_of(_phase_form, now)
+
+
+func _remove_phase() -> void:
+	remember()
+	def.phases.remove_at(_phase - 1)
+	# The numbers of the later ones move down.
+	for one: EnemyAttack in def.attacks:
+		if one and one.phases:
+			var left := Array(one.phases).filter(func(number: int) -> bool: return number != _phase)
+			one.phases = PackedInt32Array(left.map(func(number: int) -> int: return number - 1 if number > _phase else number))
+	_phase = 0
+	changed(true)
+
+
+func _fill_phase_grid() -> void:
+	_phase_grid.columns = def.phases.size() + 2
+	_phase_grid.add_child(caption(""))
+	for number in def.phases.size() + 1:
+		_phase_grid.add_child(caption("Start" if number == 0 else def.phases[number - 1].name))
+	for one: EnemyAttack in def.attacks:
+		if one:
+			_phase_grid.add_child(caption(one.name))
+			for number in def.phases.size() + 1:
+				_phase_tick(_phase_grid, one, number, "")
+
+
+# --- Powers and protection ----------------------------------------------------
+
+
+func _build_powers() -> void:
+	clear(_powers)
+	if def == null:
+		return
+	label(_powers, "What happens", "title")
+	powers_box(_powers, def.powers, FightPower.WHEN_ENEMY, true)
+	label(_powers, "Damage it takes", "title")
+	label(_powers, "100%: as usual, 200%: its weak spot, 0%: nothing.", "dim")
+	shares_box(_powers, def, "takes", 1.0, 5.0)
+	label(_powers, "Never gets", "title")
+	immune_box(_powers, def)
+	label(_powers, "Shield", "title")
+	_number(def, "shield", 0, 360, 5, "Width", "°", "In front of it; down while it hits and stands still. 0: none", _powers)
+	percent_row(_powers, def, "shield_lets", "Lets through", "% damage")
 
 
 # --- Trying it ----------------------------------------------------------------
 
 
 func _build_trial() -> void:
-	var page := VBoxContainer.new()
-	page.name = "Try it"
-	_tabs.add_child(page)
-	var row := HFlowContainer.new()
-	page.add_child(row)
-	row.add_child(caption("Player:"))
-	_skill = options(Trial.SKILL_NAMES, 0, func(_at: int) -> void: restart())
-	row.add_child(_skill)
-	row.add_child(caption("  Enemies:"))
-	_how_many = number_box(1, 1, 8, 1, func(_to: float) -> void: _forget_trial())
-	_how_many.allow_greater = false
-	row.add_child(_how_many)
-	button(row, "Again", restart)
-	var slow := CheckBox.new()
-	slow.text = "Slow"
-	slow.tooltip_text = "Four times slower"
-	slow.toggled.connect(func(on: bool) -> void: _arena.speed = 0.25 if on else 1.0)
-	row.add_child(slow)
-	button(row, "▶ In the game", try_in_game, "Starts the game in a room with this enemy")
-	_arena = Arena.new()
-	_arena.unit = unit
-	_arena.custom_minimum_size = Vector2(280, 180) * unit
-	_arena.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_arena.ended.connect(func(text: String) -> void: _last.text = text)
-	page.add_child(_arena)
-	_last = label(page, "")
-	_results = VBoxContainer.new()
+	_play = TryPage.new()
+	_play.name = "Try it"
+	_tabs.add_child(_play)
+	_play.build(self, unit)
+	_play.restart_wanted.connect(func() -> void:
+		_forget_trial())
+	_play.game_wanted.connect(try_in_game)
+	var worn := VBoxContainer.new()
+	_play.add_child(worn)
+	_play.move_child(worn, 1)
+	_outfit_row = HFlowContainer.new()
+	section(worn, "What the player wears", false).add_child(_outfit_row)
+	_results = scroll_box(_play)
 	_results.add_theme_constant_override("separation", 0)
-	page.add_child(_results)
 	_show_results()
 
 
-## The player of the trial has the numbers of game/values.gd, as changed in game/values.tscn.
-func _read_numbers() -> void:
-	_numbers.clear()
-	for value: Dictionary in Store.list():
-		_numbers[value["name"]] = value["value"]
-
-
-## One wave with as many of them as wanted.
-func _foes() -> Array[Array]:
-	var wave := []
-	wave.resize(int(_how_many.value))
-	wave.fill(def)
-	return [wave]
+## The player has the numbers of game/values.gd, as changed in game/values.tscn, and wears what was chosen.
+func player_numbers() -> Dictionary:
+	return GearRules.numbers(plain_numbers, outfit_items(_items))
 
 
 func restart() -> void:
-	_last.text = ""
 	if def:
-		_read_numbers()
-		_arena.start(_foes(), _skill.selected, _numbers)
+		read_plain()
+		_play.start(def, player_numbers())
 
 
 ## Lets every kind of player fight it many times; a few fights per frame, so that the editor does not stop.
 func fight_many() -> void:
 	_score.clear()
-	_read_numbers()
+	read_plain()
+	_with = player_numbers()
 	for skill: int in SKILLS:
-		_score[skill] = {"fights": 0, "won": 0, "lost": 0.0, "time": 0.0, "damage_by": {}}
+		_score[skill] = {"fights": 0, "won": 0, "lost": 0.0, "time": 0.0, "damage_by": {}, "used": {}, "landed": {}}
 	_is_scoring = def != null
 	_show_results()
 
@@ -586,13 +759,14 @@ func _score_some() -> void:
 	for skill: int in SKILLS:
 		var sum: Dictionary = _score[skill]
 		while sum["fights"] < FIGHTS:
-			var one := Trial.fight(_foes(), skill, _numbers)
+			var one := Trial.play(_play.foes(def), skill, _with)
 			sum["fights"] += 1
 			sum["won"] += int(one["won"])
 			sum["lost"] += one["lost"]
 			sum["time"] += one["time"]
-			for what: String in one["damage_by"]:
-				sum["damage_by"][what] = sum["damage_by"].get(what, 0) + one["damage_by"][what]
+			for about: String in ["damage_by", "used", "landed"]:
+				for what: String in one[about]:
+					sum[about][what] = sum[about].get(what, 0) + one[about][what]
 			if Time.get_ticks_msec() > until:
 				_show_results()
 				return
@@ -602,28 +776,62 @@ func _score_some() -> void:
 
 func _show_results() -> void:
 	clear(_results)
+	# Without results the fight has all the room.
+	var scroll: Control = _results.get_parent()
+	scroll.custom_minimum_size.y = 36 * unit
+	scroll.size_flags_vertical = Control.SIZE_FILL if _score.is_empty() else Control.SIZE_EXPAND_FILL
 	if _score.is_empty():
 		button(_results, "Fight %d times" % FIGHTS, fight_many, "Three kinds of players fight it on their own, each %d times" % FIGHTS).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		return
-	var health := float(Store.start_value("health", 1))
-	var all := {}
+	var health := maxf(_with["max_health"], 1.0)
 	for skill: int in SKILLS:
 		var sum: Dictionary = _score[skill]
-		if sum["fights"] == 0:
-			continue
-		label(_results, "%s: wins %d of %d, loses %.1f of %d health, %.0f s." % [Trial.SKILL_NAMES[skill], sum["won"], sum["fights"], sum["lost"] / sum["fights"], roundi(health), sum["time"] / sum["fights"]])
-		for what: String in sum["damage_by"]:
-			all[what] = all.get(what, 0) + sum["damage_by"][what]
-	if all:
-		var whole := 0.0
-		for what: String in all:
-			whole += all[what]
-		var parts := PackedStringArray()
-		var names := all.keys()
-		names.sort_custom(func(a: String, b: String) -> bool: return all[a] > all[b])
-		for what: String in names:
-			parts.append("%s %d%%" % [what, roundi(all[what] / whole * 100.0)])
-		label(_results, "Damage came from: %s." % ", ".join(parts), "dim")
+		if sum["fights"]:
+			label(_results, "%s: wins %d of %d, loses %.1f of %d health, %.0f s." % [Trial.SKILL_NAMES[skill], sum["won"], sum["fights"], sum["lost"] / sum["fights"], roundi(health), sum["time"] / sum["fights"]])
+	_show_attack_table()
+
+
+## What each attack did: how often it came in a fight, how often it hit, how much of the damage was its own.
+func _show_attack_table() -> void:
+	var sums := {"damage_by": {}, "used": {}, "landed": {}}
+	var fights := 0
+	var whole := 0.0
+	for skill: int in SKILLS:
+		fights += _score[skill]["fights"]
+		for about: String in sums:
+			for what: String in _score[skill][about]:
+				sums[about][what] = sums[about].get(what, 0) + _score[skill][about][what]
+	for what: String in sums["damage_by"]:
+		whole += sums["damage_by"][what]
+	if fights == 0:
+		return
+	var table := GridContainer.new()
+	table.columns = 4
+	table.add_theme_constant_override("h_separation", roundi(12 * unit))
+	sideways(_results).add_child(table)
+	for title: String in ["", "In a fight", "Hits", "Of all damage"]:
+		var head := caption(title)
+		head.modulate = Color(1, 1, 1, 0.65)
+		table.add_child(head)
+	var names := []
+	for one: EnemyAttack in def.attacks:
+		if one:
+			names.append(one.name)
+	for what: String in sums["used"].keys() + sums["damage_by"].keys():
+		if not names.has(what):
+			names.append(what)
+	for what: String in names:
+		var often: float = sums["used"].get(what, 0)
+		var head := caption(what)
+		head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		head.custom_minimum_size.x = 105 * unit
+		table.add_child(head)
+		var came := caption("%.1f times" % (often / fights) if often else "never" if def.attack_named(what) else "")
+		if often == 0 and def.attack_named(what) and not _is_scoring:
+			came.modulate = Color(1, 0.8, 0.4)
+		table.add_child(came)
+		table.add_child(caption("%d%%" % roundi(sums["landed"].get(what, 0) / often * 100.0) if often else ""))
+		table.add_child(caption("%d%%" % roundi(sums["damage_by"].get(what, 0) / whole * 100.0) if whole else ""))
 
 
 func try_in_game() -> void:
