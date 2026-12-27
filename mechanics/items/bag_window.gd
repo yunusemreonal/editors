@@ -24,7 +24,8 @@ func _init() -> void:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	theme = load("res://ui/theme.tres")
+	if ResourceLoader.exists("res://ui/theme.tres"):
+		theme = load("res://ui/theme.tres")
 	var dark := ColorRect.new()
 	dark.color = Color(0, 0, 0, 0.55)
 	dark.set_anchors_and_offsets_preset(PRESET_FULL_RECT)

@@ -63,7 +63,7 @@ autoloads.
 
 `Gear.value("sword_damage")` is a value with everything the player wears and drank; `Game.sword_damage` is the one without.
 `Gear.give("iron_sword")`, `Gear.wear("iron_sword")` and `Gear.use("healing_potion")` do the rest. The window for the bag is
-`mechanics/items/bag_window.gd`: add `BagWindow.new()` to a CanvasLayer. It needs the Bag values of `game/values.gd`; the
+`mechanics/items/bag_window.gd`: add `preload("res://mechanics/items/bag_window.gd").new()` to a CanvasLayer. It needs the Bag values of `game/values.gd`; the
 places to wear things (`gear_slots`) and the rarities are there too.
 
 "Try in the game" opens `res://scenes/game.tscn`; the buttons of Talks, Characters, Dungeon, Enemies and Items open the main scene.
