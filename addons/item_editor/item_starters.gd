@@ -50,7 +50,7 @@ const PACKS := [
 		"gear_places": {"Shield": {"name": "Shield"}, "Both hands": {"name": "Both hands", "fights": true, "shuts": ["Weapon", "Shield"]}},
 		"item_starts": {"shield": {"name": "Shield", "about": "Stops some hits.", "sort": "worn:Shield", "price": 70, "shape": "round_shield", "made_of": true, "second": Color("#c9a24b"), "nouns": ["Shield", "Buckler"], "values": {"changes": [{"value": "block_chance", "amount": 0.1}]}}}}],
 	["Food, scrolls and tools", "Food is eaten, a scroll is read and gone, a tool stays and can be used again after a while.", {
-		"bag_kinds": {"food": {"name": "Food", "does": "used_up", "word": "Eat", "rest": 2.0}, "scroll": {"name": "Scroll", "does": "used_up", "word": "Read"}, "tool": {"name": "Tool", "does": "used", "word": "Use", "rest": 20.0}},
+		"bag_kinds": {"food": {"name": "Food", "does": "used_up", "word": "Eat", "rest": 2.0}, "scroll": {"name": "Scroll", "does": "used_up", "word": "Read"}, "tool": {"name": "Magic tool", "does": "used", "word": "Use", "rest": 20.0}},
 		"item_starts": {
 			"bread": {"name": "Apple", "about": "Gives a little health back.", "sort": "kind:food", "price": 6, "shape": "apple", "color": Color("#d0453e"), "second": Color("#6fae4c"), "words": ["Red", "Sweet", "Juicy"], "nouns": ["Apple"], "values": {"changes": [{"value": "health", "amount": 1.0}]}},
 			"storm_scroll": {"name": "Scroll of a storm", "about": "Lightning jumps from enemy to enemy.", "sort": "kind:scroll", "price": 45, "shape": "scroll", "color": Color("#e6d3a3"), "second": Color("#a8764a"), "words": ["Old", "Sealed", "Crackling"], "nouns": ["Scroll"], "values": {"powers": [{"when": "used", "does": "chain", "amount": 3, "count": 5, "radius": 180.0}]}},

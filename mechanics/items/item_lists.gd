@@ -38,6 +38,7 @@ const KINDS := {
 		"flowers": {"name": "Flowers", "does": CARRIED, "color": Color("#e87aa8")},
 		"food": {"name": "Food", "does": USED_UP, "word": "Eat", "color": Color("#e0a24f")},
 		"minerals": {"name": "Minerals", "does": CARRIED, "color": Color("#8fa3b8")},
+		"tools": {"name": "Tools", "does": CARRIED, "color": Color("#a08060")},
 		"treasures": {"name": "Treasures", "does": CARRIED, "color": Color("#e8c94a")},
 	},
 	"columns": [
