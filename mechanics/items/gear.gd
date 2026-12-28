@@ -18,6 +18,8 @@ const MARK := "#"
 
 ## Used items that still work: [{item, left}]
 var active: Array[Dictionary] = []
+## Kinds of items that cannot be used again yet: kind -> seconds left.
+var resting := {}
 
 ## Only held: a picture that nobody holds is gone right after it was drawn.
 var _items := {}
@@ -38,19 +40,30 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	for kind: String in resting.keys():
+		resting[kind] -= delta
+		if resting[kind] <= 0.0:
+			resting.erase(kind)
 	for i in range(active.size() - 1, -1, -1):
 		active[i]["left"] -= delta
 		if active[i]["left"] <= 0.0:
 			var gone: GearItem = active[i]["item"]
 			active.remove_at(i)
-			message.emit("%s wears off" % gone.name)
+			message.emit(_said("ends", gone.name))
 			_after_change()
 
 
 ## A new game begins.
 func reset() -> void:
 	active.clear()
+	resting.clear()
 	changed.emit()
+
+
+## A message of the bag; not every text has a place for the name.
+static func _said(key: String, with: Variant) -> String:
+	var text := ItemLists.word(key)
+	return text % with if text.count("%") == 1 else text
 
 
 # --- Values -------------------------------------------------------------------
@@ -223,8 +236,11 @@ func is_allowed(which: GearItem) -> bool:
 	return ValueCheck.all_hold(which.needs, read)
 
 
-## For conditions: "coins" or "item:flower".
+## For conditions: "coins" or "item:flower"; what the conversations know ("now:season", "level:mira") if they are in the game.
 func read(key: String) -> Variant:
+	if key.contains(":") and not key.begins_with(ValueList.ITEM):
+		var talk := get_node_or_null("/root/Talk")
+		return talk.read(key) if talk else null
 	return count_all(key.trim_prefix(ValueList.ITEM)) if key.begins_with(ValueList.ITEM) else value(key)
 
 
@@ -232,24 +248,45 @@ func wear(key: String) -> bool:
 	var one := item(key)
 	if one == null or one.use != GearItem.Use.WORN or not is_allowed(one) or Game.worn.count(key) >= count(key):
 		return false
-	var room := int(Game.gear_slots.get(one.slot, 0))
-	if room < 1:
+	if room_at(one.slot) < 1:
 		return false
-	var there := worn_at(one.slot)
-	# The one that has been worn longest makes room.
-	if there.size() >= room:
-		Game.worn.erase(there[0])
+	for gone in makes_room(one):
+		Game.worn.erase(gone)
 	Game.worn.append(key)
 	_after_change()
-	Sounds.play("wear")
+	_play_of(one.slot)
 	return true
+
+
+## What goes off when this one is put on: the one of the same place that has been worn longest, and everything at places
+## it shuts. Keys.
+func makes_room(one: GearItem) -> PackedStringArray:
+	var result := PackedStringArray()
+	var there := worn_at(one.slot)
+	if there and there.size() >= room_at(one.slot):
+		result.append(there[0])
+	for place: String in ItemLists.shut_by(one.slot):
+		if place != one.slot:
+			result.append_array(worn_at(place))
+	return result
+
+
+## How many things can be worn at a place.
+func room_at(place: String) -> int:
+	return int(ItemLists.places(Game.more_places).get(place, 0))
+
+
+static func _play_of(place: String) -> void:
+	var sound: String = MadeLists.value(ItemLists.PLACES, place, "sound") if MadeLists.has(ItemLists.PLACES, place) else ""
+	if sound:
+		Sounds.play(sound)
 
 
 func take_off(key: String) -> void:
 	if Game.worn.has(key):
 		Game.worn.erase(key)
 		_after_change()
-		Sounds.play("wear")
+		_play_of(item(key).slot if item(key) else "")
 
 
 # --- Using up -----------------------------------------------------------------
@@ -263,7 +300,11 @@ func use(key: String) -> bool:
 	var one := item(key)
 	if one == null or one.use != GearItem.Use.USED_UP or count(key) < 1 or not is_allowed(one):
 		return false
-	var now: Array = one.powers.filter(func(power: FightPower) -> bool: return power and power.when == FightPower.When.USED)
+	var kind := one.kind_key()
+	if resting.has(kind):
+		message.emit(_said("wait", ceili(resting[kind])))
+		return false
+	var now: Array = one.powers.filter(func(power: FightPower) -> bool: return power and power.on() == FightPower.When.USED)
 	if one.is_for_a_while():
 		# The same one again begins anew instead of counting twice.
 		var again := active.find_custom(func(other: Dictionary) -> bool: return other["item"].id() == one.id())
@@ -272,12 +313,16 @@ func use(key: String) -> bool:
 		else:
 			active.append({"item": one, "left": one.seconds})
 	elif not _change_now(one) and now.is_empty():
-		message.emit("You do not need it now")
+		message.emit(ItemLists.word("useless"))
 		return false
 	if now:
 		powers_used.emit(now)
-	give(key, -1)
-	Sounds.play("potion")
+	if kind and one.of_kind("rest") > 0.0:
+		resting[kind] = one.of_kind("rest")
+	if not one.stays():
+		give(key, -1)
+	if kind and one.of_kind("sound"):
+		Sounds.play(one.of_kind("sound"))
 	return true
 
 
@@ -289,12 +334,12 @@ func _change_now(which: GearItem) -> bool:
 			continue
 		if change.value.begins_with(ValueList.ITEM):
 			var other := change.value.trim_prefix(ValueList.ITEM)
-			give(other, int(change.applied(count(other))) - count(other))
+			give(other, int(change.applied(count(other), read)) - count(other))
 			before[change.value] = null
 		else:
 			if not before.has(change.value):
 				before[change.value] = Game.get(change.value)
-			Game.set(change.value, change.applied(Game.get(change.value)))
+			Game.set(change.value, change.applied(Game.get(change.value), read))
 	_after_change()
 	return before.keys().any(func(key: String) -> bool: return before[key] == null or before[key] != Game.get(key))
 

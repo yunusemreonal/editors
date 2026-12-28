@@ -11,57 +11,48 @@ const META := "ui_kit"
 ## Goes up when the theme builder changes; an old theme file is rebuilt when the editor opens.
 const VERSION := 2
 
-const COLORS := {
-	"back": "Background", "edge": "Frame", "header": "Title bar", "header_text": "Title text",
-	"text": "Text", "dim": "Muted text", "accent": "Accent", "button": "Button", "button_text": "Button text",
-}
-const NUMBERS := {"text_size": ["Text size", 10, 40], "round": ["Corner rounding", 0, 30], "edge_width": ["Frame width", 0, 8], "shadow": ["Shadow", 0, 30], "opacity": ["Background opacity", 20, 100]}
-
-const READY := {
-	"Medieval": {
-		"back": Color("#1d2833"), "edge": Color("#b58c46"), "header": Color("#44542b"), "header_text": Color("#f3ead2"),
-		"text": Color("#f4f1e8"), "dim": Color("#b9b3a3"), "accent": Color("#d8a93f"), "button": Color("#2f4358"), "button_text": Color("#f4ecd6"),
-		"opacity": 97, "edge_width": 3, "round": 3, "shadow": 8, "text_size": 22, "font": "", "serif": true, "pixel": 0,
-	},
-	"Modern": {
-		"back": Color("#22262b"), "edge": Color("#4a545e"), "header": Color("#2f363d"), "header_text": Color("#ffffff"),
-		"text": Color("#eceff2"), "dim": Color("#9aa6b1"), "accent": Color("#e0912f"), "button": Color("#3a444e"), "button_text": Color("#ffffff"),
-		"opacity": 94, "edge_width": 2, "round": 0, "shadow": 4, "text_size": 20, "font": "", "serif": false, "pixel": 0,
-	},
-	"Sci-fi": {
-		"back": Color("#07141f"), "edge": Color("#2bb6d6"), "header": Color("#0d3a4c"), "header_text": Color("#c9f6ff"),
-		"text": Color("#d7f3fa"), "dim": Color("#6fa3b3"), "accent": Color("#35e0ff"), "button": Color("#0f3242"), "button_text": Color("#c9f6ff"),
-		"opacity": 88, "edge_width": 2, "round": 8, "shadow": 12, "text_size": 20, "font": "", "serif": false, "pixel": 0,
-	},
-	"Parchment": {
-		"back": Color("#e6d3a8"), "edge": Color("#6b4a26"), "header": Color("#c9a66b"), "header_text": Color("#4a1f10"),
-		"text": Color("#2e1d10"), "dim": Color("#705537"), "accent": Color("#9c2f1d"), "button": Color("#d2b57c"), "button_text": Color("#3a2413"),
-		"opacity": 98, "edge_width": 4, "round": 2, "shadow": 8, "text_size": 22, "font": "", "serif": true, "pixel": 0,
-	},
-	"Plain": {
-		"back": Color("#ffffff"), "edge": Color("#d4d8dd"), "header": Color("#f0f2f5"), "header_text": Color("#1b1f24"),
-		"text": Color("#1b1f24"), "dim": Color("#68727c"), "accent": Color("#2f6fde"), "button": Color("#e8ebef"), "button_text": Color("#1b1f24"),
-		"opacity": 97, "edge_width": 1, "round": 14, "shadow": 10, "text_size": 20, "font": "", "serif": false, "pixel": 0,
-	},
-	"Pixel": {
-		"back": Color("#333c57"), "edge": Color("#1a1c2c"), "header": Color("#b13e53"), "header_text": Color("#f4f4f4"),
-		"text": Color("#f4f4f4"), "dim": Color("#94b0c2"), "accent": Color("#ffcd75"), "button": Color("#3b5dc9"), "button_text": Color("#f4f4f4"),
-		"opacity": 100, "edge_width": 3, "round": 0, "shadow": 0, "text_size": 22, "font": "", "serif": false, "pixel": 3,
-		"skins": {
-			"panel": {"file": FRAMES + "pixel_panel.png", "cut": [4, 4, 4, 4]},
-			"inset": {"file": FRAMES + "pixel_inner.png", "cut": [3, 3, 3, 3]},
-			"header": {"file": FRAMES + "pixel_title.png", "cut": [3, 3, 3, 3]},
-			"button": {"file": FRAMES + "pixel_button.png", "cut": [3, 3, 3, 4]},
-			"tab": {"file": FRAMES + "pixel_tab.png", "cut": [3, 3, 3, 3]},
-		},
-	},
-}
-## Places where a frame you drew can be used.
-const SKINS := {"panel": "Panel", "inset": "Inner panel", "header": "Title bar", "button": "Button", "tab": "Tab"}
+const Lists = preload("theme_lists.gd")
 
 
+## A color, number... of a theme; what the lists say if the theme does not.
 static func value(look: Dictionary, key: String) -> Variant:
-	return look.get(key, READY["Medieval"].get(key))
+	if look.has(key):
+		return look[key]
+	match key:
+		"letters":
+			# Themes made before there were several kinds of letters.
+			return "serif" if look.get("serif", true) else "plain"
+		"font":
+			return ""
+	for list: Dictionary in [Lists.COLORS, Lists.NUMBERS]:
+		if MadeLists.has(list, key):
+			return MadeLists.value(list, key, "start")
+		if list["first"].has(key):
+			return list["first"][key]["start"]
+	return Color.WHITE
+
+
+## The settings of a ready-made theme.
+static func ready_look(key: String) -> Dictionary:
+	var look := MadeLists.record(Lists.THEMES, key).duplicate(true)
+	look.erase("name")
+	return look
+
+
+## A color by its name in the lists of styles. own: used for "".
+static func paint(look: Dictionary, name: String, own := Color.WHITE) -> Color:
+	match name:
+		"":
+			return own
+		"well":
+			return well(look)
+		"on_accent":
+			return Color("#1b1f24") if (value(look, "accent") as Color).get_luminance() > 0.5 else Color.WHITE
+	return value(look, name)
+
+
+static func shaded(color: Color, percent: float) -> Color:
+	return color.lightened(percent / 100.0) if percent > 0.0 else color.darkened(-percent / 100.0)
 
 
 ## Size of one art pixel on screen; 0 turns the pixel look off.
@@ -83,7 +74,7 @@ static func saved() -> Theme:
 static func look_of(theme: Theme) -> Dictionary:
 	if theme and theme.has_meta(META):
 		return theme.get_meta(META).duplicate(true)
-	return READY["Medieval"].duplicate(true)
+	return ready_look(MadeLists.records(Lists.THEMES).keys()[0])
 
 
 ## Rebuilds and saves the theme. If the file is already open the same object is updated and everything in the scene changes at once.
@@ -159,55 +150,96 @@ static func picture(file: String) -> Image:
 
 static func well(look: Dictionary) -> Color:
 	var back: Color = value(look, "back")
-	return back.darkened(0.07 if back.get_luminance() > 0.4 else 0.28)
+	return back.darkened(value(look, "sink") / 100.0 * (0.25 if back.get_luminance() > 0.4 else 1.0))
 
 
-static func _panel(look: Dictionary, margin: float, shadow: bool) -> StyleBox:
-	var skinned: StyleBox = skin_box(look, "panel", Color.WHITE, margin)
+## How wide the line around a style is, before it is made smaller for the screen.
+static func _line(look: Dictionary, list: Dictionary, key: String) -> float:
+	match MadeLists.value(list, key, "line_how"):
+		"exact":
+			return MadeLists.value(list, key, "line")
+		"thin":
+			return minf(value(look, "edge_width"), 2.0)
+	return value(look, "edge_width")
+
+
+## The box of a style of panel.
+static func panel_box(look: Dictionary, key: String) -> StyleBox:
+	var from := func(column: String) -> Variant: return MadeLists.value(Lists.BOXES, key, column)
+	var margin: float = from.call("margin")
+	var skinned: StyleBox = skin_box(look, from.call("frame"), Color.WHITE, margin)
 	if skinned:
 		return skinned
-	var style := box(look, Color(value(look, "back"), value(look, "opacity") / 100.0), value(look, "edge"), margin)
-	if shadow and dot(look) <= 0:
+	var color := shaded(paint(look, from.call("color"), from.call("own")), from.call("shade"))
+	var seen: float = from.call("seen")
+	color.a *= (value(look, "opacity") if seen < 0.0 else seen) / 100.0
+	var edge := paint(look, from.call("edge"), from.call("edge_own"))
+	edge.a *= from.call("edge_seen") / 100.0
+	var line := _line(look, Lists.BOXES, key)
+	var style := box(look, color, edge, margin, line, not from.call("square"))
+	if from.call("under"):
+		style.set_border_width_all(0)
+		style.border_width_bottom = maxi(1, _px(value(look, "edge_width") if line <= 0.0 else line))
+	if from.call("left") >= 0.0:
+		style.content_margin_left = _px(from.call("left"))
+	if from.call("right") >= 0.0:
+		style.content_margin_right = _px(from.call("right"))
+	if from.call("shadow") and dot(look) <= 0:
 		style.shadow_color = Color(0, 0, 0, 0.4)
 		style.shadow_size = _px(value(look, "shadow"))
 	return style
 
 
-static func _button(look: Dictionary, color: Color, state: String) -> StyleBox:
-	var tint: Color = {"hover": Color(1.18, 1.18, 1.18), "pressed": Color(0.78, 0.78, 0.78), "disabled": Color(0.7, 0.7, 0.7, 0.5)}.get(state, Color.WHITE)
+## The box of a style of button in one state: "normal", "hover", "pressed" or "disabled".
+static func button_box(look: Dictionary, key: String, state: String) -> StyleBox:
+	var from := func(column: String) -> Variant: return MadeLists.value(Lists.BUTTONS, key, column)
+	if from.call("flat"):
+		return StyleBoxEmpty.new() if state != "hover" else box(look, Color(paint(look, "text"), 0.12), Color.TRANSPARENT, 4.0, 0.0)
+	var faded: bool = from.call("faded") < 100.0
+	var tint: Color = {"hover": Color(1.18, 1.18, 1.18), "pressed": Color(0.78, 0.78, 0.78), "disabled": Color(0.7, 0.7, 0.7, 0.5) if faded else Color.WHITE}.get(state, Color.WHITE)
 	# In a theme with pictures the accent button wears the picture of the title bar, so it stands out.
-	var accented: bool = color != value(look, "button")
-	var skinned := skin_box(look, "header" if accented and look.get("skins", {}).has("header") else "button", tint)
+	var frame: String = from.call("frame")
+	var side: float = from.call("side")
+	var skinned := skin_box(look, frame if frame in look.get("skins", {}) or frame == "inset" else ("button" if frame else ""), tint, from.call("margin") if frame == "inset" else -1.0)
 	if skinned:
-		skinned.content_margin_left = maxf(skinned.content_margin_left, _px(14))
-		skinned.content_margin_right = maxf(skinned.content_margin_right, _px(14))
+		skinned.content_margin_left = maxf(skinned.content_margin_left, _px(side))
+		skinned.content_margin_right = maxf(skinned.content_margin_right, _px(side))
 		return skinned
+	var color := paint(look, from.call("color"), from.call("own"))
 	match state:
 		"hover":
-			color = color.lightened(0.14)
+			color = color.lightened(from.call("hover") / 100.0)
 		"pressed":
-			color = color.darkened(0.2)
+			color = color.darkened(from.call("press") / 100.0)
 		"disabled":
-			color = Color(color, 0.4)
-	var edge: Color = value(look, "accent") if state == "hover" else Color(value(look, "edge"), 0.4 if state == "disabled" else 0.85)
-	var style := box(look, color, edge, 5.0, minf(value(look, "edge_width"), 2.0))
-	style.content_margin_left = _px(14)
-	style.content_margin_right = _px(14)
+			color.a *= from.call("faded") / 100.0
+	var edge := paint(look, from.call("edge"), from.call("edge_own"))
+	edge.a *= from.call("edge_faded" if state == "disabled" else "edge_seen") / 100.0
+	if state == "hover":
+		edge = paint(look, from.call("edge_hover"), edge)
+	var style := box(look, color, edge, from.call("margin"), _line(look, Lists.BUTTONS, key))
+	style.content_margin_left = _px(side)
+	style.content_margin_right = _px(side)
 	return style
 
 
 # --- Theme --------------------------------------------------------------------
 
 
-static func font(look: Dictionary) -> Font:
-	var file: String = value(look, "font")
-	var base: Font = load(file) if file and ResourceLoader.exists(file) else null
-	if base == null and not value(look, "serif") and dot(look) <= 0:
+## The font of a theme. letters: another kind of the list than the theme has.
+static func font(look: Dictionary, letters := "") -> Font:
+	var kind: String = letters if letters else value(look, "letters")
+	if not MadeLists.has(Lists.LETTERS, kind):
+		kind = MadeLists.records(Lists.LETTERS).keys()[0]
+	var file: String = MadeLists.value(Lists.LETTERS, kind, "file") if letters or not value(look, "font") else value(look, "font")
+	var base: Font = load(file) as Font if file and ResourceLoader.exists(file) else null
+	if base == null and MadeLists.value(Lists.LETTERS, kind, "own") and dot(look) <= 0:
 		return null
 	if base == null:
 		var system := SystemFont.new()
-		system.font_names = PackedStringArray(["Palatino Linotype", "Book Antiqua", "Cambria", "Noto Serif", "DejaVu Serif", "serif"] if value(look, "serif") else ["Segoe UI", "Noto Sans", "DejaVu Sans", "sans-serif"])
-		system.font_weight = 600 if value(look, "serif") else 400
+		system.font_names = PackedStringArray(Array(str(MadeLists.value(Lists.LETTERS, kind, "families")).split(",", false)).map(func(name: String) -> String: return name.strip_edges()))
+		system.font_weight = MadeLists.value(Lists.LETTERS, kind, "weight")
+		system.font_italic = MadeLists.value(Lists.LETTERS, kind, "slanted")
 		base = system
 	if dot(look) > 0:
 		# In a pixel theme the edges of the text are not smoothed.
@@ -218,8 +250,7 @@ static func font(look: Dictionary) -> Font:
 	return base
 
 
-## Fills the theme from scratch. Extra types used: Title, Muted, Accent (text),
-## Window, InnerPanel, TitleBar, TopBar (box), AccentButton, FlatButton, Slot (button).
+## Fills the theme from scratch, from the styles in theme_lists.gd.
 static func fill(theme: Theme, look: Dictionary) -> void:
 	theme.clear()
 	theme.set_meta(META, look.duplicate(true))
@@ -233,64 +264,35 @@ static func fill(theme: Theme, look: Dictionary) -> void:
 	# Texts
 	theme.set_color("font_color", "Label", text)
 	theme.set_color("default_color", "RichTextLabel", text)
-	for variation: Array in [["Title", roundi(size * 1.4), value(look, "header_text")], ["Muted", roundi(size * 0.85), value(look, "dim")], ["Accent", size, accent]]:
-		theme.set_type_variation(variation[0], "Label")
-		theme.set_font_size("font_size", variation[0], variation[1])
-		theme.set_color("font_color", variation[0], variation[2])
+	for key: String in MadeLists.records(Lists.TEXTS):
+		_text_style(theme, look, key, size)
 	# Boxes
-	theme.set_stylebox("panel", "Panel", _panel(look, 0.0, false))
-	theme.set_stylebox("panel", "PanelContainer", _panel(look, 12.0, false))
-	theme.set_type_variation("WindowPanel", "PanelContainer")
-	theme.set_stylebox("panel", "WindowPanel", _panel(look, 12.0, true))
-	theme.set_type_variation("InnerPanel", "PanelContainer")
-	var inset: StyleBox = skin_box(look, "inset", Color.WHITE, 8.0)
-	theme.set_stylebox("panel", "InnerPanel", inset if inset else box(look, Color(well(look), value(look, "opacity") / 100.0), Color(edge, 0.45), 8.0, 1.0))
-	theme.set_type_variation("TitleBar", "PanelContainer")
-	var header: StyleBox = skin_box(look, "header", Color.WHITE, 6.0)
-	if header == null:
-		header = box(look, value(look, "header"), edge, 6.0, minf(value(look, "edge_width"), 2.0))
-		header.content_margin_left = _px(12)
-		header.content_margin_right = _px(6)
-	theme.set_stylebox("panel", "TitleBar", header)
-	theme.set_type_variation("TopBar", "PanelContainer")
-	var bar := box(look, Color(value(look, "back"), value(look, "opacity") / 100.0), edge, 6.0, 0.0, false)
-	bar.border_width_bottom = maxi(1, _px(value(look, "edge_width")))
-	bar.content_margin_left = _px(14)
-	bar.content_margin_right = _px(14)
-	theme.set_stylebox("panel", "TopBar", bar)
+	theme.set_stylebox("panel", "Panel", panel_box(look, "PanelContainer"))
+	if theme.get_stylebox("panel", "Panel") is StyleBoxFlat:
+		theme.get_stylebox("panel", "Panel").set_content_margin_all(0)
+	else:
+		theme.set_stylebox("panel", "Panel", skin_box(look, MadeLists.value(Lists.BOXES, "PanelContainer", "frame"), Color.WHITE, 0.0))
+	theme.set_stylebox("panel", "PanelContainer", panel_box(look, "PanelContainer"))
+	for key: String in MadeLists.records(Lists.BOXES):
+		if key != "PanelContainer":
+			theme.set_type_variation(Lists.type_of(key), "PanelContainer")
+			theme.set_stylebox("panel", Lists.type_of(key), panel_box(look, key))
 	# Buttons
-	for state: String in ["normal", "hover", "pressed", "disabled"]:
-		var key := "font_color" if state == "normal" else "font_%s_color" % state
-		theme.set_stylebox(state, "Button", _button(look, value(look, "button"), state))
-		theme.set_color(key, "Button", Color(value(look, "button_text"), 0.45 if state == "disabled" else 1.0))
-		theme.set_stylebox(state, "AccentButton", _button(look, accent, state))
-		# On a button with a picture the background is the color of the picture; the text takes the button text color too.
-		var on_accent: Color = value(look, "header_text") if look.get("skins", {}).has("header") else (Color("#1b1f24") if accent.get_luminance() > 0.5 else Color.WHITE)
-		theme.set_color(key, "AccentButton", Color(on_accent, 0.45 if state == "disabled" else 1.0))
-		var flat := StyleBoxEmpty.new() if state != "hover" else box(look, Color(text, 0.12), Color.TRANSPARENT, 4.0, 0.0)
-		theme.set_stylebox(state, "FlatButton", flat)
-		theme.set_color(key, "FlatButton", value(look, "header_text"))
-		var slot: StyleBox = skin_box(look, "inset", {"hover": Color(1.2, 1.2, 1.2), "pressed": Color(0.8, 0.8, 0.8)}.get(state, Color.WHITE), 6.0)
-		if slot == null:
-			slot = box(look, well(look).lightened(0.06 if state == "hover" else 0.0), accent if state == "hover" else Color(edge, 0.55), 6.0, 1.0)
-		theme.set_stylebox(state, "Slot", slot)
-		theme.set_color(key, "Slot", text)
+	_button_style(theme, look, "Button", size)
+	for key: String in MadeLists.records(Lists.BUTTONS):
+		if key != "Button":
+			_button_style(theme, look, key, size)
+	for state: String in STATES:
+		var key := _font_color_of(state)
 		theme.set_color(key, "OptionButton", value(look, "button_text"))
 		theme.set_color(key, "CheckBox", Color(text, 0.45 if state == "disabled" else 1.0))
-	for variation: String in ["AccentButton", "FlatButton", "Slot"]:
-		theme.set_type_variation(variation, "Button")
-		theme.set_stylebox("focus", variation, StyleBoxEmpty.new())
-		theme.set_color("font_hover_pressed_color", variation, theme.get_color("font_color", variation))
-		theme.set_color("font_focus_color", variation, theme.get_color("font_color", variation))
-	theme.set_font_size("font_size", "FlatButton", roundi(size * 1.2))
-	theme.set_font_size("font_size", "Slot", roundi(size * 0.8))
 	for type: String in ["Button", "CheckBox", "OptionButton"]:
 		theme.set_stylebox("focus", type, StyleBoxEmpty.new())
 		theme.set_color("font_hover_pressed_color", type, theme.get_color("font_color", "Button" if type != "CheckBox" else "CheckBox"))
 		theme.set_color("font_focus_color", type, theme.get_color("font_color", "Button" if type != "CheckBox" else "CheckBox"))
 		theme.set_constant("h_separation", type, _px(10))
-	for state: String in ["normal", "hover", "pressed", "disabled"]:
-		theme.set_stylebox(state, "OptionButton", _button(look, value(look, "button"), state))
+	for state: String in STATES:
+		theme.set_stylebox(state, "OptionButton", button_box(look, "Button", state))
 		theme.set_stylebox(state, "CheckBox", StyleBoxEmpty.new())
 	theme.set_stylebox("hover_pressed", "CheckBox", StyleBoxEmpty.new())
 	for icon: String in ["checked", "unchecked"]:
@@ -306,17 +308,18 @@ static func fill(theme: Theme, look: Dictionary) -> void:
 			flat.corner_radius_bottom_left = 0
 			flat.corner_radius_bottom_right = 0
 			tab = flat
-		tab.content_margin_left = maxf(tab.content_margin_left, _px(16))
-		tab.content_margin_right = maxf(tab.content_margin_right, _px(16))
+		tab.content_margin_left = maxf(tab.content_margin_left, _px(value(look, "tab_side")))
+		tab.content_margin_right = maxf(tab.content_margin_right, _px(value(look, "tab_side")))
 		theme.set_stylebox("tab_" + state, "TabContainer", tab)
 	theme.set_stylebox("tab_focus", "TabContainer", StyleBoxEmpty.new())
 	theme.set_color("font_selected_color", "TabContainer", value(look, "header_text"))
 	theme.set_color("font_unselected_color", "TabContainer", value(look, "dim"))
 	theme.set_color("font_hovered_color", "TabContainer", text)
-	# Bar, slider, text field
-	theme.set_stylebox("background", "ProgressBar", box(look, well(look).darkened(0.2), Color(edge, 0.7), 0.0, 1.0))
-	theme.set_stylebox("fill", "ProgressBar", box(look, accent, Color.TRANSPARENT, 0.0, 0.0))
-	theme.set_color("font_color", "ProgressBar", text)
+	# Bars, slider, text field
+	_bar_style(theme, look, "ProgressBar")
+	for key: String in MadeLists.records(Lists.BARS):
+		if key != "ProgressBar":
+			_bar_style(theme, look, key)
 	var rail := box(look, well(look).darkened(0.25), Color(edge, 0.6), 0.0, 1.0)
 	rail.content_margin_top = _px(4)
 	rail.content_margin_bottom = _px(4)
@@ -338,27 +341,98 @@ static func fill(theme: Theme, look: Dictionary) -> void:
 		theme.set_stylebox("scroll", type, box(look, Color(0, 0, 0, 0.2), Color.TRANSPARENT, 4.0, 0.0))
 		for state: String in ["grabber", "grabber_highlight", "grabber_pressed"]:
 			theme.set_stylebox(state, type, box(look, Color(edge, 0.6 if state == "grabber" else 0.95), Color.TRANSPARENT, 4.0, 0.0))
-	# Types of the ready-made parts: health and experience bar, tag.
-	for variation: Array in [["HealthBar", Color("#c0392b")], ["ExperienceBar", accent]]:
-		theme.set_type_variation(variation[0], "ProgressBar")
-		theme.set_stylebox("fill", variation[0], box(look, variation[1], Color.TRANSPARENT, 0.0, 0.0))
-		theme.set_stylebox("background", variation[0], box(look, well(look).darkened(0.3), Color(edge, 0.8), 0.0, 1.0))
-	theme.set_type_variation("Tag", "PanelContainer")
-	var tag := box(look, accent, Color.TRANSPARENT, 2.0, 0.0)
-	tag.content_margin_left = _px(10)
-	tag.content_margin_right = _px(10)
-	theme.set_stylebox("panel", "Tag", tag)
-	theme.set_type_variation("TagText", "Label")
-	theme.set_font_size("font_size", "TagText", roundi(size * 0.75))
-	theme.set_color("font_color", "TagText", Color("#1b1f24") if accent.get_luminance() > 0.5 else Color.WHITE)
 	theme.set_stylebox("separator", "HSeparator", box(look, Color(edge, 0.5), Color.TRANSPARENT, 0.0, 0.0))
 	theme.set_constant("separation", "HSeparator", _px(10))
 	theme.set_stylebox("panel", "TooltipPanel", box(look, Color(well(look), 0.98), edge, 8.0, 1.0))
 	theme.set_color("font_color", "TooltipLabel", text)
 	for type: String in ["VBoxContainer", "HBoxContainer"]:
-		theme.set_constant("separation", type, _px(8))
-	theme.set_constant("h_separation", "GridContainer", _px(8))
-	theme.set_constant("v_separation", "GridContainer", _px(8))
+		theme.set_constant("separation", type, _px(value(look, "gap")))
+	theme.set_constant("h_separation", "GridContainer", _px(value(look, "gap")))
+	theme.set_constant("v_separation", "GridContainer", _px(value(look, "gap")))
+	_extras(theme, look)
+
+
+const STATES := ["normal", "hover", "pressed", "disabled"]
+
+
+static func _font_color_of(state: String) -> String:
+	return "font_color" if state == "normal" else "font_%s_color" % state
+
+
+static func _text_style(theme: Theme, look: Dictionary, key: String, size: int) -> void:
+	var type := Lists.type_of(key)
+	theme.set_type_variation(type, "Label")
+	theme.set_font_size("font_size", type, roundi(size * MadeLists.value(Lists.TEXTS, key, "size") / 100.0))
+	theme.set_color("font_color", type, paint(look, MadeLists.value(Lists.TEXTS, key, "color"), MadeLists.value(Lists.TEXTS, key, "own")))
+	if MadeLists.value(Lists.TEXTS, key, "letters"):
+		var letters := font(look, MadeLists.value(Lists.TEXTS, key, "letters"))
+		if letters:
+			theme.set_font("font", type, letters)
+	if MadeLists.value(Lists.TEXTS, key, "outline") > 0:
+		theme.set_constant("outline_size", type, MadeLists.value(Lists.TEXTS, key, "outline"))
+		theme.set_color("font_outline_color", type, MadeLists.value(Lists.TEXTS, key, "outline_color"))
+	if MadeLists.value(Lists.TEXTS, key, "shade_color").a > 0.0:
+		theme.set_color("font_shadow_color", type, MadeLists.value(Lists.TEXTS, key, "shade_color"))
+
+
+static func _button_style(theme: Theme, look: Dictionary, key: String, size: int) -> void:
+	var type := Lists.type_of(key)
+	var from := func(column: String) -> Variant: return MadeLists.value(Lists.BUTTONS, key, column)
+	var color := paint(look, from.call("text"), from.call("text_own"))
+	# On a button that wears the picture of the title bar the text takes the color of the title.
+	if from.call("text") == "on_accent" and look.get("skins", {}).has(from.call("frame")):
+		color = value(look, "header_text")
+	for state: String in STATES:
+		theme.set_stylebox(state, type, button_box(look, key, state))
+		theme.set_color(_font_color_of(state), type, Color(color, color.a * (from.call("text_faded") / 100.0 if state == "disabled" else 1.0)))
+	if key == "Button":
+		if from.call("size") != 100:
+			theme.set_font_size("font_size", type, roundi(size * from.call("size") / 100.0))
+	else:
+		theme.set_type_variation(type, "Button")
+		theme.set_stylebox("focus", type, StyleBoxEmpty.new())
+		theme.set_color("font_hover_pressed_color", type, color)
+		theme.set_color("font_focus_color", type, color)
+		if from.call("size") != MadeLists.value(Lists.BUTTONS, "Button", "size"):
+			theme.set_font_size("font_size", type, roundi(size * from.call("size") / 100.0))
+	if from.call("letters"):
+		var letters := font(look, from.call("letters"))
+		if letters:
+			theme.set_font("font", type, letters)
+
+
+static func _bar_style(theme: Theme, look: Dictionary, key: String) -> void:
+	var type := Lists.type_of(key)
+	var from := func(column: String) -> Variant: return MadeLists.value(Lists.BARS, key, column)
+	if key != "ProgressBar":
+		theme.set_type_variation(type, "ProgressBar")
+	var edge := paint(look, from.call("edge"), from.call("edge_own"))
+	edge.a *= from.call("edge_seen") / 100.0
+	theme.set_stylebox("background", type, box(look, well(look).darkened(from.call("deep") / 100.0), edge, 0.0, from.call("line")))
+	theme.set_stylebox("fill", type, box(look, paint(look, from.call("color"), from.call("own")), Color.TRANSPARENT, 0.0, 0.0))
+	if key == "ProgressBar" or from.call("text") != "text":
+		theme.set_color("font_color", type, paint(look, from.call("text")))
+
+
+## The list "Anything else"; last, so that it wins.
+static func _extras(theme: Theme, look: Dictionary) -> void:
+	for key: String in MadeLists.records(Lists.EXTRAS):
+		var from := func(column: String) -> Variant: return MadeLists.value(Lists.EXTRAS, key, column)
+		var type: String = from.call("type")
+		var item: String = from.call("item")
+		if not type.is_valid_ascii_identifier() or not item.is_valid_ascii_identifier():
+			continue
+		match from.call("kind"):
+			"color":
+				theme.set_color(item, type, paint(look, from.call("color"), from.call("own")))
+			"number":
+				theme.set_constant(item, type, from.call("number"))
+			"size":
+				theme.set_font_size(item, type, maxi(1, from.call("number")))
+			"picture":
+				var picture := MadeLists.picture(Lists.EXTRAS, key, "picture")
+				if picture:
+					theme.set_icon(item, type, picture)
 
 
 static func _check_icon(side: int, checked: bool, back: Color, edge: Color, accent: Color, sharp: bool) -> Texture2D:

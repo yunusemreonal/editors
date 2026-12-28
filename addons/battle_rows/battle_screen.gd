@@ -10,8 +10,15 @@ var plain_numbers := {}
 ## What the player wears while something is tried, place by place ("" = nothing).
 var outfit: Array[String] = []
 
+const EnemySource = preload("res://addons/battle_rows/enemy_source.gd")
+
 ## Title of a section -> is it open?
 var _open := {}
+
+
+## The lists behind a fight can be changed from every screen that uses them.
+func source() -> DefinitionSource:
+	return EnemySource.new()
 
 
 func read_plain() -> void:
@@ -97,14 +104,8 @@ func flow(parent: Control) -> HFlowContainer:
 	return made
 
 
-## The editor paints the pictures of pressed buttons blue.
-func plain_icon(item: Button) -> void:
-	for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
-		item.add_theme_color_override("icon_%s_color" % state, Color.WHITE)
-
-
 ## A row with a name of a fixed width in front.
-func number_row(parent: Control, target: Resource, key: String, low: float, high: float, step: float, before: String, after := "", tip := "", rebuild := false) -> void:
+func numbers_row(parent: Control, target: Resource, key: String, low: float, high: float, step: float, before: String, after := "", tip := "", rebuild := false) -> void:
 	var row := number(target, key, low, high, step, before, after, 110)
 	row.tooltip_text = tip
 	for child: Control in row.get_children():
@@ -208,19 +209,25 @@ func sound_of(parent: Control, target: Resource, key := "sound") -> void:
 # --- Kinds of damage, effects, enemies ----------------------------------------
 
 
-## {"Fire": Color, ...} of game/values.gd
+## Kind of damage -> its color.
 func damage_kinds() -> Dictionary:
-	var found: Variant = plain_numbers.get("damage_kinds")
-	return found if found is Dictionary else {}
+	return BattleLists.colors()
 
 
 ## usual: what an empty one means.
-func kind_picker(target: Resource, key: String, usual := "Physical") -> OptionButton:
-	var things: Array[Dictionary] = [{"key": "", "title": usual, "group": ""}]
-	for kind: String in damage_kinds():
-		if kind != usual:
-			things.append({"key": kind, "title": kind, "group": "", "icon": dot(damage_kinds()[kind])})
-	return _pick_into(things, target, key)
+func kind_picker(target: Resource, key: String, usual := "") -> OptionButton:
+	if usual == "":
+		usual = BattleLists.damage_name(BattleLists.PLAIN)
+	var made := record_picker(BattleLists.DAMAGE, target.get(key), func(to: String) -> void:
+		remember()
+		target.set(key, to)
+		changed(true), usual)
+	# Nothing chosen already means this one.
+	if usual == BattleLists.damage_name(BattleLists.PLAIN) and target.get(key) != BattleLists.PLAIN:
+		for at in range(made.item_count - 1, 0, -1):
+			if made.get_item_metadata(at) is String and made.get_item_metadata(at) == BattleLists.PLAIN:
+				made.remove_item(at)
+	return made
 
 
 func effect_picker(target: Resource, key: String, nothing := "No effect") -> OptionButton:
@@ -287,7 +294,7 @@ func shares_box(parent: Control, target: Resource, key: String, usual: float, mo
 		face.texture = dot(damage_kinds()[kind])
 		face.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		one.add_child(face)
-		one.add_child(caption(kind))
+		one.add_child(caption(BattleLists.damage_name(kind)))
 		var now: float = target.get(key).get(kind, usual)
 		var box := number_box(now * 100.0, 0, most * 100.0, 5, func(to: float) -> void:
 			remember()
@@ -331,67 +338,223 @@ func immune_box(parent: Control, target: Resource, key := "immune") -> void:
 # --- Powers -------------------------------------------------------------------
 
 
-## "When it hits, 25%: Burning". whens: FightPower.When that make sense; empty: it is always at the same moment.
+## "When it hits, 25%: Burning". whens: keys of BattleLists.MOMENTS that make sense; empty: it is always at the same moment.
 func powers_box(parent: Control, powers: Array[Resource], whens: Array, for_enemy: bool, add_text := "+ Power") -> void:
 	for power: FightPower in powers:
 		if power:
 			_power_card(parent, powers, power, whens, for_enemy)
-	button(parent, add_text, func() -> void:
-		remember()
+	var row := HFlowContainer.new()
+	parent.add_child(row)
+	var fresh_one := func() -> FightPower:
 		var made := FightPower.new()
 		if whens:
 			made.when = whens[0]
 		made.effect = EffectDef.all().keys()[0] if EffectDef.all() else ""
-		powers.append(made)
+		return made
+	button(row, add_text, func() -> void:
+		remember()
+		powers.append(fresh_one.call())
 		changed(true)).size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	if whens.is_empty():
+		return
+	starts_menu(row, "Or one of these ▾", BattleLists.POWER_STARTS, func(key: String) -> bool: return _offers_start(key, whens, for_enemy), func(key: String) -> void:
+		remember()
+		var made := EnemyLists.begin(FightPower.new(), BattleLists.POWER_STARTS, key) as FightPower
+		if made.enemy == "" and made.action() in [FightPower.Does.SUMMON, FightPower.Does.TURN]:
+			made.enemy = _smaller_one()
+		powers.append(made)
+		changed(true))
+
+
+## Can an item, or an enemy, have the power that begins like this?
+func _offers_start(key: String, whens: Array, for_enemy: bool) -> bool:
+	var values: Dictionary = MadeLists.record(BattleLists.POWER_STARTS, key).get("values", {})
+	return values.get("when", "hits") in whens and values.get("does", "effect") in BattleLists.offered(BattleLists.ACTIONS, "enemies" if for_enemy else "items")
+
+
+## An enemy with less health than the one that is edited: a good guess for helpers.
+func _smaller_one() -> String:
+	var all := EnemyDef.all()
+	var result := ""
+	for key: String in all:
+		if all[key] != def and (result == "" or all[key].health < all[result].health):
+			result = key
+	return result
+
+
+## A menu with the records of a list of starts. wanted: func(key) -> bool, picked: func(key)
+func starts_menu(parent: Control, text: String, list: Dictionary, wanted: Callable, picked: Callable) -> void:
+	var menu := MenuButton.new()
+	menu.text = text
+	menu.flat = false
+	menu.tooltip_text = "These are in the list \"%s\" of the Definitions; you can add your own." % list["title"]
+	parent.add_child(menu)
+	var popup := menu.get_popup()
+	var found: Array[String] = []
+	for key: String in MadeLists.records(list):
+		if not wanted.is_valid() or wanted.call(key):
+			found.append(key)
+			var about: Variant = MadeLists.value(list, key, "about")
+			popup.add_item(MadeLists.title(list, key))
+			popup.set_item_tooltip(-1, about if about else "")
+	popup.add_separator()
+	popup.add_item("Change this list...")
+	popup.index_pressed.connect(func(at: int) -> void:
+		if at < found.size():
+			picked.call(found[at])
+		elif at > found.size():
+			open_definitions(list["file"]))
+
+
+## Asks for a name and writes the thing into a list of starts, from where new ones can begin.
+func keep_as_start(thing: Resource, list: Dictionary, title: String) -> void:
+	ask_name(title, "New ones can then begin like this one.", func(name_now: String, about: String) -> void: write_start(thing, list, name_now, about))
+
+
+## The same for a list whose records are not only values of a thing.
+func ask_name(title: String, words: String, named: Callable) -> void:
+	var ask := ConfirmationDialog.new()
+	ask.title = "Keep as a start"
+	ask.ok_button_text = "Keep"
+	var box := VBoxContainer.new()
+	ask.add_child(box)
+	label(box, words + " An own name adds one; a name that is there already is replaced.")
+	var name_edit := LineEdit.new()
+	name_edit.text = title
+	name_edit.placeholder_text = "Its name"
+	box.add_child(name_edit)
+	var about := LineEdit.new()
+	about.placeholder_text = "Explanation (may stay empty)"
+	box.add_child(about)
+	ask.register_text_enter(name_edit)
+	add_child(ask)
+	ask.confirmed.connect(func() -> void: named.call(name_edit.text, about.text))
+	ask.visibility_changed.connect(func() -> void:
+		if not ask.visible:
+			ask.queue_free())
+	ask.popup_centered(Vector2i(roundi(380 * unit), 0))
+	name_edit.grab_focus()
+	name_edit.select_all()
+
+
+func write_start(thing: Resource, list: Dictionary, title: String, about := "") -> void:
+	write_record(list, title, {"values": EnemyLists.values_of(thing)}, about)
+
+
+## Adds a record to a list, or changes the one that has this name already. Returns its key.
+func write_record(list: Dictionary, title: String, settings: Dictionary, about := "") -> String:
+	title = title.strip_edges()
+	if title == "":
+		return ""
+	var window := _boxes()
+	window.source = source()
+	var kept := window.own_list(list)
+	var key := plain(title) if plain(title) else "start"
+	for each: String in kept.records:
+		if kept.records[each].get("name", "") == title:
+			key = each
+	var record: Dictionary = kept.records.get(key, {}).duplicate()
+	record.merge({"name": title}, true)
+	record.merge(settings, true)
+	if about:
+		record["about"] = about
+	kept.records[key] = record
+	window._save(kept)
+	if def:
+		changed(true)
+	return key
+
+
+## Picks a record out of those that are offered to items or enemies; the one chosen now is always there.
+func offered_picker(list: Dictionary, now: String, keys: Array, about_player: bool, picked: Callable) -> OptionButton:
+	const CHANGE := "+change"
+	var things: Array[Dictionary] = []
+	for key: String in MadeLists.records(list):
+		if key in keys or key == now:
+			var text := BattleLists.words(list, key, about_player)
+			if list["file"] == BattleLists.MOMENTS["file"]:
+				text = text.capitalize() if MadeLists.value(list, key, "on") == FightPower.When.EVERY else "When " + text
+			elif list["file"] == BattleLists.TARGETS["file"]:
+				text = "to " + text
+			things.append({"key": key, "title": text, "group": ""})
+	things.append({"key": CHANGE, "title": "Change this list...", "group": " "})
+	var made := picker(things, now, func(key: String) -> void:
+		if key == CHANGE:
+			open_definitions(list["file"], now)
+			changed(true)
+		else:
+			picked.call(key))
+	made.size_flags_horizontal = Control.SIZE_FILL
+	made.custom_minimum_size.x = 170 * unit
+	return made
 
 
 func _power_card(parent: Control, powers: Array[Resource], power: FightPower, whens: Array, for_enemy: bool) -> void:
+	var to := "enemies" if for_enemy else "items"
+	var put := func(key: String, value: String) -> void:
+		remember()
+		power.set(key, value)
+		changed(true)
 	var box := card(parent)
 	var head := HBoxContainer.new()
 	box.add_child(head)
 	var first := flow(head)
 	if whens:
-		var names := whens.map(func(one: int) -> String: return ("Again and again" if one == FightPower.When.EVERY else "When " + (FightPower.WHEN_NAMES if for_enemy else FightPower.YOU_NAMES)[one]))
-		first.add_child(options(names, whens.find(power.when), func(at: int) -> void:
-			remember()
-			power.when = whens[at]
-			changed(true)))
-		if power.when == FightPower.When.EVERY:
+		first.add_child(offered_picker(BattleLists.MOMENTS, power.when, whens, not for_enemy, func(key: String) -> void: put.call("when", key)))
+		if power.on() == FightPower.When.EVERY:
 			first.add_child(number(power, "seconds", 0.1, 600, 0.1, "every", "s"))
 		percent_row(first, power, "chance", "", "% of the time", "", 0)
-	var does := FightPower.DOES_ENEMY if for_enemy else FightPower.DOES_ITEM
-	first.add_child(options(does.map(func(one: int) -> String: return "Heal the player" if one == FightPower.Does.HEAL and not for_enemy else FightPower.DOES_NAMES[one]), does.find(power.does), func(at: int) -> void:
+	first.add_child(offered_picker(BattleLists.ACTIONS, power.does, BattleLists.offered(BattleLists.ACTIONS, to), not for_enemy, func(key: String) -> void: put.call("does", key)))
+	var tools := HBoxContainer.new()
+	tools.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	head.add_child(tools)
+	var at := powers.find(power)
+	if at > 0:
+		button(tools, "▲", func() -> void:
+			remember()
+			powers.remove_at(at)
+			powers.insert(at - 1, power)
+			changed(true), "Before the one above")
+	button(tools, "⧉", func() -> void:
 		remember()
-		power.does = does[at]
-		changed(true)))
-	button(head, "×", func() -> void:
+		powers.insert(at + 1, power.duplicate(true))
+		changed(true), "Another one like this")
+	if whens:
+		button(tools, "☆", func() -> void: keep_as_start(power, BattleLists.POWER_STARTS, power.what()), "Keep as a start: new powers can begin like this one")
+	button(tools, "×", func() -> void:
 		remember()
 		powers.erase(power)
-		changed(true), "Remove").size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		changed(true), "Remove")
 	var second := flow(box)
 	second.add_theme_constant_override("h_separation", roundi(10 * unit))
 	var Does := FightPower.Does
-	if power.does == Does.EFFECT:
-		second.add_child(effect_picker(power, "effect", ""))
-		second.add_child(choice(power, "to", ["to the other one", "to " + ("itself" if for_enemy else "the player"), "to everybody around"], true))
-	elif power.does == Does.SUMMON:
-		second.add_child(enemy_picker(power, "enemy"))
-		second.add_child(number(power, "count", 1, 24, 1, "How many"))
-		second.add_child(number(power, "most", 1, 40, 1, "Not more than", "at once"))
-	else:
-		second.add_child(number(power, "amount", 0, 1000, 1, "Health" if power.does == Does.HEAL else "Damage"))
-	if power.does in [Does.BLAST, Does.SHOTS, Does.CHAIN]:
+	var does := power.action()
+	match does:
+		Does.EFFECT:
+			second.add_child(effect_picker(power, "effect", ""))
+		Does.SUMMON, Does.TURN:
+			second.add_child(enemy_picker(power, "enemy"))
+			if does == Does.SUMMON:
+				second.add_child(number(power, "count", 1, 24, 1, "How many"))
+				second.add_child(number(power, "most", 1, 40, 1, "Not more than", "at once"))
+		Does.HEAL:
+			second.add_child(number(power, "amount", 0, 1000, 1, "Health"))
+		Does.BLAST, Does.SHOTS, Does.CHAIN:
+			second.add_child(number(power, "amount", 0, 1000, 1, "Damage"))
+	if does == Does.EFFECT or does == Does.HEAL and for_enemy:
+		var offers := BattleLists.offered(BattleLists.TARGETS, to)
+		second.add_child(offered_picker(BattleLists.TARGETS, power.to, offers, not for_enemy, func(key: String) -> void: put.call("to", key)))
+	if does in [Does.BLAST, Does.SHOTS, Does.CHAIN]:
 		second.add_child(kind_picker(power, "kind"))
 		second.add_child(effect_picker(power, "effect"))
-	if power.does == Does.CHAIN:
+	if does == Does.CHAIN:
 		second.add_child(number(power, "count", 1, 24, 1, "Jumps", "times"))
-	if power.does in [Does.BLAST, Does.CHAIN] or (power.does == Does.EFFECT and power.to == FightPower.To.AROUND):
+	if power.has_radius():
 		second.add_child(number(power, "radius", 10, 1000, 5, "Within", "px"))
-	if power.does == Does.BLAST:
+	if does == Does.BLAST:
 		second.add_child(number(power, "push", 0, 500, 5, "Pushes", "px"))
 		second.add_child(number(power, "wait", 0, 10, 0.1, "Shown", "s before"))
-	if power.does == Does.SHOTS:
+	if does == Does.SHOTS:
 		second.add_child(number(power, "count", 1, 24, 1, "Shots"))
 		second.add_child(number(power, "angle", 0, 360, 5, "Spread", "°"))
 		second.add_child(number(power, "speed", 20, 2000, 10, "Speed", "px/s"))
@@ -399,12 +562,45 @@ func _power_card(parent: Control, powers: Array[Resource], power: FightPower, wh
 		second.add_child(number(power, "size", 2, 60, 1, "Half width", "px"))
 		second.add_child(number(power, "turns", 0, 720, 10, "Turns to them", "°/s"))
 		picture_of(second, power, "picture", "The shot", 36)
+	if does == Does.CHANGE:
+		if power.change:
+			var list: Array[ValueChange] = [power.change]
+			if values.is_empty():
+				read_values()
+			_change_row(second, list, 0)
+			# Its "×" would only empty this list.
+			second.get_child(-1).get_child(-1).queue_free()
+		else:
+			button(second, "Choose a value", func() -> void:
+				remember()
+				power.change = ValueChange.new()
+				changed(true))
+	if does == Does.SAY or power.text:
+		var words_edit := line(power, "text", "What the player reads")
+		words_edit.custom_minimum_size.x = 220 * unit
+		second.add_child(words_edit)
 	if whens:
 		var third := flow(box)
 		third.add_theme_constant_override("h_separation", roundi(10 * unit))
 		percent_row(third, power, "below", "Only below", "% health", "100%: always", 0)
-		if power.when != FightPower.When.EVERY:
+		if power.on() != FightPower.When.EVERY:
 			third.add_child(number(power, "rest", 0, 600, 0.5, "Not again for", "s"))
+		if does != Does.SAY and power.text == "":
+			button(third, "+ Text", func() -> void:
+				remember()
+				power.text = "..."
+				changed(true), "The player reads something when it happens")
+		if power.sound:
+			sound_of(third, power, "sound")
+		else:
+			button(third, "+ Sound", func() -> void:
+				_open["sound of power"] = power
+				changed(true))
+			if _open.get("sound of power") == power:
+				third.get_child(-1).queue_free()
+				sound_of(third, power, "sound")
+		if MadeLists.form_of(power).fields:
+			form(box, power, {})
 		var words := label(box, power.words("it" if for_enemy else "you"), "dim")
 		words.set_meta("power", power)
 
@@ -421,8 +617,8 @@ func fresh_power_words(under: Node, for_enemy: bool) -> void:
 
 ## {"Weapon": 1, "Ring": 2}
 func slots() -> Dictionary:
-	var found: Variant = plain_numbers.get("gear_slots")
-	return found if found is Dictionary else {"Weapon": 1}
+	var more: Variant = plain_numbers.get("more_places")
+	return ItemLists.places(more if more is Dictionary else {})
 
 
 ## ["Weapon", "Helmet", "Ring", "Ring"]
@@ -451,7 +647,7 @@ func fill_outfit(row: Control, items: Dictionary, picked: Callable) -> void:
 		var column := VBoxContainer.new()
 		column.add_theme_constant_override("separation", 0)
 		row.add_child(column)
-		label(column, places[i], "dim").custom_minimum_size.x = 0
+		label(column, MadeLists.title(ItemLists.PLACES, places[i]), "dim").custom_minimum_size.x = 0
 		var things: Array[Dictionary] = [{"key": "", "title": "Nothing", "group": ""}]
 		var mine := items.keys().filter(func(key: String) -> bool: return items[key].use == GearItem.Use.WORN and items[key].slot == places[i])
 		mine.sort_custom(func(a: String, b: String) -> bool: return items[a].price < items[b].price)

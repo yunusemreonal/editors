@@ -1,6 +1,6 @@
 @tool
 class_name EffectDef
-extends Resource
+extends MadeThing
 ## Something that is on the player or an enemy for a while: burning, poison, frozen, haste...
 ## The file name is its key: res://effects/burning.tres -> "burning". Edited in the Items screen, tab Effects.
 
@@ -18,7 +18,7 @@ const FOLDER := "res://effects/"
 ## Damage each time; less than 0 heals. Armor does not help against it.
 @export var damage := 0
 @export_range(0.1, 30.0, 0.1, "or_greater") var every := 1.0
-## Kind of the damage, from Game.damage_kinds.
+## Kind of the damage, from BattleLists.DAMAGE.
 @export var kind := ""
 ## Also gives it to others who are this close, in pixels. 0: it stays with one.
 @export var spreads := 0.0
@@ -39,22 +39,16 @@ const FOLDER := "res://effects/"
 @export var becomes := ""
 
 
-func id() -> String:
-	return resource_path.get_file().get_basename()
-
-
 static func read(key: String) -> EffectDef:
-	var path := FOLDER + key + ".tres"
-	return load(path) as EffectDef if key and ResourceLoader.exists(path) else null
+	return MadeLists.thing_at(FOLDER + key + ".tres") as EffectDef if key else null
 
 
 static func all() -> Dictionary[String, EffectDef]:
 	var result: Dictionary[String, EffectDef] = {}
-	if DirAccess.dir_exists_absolute(FOLDER):
-		for file in ResourceLoader.list_directory(FOLDER):
-			var def := load(FOLDER + file) as EffectDef if file.ends_with(".tres") else null
-			if def:
-				result[file.get_basename()] = def
+	var found := MadeLists.things_in(FOLDER)
+	for key: String in found:
+		if found[key] is EffectDef:
+			result[key] = found[key]
 	return result
 
 
@@ -72,7 +66,7 @@ func whole_damage() -> int:
 func words() -> String:
 	var parts := PackedStringArray()
 	if damage > 0:
-		parts.append("%d %sdamage every %s s" % [damage, kind + " " if kind else "", ValueList.short(every)])
+		parts.append("%d %sdamage every %s s" % [damage, BattleLists.damage_name(kind) + " " if kind else "", ValueList.short(every)])
 	elif damage < 0:
 		parts.append("%d health every %s s" % [-damage, ValueList.short(every)])
 	if stops:
@@ -92,7 +86,7 @@ func words() -> String:
 
 func problems() -> PackedStringArray:
 	var result := PackedStringArray()
-	if damage == 0 and not stops and walk == 1.0 and takes == 1.0 and does == 1.0 and tempo == 1.0 and becomes == "":
+	if ItemLists.warns("weak_effect") and damage == 0 and not stops and walk == 1.0 and takes == 1.0 and does == 1.0 and tempo == 1.0 and becomes == "":
 		result.append("It does nothing yet.")
 	if damage != 0 and every > seconds:
 		result.append("It is over after %s s, before its damage comes for the first time (every %s s)." % [ValueList.short(seconds), ValueList.short(every)])
@@ -102,6 +96,6 @@ func problems() -> PackedStringArray:
 		result.append("It turns into itself.")
 	elif becomes and most < 2:
 		result.append("It turns into \"%s\" at once, because it can only be there once. Let it add up." % read(becomes).name)
-	if stops and seconds > 3.0:
+	if ItemLists.warns("long_stop") and stops and seconds > ItemLists.limit("long_stop"):
 		result.append("Being unable to move for %s s feels long; on the player it is hardly fair." % ValueList.short(seconds))
 	return result

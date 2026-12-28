@@ -27,7 +27,7 @@ func _init(of: Array[DungeonPlace], from: RoomShelf = null) -> void:
 		rooms.append(room)
 		if room == null:
 			continue
-		if start < 0 and room.count(DungeonThing.Kind.START):
+		if start < 0 and room.count("start"):
 			start = i
 		for cell in shelf.cells(room):
 			var at := places[i].at + cell
@@ -60,7 +60,12 @@ func _find_joints() -> void:
 			var other := there - places[b].at
 			if shelf.ways(rooms[b]).get(other, Vector2i.ZERO) == -way:
 				joints.append({"a": a, "b": b, "door_a": door, "door_b": other,
-					"lock": maxi(places[a].locks.get(door, 0), places[b].locks.get(other, 0))})
+					"lock": places[a].locks[door] if places[a].locks.get(door) else places[b].locks.get(other, "")})
+
+
+## Only what a key opens stops somebody who has the time to look for everything else.
+static func _is_open(lock: String, keys: Dictionary) -> bool:
+	return lock == "" or keys.has(lock) or DungeonLists.lock(lock)["opens"] != "key"
 
 
 ## Walks through the dungeon like a player who picks up every key and steps on every switch.
@@ -69,7 +74,7 @@ func _walk() -> void:
 	steps.fill(-1)
 	if start < 0:
 		return
-	var keys := {0: true, DungeonPlace.HIDDEN: true}
+	var keys := {}
 	# Where the player can come into each room.
 	var entries: Array[Array] = []
 	for place in places:
@@ -80,11 +85,11 @@ func _walk() -> void:
 	while moved:
 		moved = false
 		for i in places.size():
-			if places[i].key and not keys.has(places[i].key) and entries[i] and rooms[i].explore(entries[i]).has(rooms[i].key_cell()):
+			if places[i].key and not keys.has(places[i].key) and entries[i] and rooms[i].gets_to(entries[i], rooms[i].key_cell()):
 				keys[places[i].key] = true
 				moved = true
 		for joint in joints:
-			if not keys.has(joint["lock"]):
+			if not _is_open(joint["lock"], keys):
 				continue
 			for pair: Array in [[joint["a"], joint["door_a"], joint["b"], joint["door_b"]], [joint["b"], joint["door_b"], joint["a"], joint["door_a"]]]:
 				var from: int = pair[0]
@@ -105,7 +110,7 @@ func route() -> PackedInt32Array:
 	var result := PackedInt32Array()
 	if start < 0:
 		return result
-	var keys := {0: true, DungeonPlace.HIDDEN: true}
+	var keys := {}
 	var here := start
 	while here >= 0:
 		result.append(here)
@@ -119,12 +124,12 @@ func route() -> PackedInt32Array:
 			var at: int = open.pop_front()
 			for joint in joints_of(at):
 				var other: int = joint["b"] if joint["a"] == at else joint["a"]
-				if asked.has(other) or not keys.has(joint["lock"]) or steps[other] < 0:
+				if asked.has(other) or not _is_open(joint["lock"], keys) or steps[other] < 0:
 					continue
 				asked[other] = true
 				if result.has(other):
 					open.append(other)
-				elif rooms[other].count(DungeonThing.Kind.STAIRS):
+				elif rooms[other].count("stairs"):
 					stairs = other
 				elif next < 0:
 					next = other
@@ -151,7 +156,7 @@ func title(number: int) -> String:
 	return rooms[number].name if rooms[number] else places[number].room
 
 
-func count(what: DungeonThing.Kind) -> int:
+func count(what: String) -> int:
 	var sum := 0
 	for room in rooms:
 		sum += room.count(what) if room else 0
@@ -162,7 +167,7 @@ func count(what: DungeonThing.Kind) -> int:
 func way_to_stairs() -> int:
 	var best := -1
 	for i in rooms.size():
-		if rooms[i] and rooms[i].count(DungeonThing.Kind.STAIRS) and steps[i] >= 0 and (best < 0 or steps[i] < best):
+		if rooms[i] and rooms[i].count("stairs") and steps[i] >= 0 and (best < 0 or steps[i] < best):
 			best = steps[i]
 	return best
 
@@ -172,18 +177,21 @@ func problems() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	if places.is_empty():
 		return result
+	var tell := func(check: String, text: String, place: int) -> void:
+		if DungeonLists.is_checked(check):
+			result.append({"text": text, "place": place})
 	for i in places.size():
 		if rooms[i] == null:
-			result.append({"text": "The room \"%s\" does not exist any more." % places[i].room, "place": i})
+			tell.call("missing", "The room \"%s\" does not exist any more." % places[i].room, i)
 	for pair in overlaps:
-		result.append({"text": "\"%s\" and \"%s\" stand on top of each other." % [title(pair.x), title(pair.y)], "place": pair.y})
+		tell.call("overlap", "\"%s\" and \"%s\" stand on top of each other." % [title(pair.x), title(pair.y)], pair.y)
 	var starts := 0
 	for room in rooms:
-		starts += int(room != null and room.count(DungeonThing.Kind.START) > 0)
+		starts += int(room != null and room.count("start") > 0)
 	if starts == 0:
-		result.append({"text": "No room has a Start; the player begins in \"%s\"." % title(start) if start >= 0 else "There is no room to start in.", "place": start})
+		tell.call("start", "No room has a Start; the player begins in \"%s\"." % title(start) if start >= 0 else "There is no room to start in.", start)
 	elif starts > 1:
-		result.append({"text": "There are %d rooms with a Start; the player begins in \"%s\"." % [starts, title(start)], "place": start})
+		tell.call("start", "There are %d rooms with a Start; the player begins in \"%s\"." % [starts, title(start)], start)
 	var key_places := {}
 	for i in places.size():
 		if places[i].key:
@@ -192,33 +200,45 @@ func problems() -> Array[Dictionary]:
 		if rooms[i] == null or steps[i] >= 0:
 			continue
 		if joints_of(i).is_empty():
-			result.append({"text": "\"%s\" is not joined to any other room." % title(i), "place": i})
+			tell.call("unreached", "\"%s\" is not joined to any other room." % title(i), i)
 			continue
 		# Only the rooms right behind the lock are named; those behind them follow.
 		for joint in joints_of(i):
 			var other: int = joint["b"] if joint["a"] == i else joint["a"]
 			if steps[other] < 0:
 				continue
-			if joint["lock"] in [0, DungeonPlace.HIDDEN]:
-				result.append({"text": "\"%s\" cannot be reached: inside \"%s\" something blocks the way to its door." % [title(i), title(other)], "place": i})
+			if joint["lock"] == "" or DungeonLists.lock(joint["lock"])["opens"] != "key":
+				tell.call("unreached", "\"%s\" cannot be reached: inside \"%s\" something blocks the way to its door." % [title(i), title(other)], i)
 				continue
-			var color: String = DungeonPlace.KEY_NAMES[joint["lock"]]
+			var color := MadeLists.title(DungeonLists.LOCKS, joint["lock"])
 			if key_places.get(joint["lock"], []).has(i):
-				result.append({"text": "\"%s\" cannot be reached: the %s key lies inside, behind its own lock." % [title(i), color], "place": i})
+				tell.call("unreached", "\"%s\" cannot be reached: the %s key lies inside, behind its own lock." % [title(i), color], i)
 			elif key_places.has(joint["lock"]):
-				result.append({"text": "\"%s\" cannot be reached: the %s key lies in \"%s\", and nobody gets there either." % [title(i), color, title(key_places[joint["lock"]][0])], "place": i})
+				tell.call("unreached", "\"%s\" cannot be reached: the %s key lies in \"%s\", and nobody gets there either." % [title(i), color, title(key_places[joint["lock"]][0])], i)
 			else:
-				result.append({"text": "\"%s\" cannot be reached: the %s key is nowhere in the dungeon." % [title(i), color], "place": i})
+				tell.call("unreached", "\"%s\" cannot be reached: the %s key is nowhere in the dungeon." % [title(i), color], i)
 	if result.is_empty() and steps.has(-1):
-		result.append({"text": "\"%s\" cannot be reached from the start." % title(steps.find(-1)), "place": steps.find(-1)})
-	if count(DungeonThing.Kind.STAIRS) == 0:
-		result.append({"text": "There are no Stairs, so the dungeon has no end.", "place": -1})
-	for color: int in key_places:
+		tell.call("unreached", "\"%s\" cannot be reached from the start." % title(steps.find(-1)), steps.find(-1))
+	if count("stairs") == 0:
+		tell.call("stairs", "There are no Stairs, so the dungeon has no end.", -1)
+	for color: String in key_places:
 		if not joints.any(func(joint: Dictionary) -> bool: return joint["lock"] == color):
-			result.append({"text": "The %s key opens nothing." % DungeonPlace.KEY_NAMES[color], "place": key_places[color][0]})
+			tell.call("useless", "The %s key opens nothing." % MadeLists.title(DungeonLists.LOCKS, color), key_places[color][0])
 	for i in places.size():
 		for door in places[i].locks:
 			if rooms[i] and places[i].locks[door] and not open_doors(i).has(door):
-				result.append({"text": "\"%s\" has a lock on a door that leads nowhere." % title(i), "place": i})
+				tell.call("useless", "\"%s\" has a lock on a door that leads nowhere." % title(i), i)
 				break
+	# A key that is used up opens only one of them.
+	for color: String in key_places:
+		var closed := joints.filter(func(joint: Dictionary) -> bool: return joint["lock"] == color).size()
+		if DungeonLists.lock(color)["used_up"] and closed > key_places[color].size():
+			tell.call("useless", "%d doors need the %s key, but only %d lie in the dungeon, and each is used up." % [closed, MadeLists.title(DungeonLists.LOCKS, color), key_places[color].size()], key_places[color][0])
+	if DungeonLists.is_checked("same"):
+		var seen := {}
+		for i in places.size():
+			seen.get_or_add(places[i].room, []).append(i)
+		for key: String in seen:
+			if seen[key].size() > int(DungeonLists.limit("same")):
+				tell.call("same", "\"%s\" stands there %d times." % [title(seen[key][0]), seen[key].size()], seen[key][0])
 	return result

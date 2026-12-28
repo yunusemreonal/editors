@@ -5,14 +5,19 @@ extends Control
 ## Without ports the machine takes and gives on every side.
 
 signal changed
+## Before the size or a port changes, for Undo.
+signal before_change
 
 const DIRS: Array[Vector2i] = [Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP]
-const MAX_SIZE := 6
+## The view shows at least this many cells and grows with the machine.
+const LEAST := 6
 
 var machine: Resource
 var _cell := 32.0
 var _origin := Vector2.ZERO
 var _resizing := false
+## Cells the view shows.
+var _shown := LEAST
 
 
 func _ready() -> void:
@@ -25,7 +30,10 @@ func _layout() -> void:
 	if machine == null:
 		return
 	var room := size - Vector2(40, 40)
-	_cell = floorf(minf(minf(room.x / MAX_SIZE, room.y / MAX_SIZE), 40.0))
+	# While dragging the view stays as it is, except to give more room.
+	var wanted := maxi(LEAST, maxi(machine.size.x, machine.size.y) + 1)
+	_shown = maxi(_shown, wanted) if _resizing else wanted
+	_cell = maxf(floorf(minf(minf(room.x / _shown, room.y / _shown), 40.0)), 4.0)
 	_origin = Vector2(20, 20)
 
 
@@ -41,6 +49,7 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			if _handle().grow(4).has_point(event.position):
+				before_change.emit()
 				_resizing = true
 			else:
 				_click_port(event.position)
@@ -51,10 +60,10 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 	elif event is InputEventMouseMotion and _resizing:
 		var cells: Vector2 = ((event.position - _origin) / _cell).round()
-		var new_size := Vector2i(clampi(int(cells.x), 1, MAX_SIZE), clampi(int(cells.y), 1, MAX_SIZE))
+		var new_size := Vector2i(clampi(int(cells.x), 1, 30), clampi(int(cells.y), 1, 30))
 		if new_size != machine.size:
 			machine.size = new_size
-			_drop_outside_ports()
+			drop_outside_ports(machine)
 			queue_redraw()
 
 
@@ -82,6 +91,7 @@ func _click_port(point: Vector2) -> void:
 			best_cell = c
 	if best < 0:
 		return
+	before_change.emit()
 	var port := Vector3i(best_cell.x, best_cell.y, best)
 	var ins: Array[Vector3i] = machine.input_ports.duplicate()
 	var outs: Array[Vector3i] = machine.output_ports.duplicate()
@@ -98,7 +108,8 @@ func _click_port(point: Vector2) -> void:
 	changed.emit()
 
 
-func _drop_outside_ports() -> void:
+## Ports that are no longer at an edge go away.
+static func drop_outside_ports(machine: Resource) -> void:
 	for key in ["input_ports", "output_ports"]:
 		var kept: Array[Vector3i] = []
 		for port: Vector3i in machine.get(key):
@@ -114,10 +125,10 @@ func _draw() -> void:
 	if machine == null:
 		return
 	_layout()
-	for x in MAX_SIZE + 1:
-		draw_line(_origin + Vector2(x * _cell, 0), _origin + Vector2(x * _cell, MAX_SIZE * _cell), Color(1, 1, 1, 0.06))
-	for y in MAX_SIZE + 1:
-		draw_line(_origin + Vector2(0, y * _cell), _origin + Vector2(MAX_SIZE * _cell, y * _cell), Color(1, 1, 1, 0.06))
+	for x in _shown + 1:
+		draw_line(_origin + Vector2(x * _cell, 0), _origin + Vector2(x * _cell, _shown * _cell), Color(1, 1, 1, 0.06))
+	for y in _shown + 1:
+		draw_line(_origin + Vector2(0, y * _cell), _origin + Vector2(_shown * _cell, y * _cell), Color(1, 1, 1, 0.06))
 	var rect := Rect2(_origin, Vector2(machine.size) * _cell)
 	var color: Color = machine.color
 	draw_rect(rect, color.darkened(0.3))

@@ -6,9 +6,13 @@ extends CharacterBody2D
 var brain: HeroBrain
 ## Set by the dungeon.
 var fight: Fight
+## Set by the dungeon: it knows what the floor does.
+var dungeon: Dungeon
 
 var _steps := 0.0
 var _held_by_key := false
+## How it moved a moment ago, for slippery floors.
+var _glide := Vector2.ZERO
 
 @onready var _picture: Sprite2D = $Picture
 @onready var _sword: Node2D = $Sword
@@ -32,9 +36,12 @@ func _ready() -> void:
 
 
 ## A new dungeon begins.
-func arrived() -> void:
+## at_once: the picture does not glide there.
+func arrived(at_once := true) -> void:
 	brain.at = position
-	$Camera.reset_smoothing()
+	_glide = Vector2.ZERO
+	if at_once:
+		$Camera.reset_smoothing()
 
 
 func _physics_process(delta: float) -> void:
@@ -49,6 +56,9 @@ func _physics_process(delta: float) -> void:
 		float(_down(KEY_S, KEY_DOWN)) - float(_down(KEY_W, KEY_UP))).limit_length() if brain.health > 0 else Vector2.ZERO
 	brain.step(delta, way)
 	velocity = brain.velocity
+	if dungeon and brain.state != HeroBrain.State.DODGE:
+		velocity = dungeon.walk_on(brain.velocity, _glide, position, delta)
+	_glide = velocity
 	move_and_slide()
 	brain.at = position
 	if brain.state == HeroBrain.State.SWING:

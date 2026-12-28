@@ -6,7 +6,6 @@ extends RefCounted
 
 const Trial = preload("res://mechanics/enemies/trial_fight.gd")
 const Store = preload("res://addons/ui_kit/scripts/store.gd")
-const FIGHTS := 20
 
 ## name -> value of game/values.gd
 var numbers := {}
@@ -28,11 +27,11 @@ func forget() -> void:
 
 ## Health lost in a fight with these; -1: not known yet, ask again later.
 ## with: other numbers for the player, for example with a better sword.
-func lost(waves: Array[Array], skill: Trial.Skill, with := {}) -> float:
+func lost(waves: Array[Array], skill: String, with := {}) -> float:
 	if waves.is_empty():
 		return 0.0
 	var worn := with.get("kit") as GearKit
-	var key := "%d %d %d" % [skill, HeroBrain.NUMBERS.map(func(one: String) -> Variant: return with.get(one)).hash() if with else 0, worn.number() if worn else 0]
+	var key := "%s %d %d" % [skill, HeroBrain.NUMBERS.map(func(one: String) -> Variant: return with.get(one)).hash() if with else 0, worn.number() if worn else 0]
 	for wave in waves:
 		var names := wave.map(func(def: EnemyDef) -> String: return def.id())
 		names.sort()
@@ -55,8 +54,8 @@ func work(milliseconds: int) -> bool:
 		tough["health"] = 1000
 		one["lost"] += Trial.play(one["waves"], one["skill"], tough)["lost"]
 		one["fights"] += 1
-		if one["fights"] >= FIGHTS:
-			_known[one["key"]] = one["lost"] / FIGHTS
+		if one["fights"] >= Trial.rule("quick"):
+			_known[one["key"]] = one["lost"] / one["fights"]
 			_todo.pop_front()
 			news = true
 	return news

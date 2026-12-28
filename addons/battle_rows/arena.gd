@@ -8,6 +8,7 @@ const Trial = preload("res://mechanics/enemies/trial_fight.gd")
 const HERO := preload("res://mechanics/hero/hero.svg")
 
 var trial: Trial
+var area := Rect2(0, 0, 620, 400)
 var playing := false
 var speed := 1.0
 var unit := 1.0
@@ -25,7 +26,8 @@ func _init() -> void:
 	focus_mode = Control.FOCUS_ALL
 
 
-func start(waves: Array[Array], skill: Trial.Skill, numbers: Dictionary) -> void:
+func start(waves: Array[Array], skill: String, numbers: Dictionary) -> void:
+	area = Trial.area()
 	trial = Trial.new(waves, skill, numbers, true)
 	trial.fight.told.connect(_on_told)
 	_full = maxf(trial.hero.health, 1.0)
@@ -47,7 +49,7 @@ func _process(delta: float) -> void:
 	_steps += delta
 	_words_left -= delta
 	var wish := Vector2.ZERO
-	if trial.skill == Trial.Skill.PERSON and has_focus():
+	if trial.plays == "you" and has_focus():
 		wish = Vector2(
 			float(_down(KEY_D, KEY_RIGHT)) - float(_down(KEY_A, KEY_LEFT)),
 			float(_down(KEY_S, KEY_DOWN)) - float(_down(KEY_W, KEY_UP))).limit_length()
@@ -67,21 +69,21 @@ static func _down(a: Key, b: Key) -> bool:
 
 
 func _zoom() -> float:
-	return maxf(minf(size.x / (Trial.AREA.size.x + 20), size.y / (Trial.AREA.size.y + 20)), 0.05)
+	return maxf(minf(size.x / (area.size.x + 20), size.y / (area.size.y + 20)), 0.05)
 
 
 func to_view(at: Vector2) -> Vector2:
-	return size / 2.0 + (at - Trial.AREA.get_center()) * _zoom()
+	return size / 2.0 + (at - area.get_center()) * _zoom()
 
 
 func to_fight(at: Vector2) -> Vector2:
-	return (at - size / 2.0) / _zoom() + Trial.AREA.get_center()
+	return (at - size / 2.0) / _zoom() + area.get_center()
 
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color("#120e17"))
 	var zoom := _zoom()
-	var ground := Rect2(to_view(Trial.AREA.position), Trial.AREA.size * zoom)
+	var ground := Rect2(to_view(area.position), area.size * zoom)
 	draw_rect(ground.grow(6 * zoom), Color("#4c4560"))
 	draw_rect(ground, Color("#6b6478"))
 	var cell := DungeonRoom.CELL * zoom
@@ -96,7 +98,7 @@ func _draw() -> void:
 		if foe.attack and foe.state in [EnemyBrain.State.READY, EnemyBrain.State.HIT]:
 			AttackPainter.draw(self, foe.attack, to_view(foe.at), foe.facing, foe.def.body, foe.readiness(), foe.state == EnemyBrain.State.HIT, zoom)
 			if foe.is_in_air():
-				FightPainter.place(self, to_view(foe.goal), foe.attack.reach * zoom, clampf(foe.time / maxf(foe.attack.hit_time, 0.01), 0.0, 1.0), AttackPainter.RED)
+				FightPainter.place(self, to_view(foe.goal), foe.attack.reach * zoom, clampf(foe.time / maxf(foe.attack.hit_time, 0.01), 0.0, 1.0), foe.attack.warning_color())
 	# Those farther up stand behind.
 	var order: Array[Array] = [[trial.hero.at.y, null]]
 	for foe in trial.foes:
@@ -113,16 +115,19 @@ func _draw() -> void:
 	_bar(Rect2(10 * unit, 10 * unit, 150 * unit, 10 * unit), trial.hero.health / _full, Color("#6fbf5e"))
 	if _words_left > 0.0:
 		_say(_words, 34 * unit, get_theme_default_font_size() * 1.3)
-	if trial.skill == Trial.Skill.PERSON and not has_focus():
+	if trial.plays == "you" and not has_focus():
 		_say("Click here to play: WASD, left mouse: strike, hold it: charged, right mouse: dodge", size.y - 14 * unit, get_theme_default_font_size())
 
 
+## y: the lowest line. Long words take several lines in a narrow window.
 func _say(words: String, y: float, letters: float) -> void:
 	var font := get_theme_default_font()
 	var tall := roundi(letters)
-	var at := Vector2((size.x - font.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, tall).x) / 2.0, y)
-	draw_string_outline(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, tall, roundi(6 * unit), Color("#2b2130"))
-	draw_string(font, at, words, HORIZONTAL_ALIGNMENT_LEFT, -1, tall)
+	var wide := size.x - 16 * unit
+	var high := font.get_multiline_string_size(words, HORIZONTAL_ALIGNMENT_CENTER, wide, tall).y - font.get_height(tall)
+	var at := Vector2(8 * unit, maxf(y - high, tall))
+	draw_multiline_string_outline(font, at, words, HORIZONTAL_ALIGNMENT_CENTER, wide, tall, -1, roundi(6 * unit), Color("#2b2130"))
+	draw_multiline_string(font, at, words, HORIZONTAL_ALIGNMENT_CENTER, wide, tall)
 
 
 func _bar(box: Rect2, part: float, color: Color) -> void:
@@ -136,26 +141,21 @@ func _draw_foe(foe: EnemyBrain, zoom: float) -> void:
 		# In the game nobody sees it; whoever makes it wants to know where it is.
 		draw_arc(to_view(foe.at), foe.def.body * zoom, 0, TAU, 24, Color(1, 1, 1, 0.3), 1.0, true)
 		return
-	var color := Color(1, 1, 1, 0.25) if dead else Color(1.8, 1.8, 1.8) if foe.state == EnemyBrain.State.STUNNED else Color(1.7, 1.2, 1.2) if foe.state == EnemyBrain.State.CHANGES else FightPainter.tint(foe.effects)
-	var hop := absf(sin(_steps * 12.0)) * 3.0 if foe.velocity.length() > 8.0 and not foe.is_in_air() else 0.0
+	var color := Color(1, 1, 1, 0.25) if dead else Color(1.8, 1.8, 1.8) if foe.state == EnemyBrain.State.STUNNED else Color(1.7, 1.2, 1.2) if foe.state == EnemyBrain.State.CHANGES else FightPainter.tint(foe.effects) * foe.tint()
+	var hop := absf(sin(_steps * 12.0)) * foe.def.hop if foe.velocity.length() > 8.0 and not foe.is_in_air() else 0.0
 	var ground := to_view(foe.at + Vector2(0, foe.def.body * 0.8))
-	var feet := ground - Vector2(0, hop + foe.height() * 70.0) * zoom
+	var feet := ground - Vector2(0, hop + foe.height() + (foe.def.lift if foe.def.flies else 0.0)) * zoom
+	if not dead:
+		FightPainter.aura(self, foe, ground, zoom)
 	if foe.picture():
-		DungeonPainter.draw_figure(self, foe.picture(), feet, foe.def.tall * zoom * (0.3 if dead else 1.0), color, foe.facing.x < 0.0)
+		DungeonPainter.draw_figure(self, foe.picture(), feet, foe.def.high() * zoom * (0.3 if dead else 1.0), color, foe.facing.x < 0.0)
 	else:
 		draw_circle(to_view(foe.at), foe.def.body * zoom, Color("#c0483f") * color)
 	if dead:
 		return
 	FightPainter.shield(self, foe, to_view(foe.at), zoom)
-	FightPainter.effects(self, foe.effects, ground, foe.def.body * zoom, foe.def.tall * zoom, zoom)
-	var wide := maxf(foe.def.body * 2.2, 30.0) * zoom
-	var box := Rect2(feet.x - wide / 2.0, feet.y - foe.def.tall * zoom - 10 * zoom, wide, 5 * zoom)
-	_bar(box, float(foe.health) / foe.def.health, Color("#e0564b"))
-	# Where its next phases begin.
-	for phase: EnemyPhase in foe.def.phases:
-		if phase:
-			var x := box.position.x + box.size.x * phase.below
-			draw_line(Vector2(x, box.position.y), Vector2(x, box.end.y), Color.WHITE, 1.0)
+	FightPainter.effects(self, foe.effects, ground, foe.def.body * zoom, foe.def.high() * zoom, zoom)
+	FightPainter.health_bar(self, foe, feet, zoom, true)
 
 
 func _draw_hero(zoom: float) -> void:
@@ -170,7 +170,7 @@ func _draw_hero(zoom: float) -> void:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if trial == null or trial.skill != Trial.Skill.PERSON:
+	if trial == null or trial.plays != "you":
 		return
 	var hero := trial.hero
 	if event is InputEventMouseButton:

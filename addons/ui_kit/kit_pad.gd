@@ -2,11 +2,6 @@
 ## Pixel by pixel drawing board. Left click paints, right click erases. On frames, pink lines show where the corners end.
 extends Control
 
-const PALETTE := [
-	"#1a1c2c", "#5d275d", "#b13e53", "#ef7d57", "#ffcd75", "#a7f070", "#38b764", "#257179",
-	"#29366f", "#3b5dc9", "#41a6f6", "#73eff7", "#f4f4f4", "#94b0c2", "#566c86", "#333c57",
-	"#000000", "#ffffff", "#6e2727", "#8b5a2b", "#c28a4f", "#e8c170", "#4a4a4a", "#b8b8b8",
-]
 const TOOLS := {"pen": "Pen", "erase": "Eraser", "fill": "Bucket", "pick": "Picker", "line": "Line", "rect": "Rectangle"}
 const CUT_LINE := Color("#ff4fa3")
 const KNOB := 7.0
@@ -79,6 +74,16 @@ func resize_to(width: int, height: int) -> void:
 func clear() -> void:
 	_remember()
 	image.fill(Color(0, 0, 0, 0))
+	_refresh()
+
+
+## Every pixel of one color gets another one.
+func swap(from: Color, to: Color) -> void:
+	_remember()
+	for y in image.get_height():
+		for x in image.get_width():
+			if image.get_pixel(x, y).is_equal_approx(from):
+				image.set_pixel(x, y, to)
 	_refresh()
 
 

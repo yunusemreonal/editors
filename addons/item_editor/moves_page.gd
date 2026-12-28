@@ -9,46 +9,9 @@ const Library = preload("move_library.gd")
 ## The whole round, and the charged move, in place of the number of a move.
 const ALL := -1
 const CHARGED := -2
-const SWING := WeaponMove.Kind.SWING
-const STAB := WeaponMove.Kind.STAB
-const SPIN := WeaponMove.Kind.SPIN
+const Lists = preload("weapon_lists.gd")
+const MoveRows = preload("res://addons/battle_rows/move_rows.gd")
 const SHOT := WeaponMove.Kind.SHOT
-## Ready-made rows of moves to begin with; everything can be changed afterwards.
-const WEAPONS := {
-	"Sword: two slashes, one thrust": [
-		{"name": "Slash"},
-		{"name": "Back slash", "back": true},
-		{"name": "Thrust", "kind": STAB, "damage": 1.5, "reach": 1.3, "wide": 22.0, "lunge": 26.0, "rest": 1.6}],
-	"Dagger: quick stabs": [
-		{"name": "Stab", "kind": STAB, "time": 0.8, "rest": 0.5, "damage": 0.7, "reach": 0.8, "wide": 24.0, "lunge": 10.0},
-		{"name": "Stab again", "kind": STAB, "time": 0.8, "rest": 0.5, "damage": 0.7, "reach": 0.8, "wide": 24.0, "lunge": 10.0},
-		{"name": "Slit", "damage": 1.2, "angle": 0.9, "reach": 0.85, "lunge": 18.0, "rest": 1.6, "back": true}],
-	"Spear: far and narrow": [
-		{"name": "Thrust", "kind": STAB, "reach": 1.6, "wide": 16.0},
-		{"name": "Thrust again", "kind": STAB, "reach": 1.6, "wide": 16.0},
-		{"name": "Sweep", "angle": 2.2, "reach": 1.3, "damage": 0.75, "push": 1.8, "rest": 1.5}],
-	"Hammer: slow and heavy": [
-		{"name": "Heavy swing", "ready": 0.25, "damage": 1.8, "push": 2.0, "time": 1.4, "rest": 1.8},
-		{"name": "Slam", "kind": SPIN, "ready": 0.4, "damage": 2.4, "push": 2.5, "time": 1.4, "rest": 2.2}],
-	"Bow: one arrow": [
-		{"name": "Arrow", "kind": SHOT, "ready": 0.12, "shot_speed": 560.0, "shot_reach": 420.0, "rest": 1.8}],
-	"Staff: shots that find their way": [
-		{"name": "Bolt", "kind": SHOT, "shot_speed": 330.0, "shot_reach": 360.0, "shot_size": 9.0, "turns": 110.0, "rest": 2.0}],
-	"Fan: three knives": [
-		{"name": "Knives", "kind": SHOT, "shots": 3, "spread": 30.0, "damage": 0.6, "shot_reach": 240.0, "rest": 1.6}],
-}
-## Moves to add one by one.
-const NEW_MOVES := {
-	"Swing": {},
-	"Back swing": {"back": true},
-	"Stab": {"kind": STAB, "reach": 1.3, "wide": 20.0},
-	"Lunge": {"kind": STAB, "reach": 1.2, "lunge": 60.0, "damage": 1.4, "ready": 0.08, "rest": 1.5},
-	"Spin": {"kind": SPIN, "rest": 1.4},
-	"Heavy swing": {"ready": 0.3, "damage": 2.0, "push": 2.0, "rest": 1.8},
-	"Shot": {"kind": SHOT},
-	"Ring of shots": {"kind": SHOT, "shots": 10, "spread": 360.0, "damage": 0.7, "shot_reach": 200.0},
-	"Exploding shot": {"kind": SHOT, "blast": 60.0, "shot_speed": 300.0, "shot_size": 9.0, "rest": 2.0},
-}
 
 ## The Items screen.
 var screen: Control
@@ -181,7 +144,7 @@ func show_item() -> void:
 	screen.clear(_row)
 	screen.clear(_form)
 	var of := item()
-	var can: bool = of != null and of.use == GearItem.Use.WORN and (of.slot == "Weapon" or of.held or of.moves or of.charged)
+	var can: bool = of != null and of.use == GearItem.Use.WORN and (of.is_weapon() or of.held or of.charged)
 	if not can:
 		library.hide()
 	_row.visible = can and not library.visible
@@ -199,10 +162,10 @@ func show_item() -> void:
 			_choice("%d  %s" % [number + 1, of.moves[number].name], number)
 	if of.charged:
 		_choice("Hold: %s" % of.charged.name, CHARGED)
-	_menu("+ Move", NEW_MOVES.keys(), add_move)
+	screen.starts_menu(_row, "+ Move ▾", Lists.MOVE_STARTS, Callable(), add_move)
 	if of.charged == null:
-		_menu("+ Charged", NEW_MOVES.keys(), add_charged)
-	_menu("Start from...", WEAPONS.keys(), start_from)
+		screen.starts_menu(_row, "+ Charged ▾", Lists.MOVE_STARTS, Callable(), add_charged)
+	screen.starts_menu(_row, "Start from ▾", Lists.COMBO_STARTS, Callable(), start_from)
 	screen.button(_row, "All moves...", open_library, "Ready-made moves, the ones you kept, and those of your other weapons, each of them moving")
 	if chosen == ALL:
 		_weapon_form(of)
@@ -217,51 +180,53 @@ func _choice(text: String, number: int) -> void:
 	made.button_pressed = chosen == number
 
 
-func _menu(text: String, names: Array, take: Callable) -> void:
-	var made := MenuButton.new()
-	made.text = text
-	made.flat = false
-	for one: String in names:
-		made.get_popup().add_item(one)
-	made.get_popup().index_pressed.connect(func(at: int) -> void: take.call(names[at]))
-	_row.add_child(made)
+## A move of the list of ready moves; its name is that of the record if it has none itself.
+static func _made(start: String) -> WeaponMove:
+	return Lists.move_from({"name": MadeLists.title(Lists.MOVE_STARTS, start)}.merged(MadeLists.value(Lists.MOVE_STARTS, start, "move"), true))
 
 
-static func _made(title: String, settings: Dictionary) -> WeaponMove:
-	var result := WeaponMove.new()
-	result.name = title
-	for key: String in settings:
-		result.set(key, settings[key])
-	return result
-
-
-func add_move(kind: String) -> void:
+func add_move(start: String) -> void:
 	screen.remember()
 	var of := item()
+	var made := _made(start)
 	# The usual swing stays the first one.
-	if of.moves.is_empty() and of.charged == null and kind != "Swing":
-		of.moves.append(_made("Swing", {}))
-	of.moves.append(_made(kind, NEW_MOVES[kind]))
+	if of.moves.is_empty() and of.charged == null and EnemyLists.values_of(made).size() > 1:
+		of.moves.append(Lists.move_from({"name": "Swing"}))
+	of.moves.append(made)
 	chosen = of.moves.size() - 1
 	screen.changed(true)
 
 
-func add_charged(kind: String) -> void:
+func add_charged(start: String) -> void:
 	screen.remember()
-	item().charged = _made(kind, NEW_MOVES[kind])
-	item().charged.damage *= 2.0
+	item().charged = _made(start)
+	item().charged.damage *= Lists.rule("charged")
 	chosen = CHARGED
 	screen.changed(true)
 
 
-func start_from(weapon: String) -> void:
+func start_from(start: String) -> void:
 	screen.remember()
 	var of := item()
 	of.moves.clear()
-	for settings: Dictionary in WEAPONS[weapon]:
-		of.moves.append(_made(settings["name"], settings))
+	for settings: Dictionary in MadeLists.value(Lists.COMBO_STARTS, start, "moves"):
+		of.moves.append(Lists.move_from(settings))
+	var charged: Dictionary = MadeLists.value(Lists.COMBO_STARTS, start, "charged")
+	if charged:
+		of.charged = Lists.move_from(charged)
 	chosen = ALL
 	screen.changed(true)
+
+
+## Keeps the whole round for other weapons.
+func keep_round() -> void:
+	var of := item()
+	screen.ask_name(of.name, "\"Start from\" then offers these moves.", func(title: String, _about: String) -> void: write_round(title))
+
+
+func write_round(title: String) -> void:
+	var of := item()
+	screen.write_record(Lists.COMBO_STARTS, title, {"moves": of.moves.filter(func(one: Resource) -> bool: return one is WeaponMove).map(Lists.settings_of), "charged": Lists.settings_of(of.charged)})
 
 
 func _weapon_form(of: GearItem) -> void:
@@ -269,9 +234,14 @@ func _weapon_form(of: GearItem) -> void:
 	var box: VBoxContainer = screen.side_section(sides, "The weapon")
 	screen.choice_row(box, "Damage", screen.kind_picker(of, "damage_kind"))
 	if of.moves.size() > 1:
-		screen.number_row(box, of, "combo_time", 0, 5, 0.05, "Next move if", "s", "The player has to strike again within this time; otherwise it begins with the first move")
+		screen.numbers_row(box, of, "combo_time", 0, 5, 0.05, "Next move if", "s", "The player has to strike again within this time; otherwise it begins with the first move")
 	if of.charged:
-		screen.number_row(box, of, "charge_time", 0.1, 5, 0.05, "Hold for", "s", "Then letting go brings the charged move")
+		screen.numbers_row(box, of, "charge_time", 0.1, 5, 0.05, "Hold for", "s", "Then letting go brings the charged move")
+	var kept: HFlowContainer = screen.flow(box)
+	if of.moves:
+		screen.button(kept, "Keep the round...", keep_round, "Other weapons can then start from it")
+	if of.is_weapon():
+		screen.button(kept, "Keep as a weapon kind...", func() -> void: screen.keep_kind(of), "The New weapon page then makes weapons like this one")
 	box = screen.side_section(sides, "Its numbers")
 	screen.label(box, "Every number of a move is × the value of the player: sword_damage, sword_reach, sword_angle, sword_time, sword_rest, sword_push. So whatever changes those values changes all moves.", "dim")
 
@@ -289,43 +259,12 @@ func _move_form(of: GearItem, one: WeaponMove) -> void:
 			made.disabled = to < 0 or to >= of.moves.size()
 		screen.button(top, "Copy", _copy, "The same move once more, right after this one")
 	screen.button(top, "Keep", _keep.bind(one), "Puts a copy among All moves, for other weapons")
-	screen.button(top, "Remove", _remove)
-	var sides: HFlowContainer = screen.flow(_form)
-	var box: VBoxContainer = screen.side_section(sides, "Hit")
-	screen.number_row(box, one, "damage", 0, 100, 0.05, "Damage", "×")
-	screen.number_row(box, one, "push", 0, 100, 0.05, "Pushes back", "×")
-	screen.choice_row(box, "Kind", screen.kind_picker(one, "damage_kind", "As the weapon"))
-	screen.choice_row(box, "Gives", screen.effect_picker(one, "effect"))
-	if one.effect:
-		screen.percent_row(box, one, "effect_chance", "in")
-	box = screen.side_section(sides, "Times")
-	screen.number_row(box, one, "ready", 0, 5, 0.01, "Draws back", "s")
-	screen.number_row(box, one, "time", 0.05, 20, 0.05, "Strikes", "×")
-	screen.number_row(box, one, "rest", 0, 20, 0.05, "Waits", "×")
-	if one.kind == SHOT:
-		box = screen.side_section(sides, "Shot")
-		screen.number_row(box, one, "shots", 1, 36, 1, "Shots", "", "", true)
-		if one.shots > 1:
-			screen.number_row(box, one, "spread", 0, 360, 5, "Spread", "°", "360: in all directions")
-		screen.number_row(box, one, "shot_speed", 20, 3000, 10, "Speed", "px/s")
-		screen.number_row(box, one, "shot_reach", 20, 4000, 10, "Flies", "px")
-		screen.number_row(box, one, "shot_size", 2, 80, 1, "Half width", "px")
-		screen.number_row(box, one, "pierces", 0, 50, 1, "Goes through", "enemies")
-		screen.number_row(box, one, "bounces", 0, 50, 1, "Bounces off", "walls")
-		screen.number_row(box, one, "turns", 0, 720, 10, "Turns to them", "°/s", "0: flies straight")
-		screen.number_row(box, one, "blast", 0, 500, 5, "Explodes", "px", "Hurts everybody this close to where it ends")
-		screen.picture_of(box, one, "shot_picture", "The shot")
+	if chosen == CHARGED:
+		screen.button(top, "☆", func() -> void: screen.ask_name(one.name, "\"Holding the button\" on the New weapon page then offers it.", func(title: String, _about: String) -> void: screen.write_record(Lists.HOLDS, title, {"move": Lists.settings_of(one)})), "Keep it for the New weapon page")
 	else:
-		box = screen.side_section(sides, "Shape")
-		screen.number_row(box, one, "reach", 0.1, 20, 0.05, "Reaches", "×")
-		if one.kind == SWING:
-			screen.number_row(box, one, "angle", 0.05, 10, 0.05, "Width", "×")
-			screen.tick(box, one, "back", "From the other side")
-		elif one.kind == STAB:
-			screen.number_row(box, one, "wide", 2, 300, 1, "Width", "px")
-	box = screen.side_section(sides, "The player", false)
-	screen.number_row(box, one, "lunge", -300, 600, 1, "Steps forward", "px", "Less than 0: jumps back")
-	screen.tick(box, one, "safe", "Nothing can hurt them meanwhile")
+		screen.button(top, "☆", func() -> void: screen.ask_name(one.name, "\"+ Move\" then offers it.", func(title: String, _about: String) -> void: screen.write_record(Lists.MOVE_STARTS, title, {"move": Lists.settings_of(one)})), "Keep it in the menu + Move")
+	screen.button(top, "Remove", _remove)
+	MoveRows.fill(screen, _form, one)
 
 
 func _swap(to: int) -> void:

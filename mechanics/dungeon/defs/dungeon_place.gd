@@ -1,14 +1,10 @@
 @tool
 class_name DungeonPlace
-extends Resource
+extends MadeThing
 ## A room standing somewhere in a dungeon.
 
-## Colors of keys and locks. 0: no key, no lock.
-const KEY_NAMES := ["None", "Gold", "Red", "Blue", "Green"]
-const KEY_COLORS: Array[Color] = [Color.WHITE, Color("#f2c94c"), Color("#e0564b"), Color("#4f9be0"), Color("#5fbf62"), Color("#8c83a3")]
-## A lock without a key: it looks like a wall until the sword breaks it.
-const HIDDEN := 5
-const LOCK_NAMES := ["Open", "Gold lock", "Red lock", "Blue lock", "Green lock", "Hidden: a cracked wall"]
+## Files of the first version kept numbers.
+const OLD_LOCKS := ["", "gold", "red", "blue", "green", "hidden"]
 
 ## Key of the room: res://rooms/hall.tres -> "hall".
 @export var room := ""
@@ -17,7 +13,18 @@ const LOCK_NAMES := ["Open", "Gold lock", "Red lock", "Blue lock", "Green lock",
 ## Quarters to the right it is turned; before that it may be flipped.
 @export_range(0, 3, 1) var turns := 0
 @export var flipped := false
-## The key lying in this room.
-@export var key := 0
-## Cell of a door (of the turned room) -> the key that opens it, or HIDDEN.
-@export var locks: Dictionary[Vector2i, int] = {}
+## The key lying in this room, from DungeonLists.LOCKS; "": none.
+@export_storage var key: Variant = "":
+	set(to):
+		key = _name(to)
+## Cell of a door (of the turned room) -> its lock, from DungeonLists.LOCKS.
+@export_storage var locks: Dictionary = {}:
+	set(to):
+		locks = {}
+		for door: Vector2i in to:
+			if _name(to[door]):
+				locks[door] = _name(to[door])
+
+
+static func _name(from: Variant) -> String:
+	return OLD_LOCKS[clampi(from, 0, OLD_LOCKS.size() - 1)] if from is int else str(from)

@@ -2,7 +2,7 @@
 extends EditorPlugin
 ## Character Editor: the "Characters" screen at the top, next to 2D and Script.
 
-const Screen = preload("character_screen.gd")
+const Screen = preload("characters_screen.gd")
 
 var _screen: Screen
 
@@ -35,4 +35,4 @@ func _make_visible(visible: bool) -> void:
 	if is_instance_valid(_screen):
 		_screen.visible = visible
 		if visible:
-			_screen.refresh()
+			_screen.show_now()

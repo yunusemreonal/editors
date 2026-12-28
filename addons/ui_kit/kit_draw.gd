@@ -5,7 +5,9 @@ extends Window
 const Pad = preload("kit_pad.gd")
 const Looks = preload("kit_theme.gd")
 const FOLDER := "res://ui/pictures/"
-const SIZES := [Vector2i(16, 16), Vector2i(24, 24), Vector2i(32, 32), Vector2i(48, 48), Vector2i(64, 64), Vector2i(12, 12), Vector2i(9, 9), Vector2i(32, 16)]
+const Lists = preload("kit_lists.gd")
+const Change = preload("kit_change.gd")
+const ThemeLists = preload("theme_lists.gd")
 
 var dock
 var pad: Pad
@@ -13,6 +15,8 @@ var as_frame := false
 var file_name: LineEdit
 var saved_file := ""
 var unit := 1.0
+## Key of the palette shown.
+var palette := ""
 var _body: Control
 
 
@@ -49,7 +53,7 @@ func open(file := "", frame := false, cut: Array = []) -> void:
 	pad = Pad.new()
 	pad.unit = unit
 	pad.frame = frame
-	var start := Vector2i(12, 12) if frame else Vector2i(16, 16)
+	var start := _first_size("frame" if frame else "icon")
 	var picture := Looks.picture(file)
 	if picture and picture.get_width() <= 128 and picture.get_height() <= 128:
 		start = picture.get_size()
@@ -61,7 +65,11 @@ func open(file := "", frame := false, cut: Array = []) -> void:
 	middle.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	middle.add_theme_constant_override("separation", roundi(12 * unit))
 	column.add_child(middle)
-	middle.add_child(_tools())
+	var left := ScrollContainer.new()
+	left.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	left.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_RESERVE
+	left.add_child(_tools())
+	middle.add_child(left)
 	middle.add_child(pad)
 	middle.add_child(_side(file if picture else ""))
 	title = "Draw pixels: " + ("frame" if frame else "icon")
@@ -111,36 +119,15 @@ func _tools() -> Control:
 	now.color_changed.connect(func(color: Color) -> void: pad.color = color)
 	pad.color_picked.connect(func(color: Color) -> void: now.color = color)
 	column.add_child(now)
-	var colors: Array = Pad.PALETTE.map(func(code: String) -> Color: return Color(code))
-	var theme_colors: Array = Looks.COLORS.keys().map(func(key: String) -> Color: return Color(Looks.value(dock.look, key), 1.0)) if dock else []
-	for group_info: Array in [["Colors", colors], ["Theme colors", theme_colors]]:
-		if group_info[1].is_empty():
-			continue
-		var label := Label.new()
-		label.text = group_info[0]
-		label.modulate = Color(1, 1, 1, 0.65)
-		column.add_child(label)
-		var grid := GridContainer.new()
-		grid.columns = 6
-		column.add_child(grid)
-		for paint: Color in group_info[1]:
-			var swatch := Button.new()
-			swatch.custom_minimum_size = Vector2(28, 24) * unit
-			swatch.focus_mode = Control.FOCUS_NONE
-			swatch.tooltip_text = "#" + paint.to_html(false)
-			for state: String in ["normal", "hover", "pressed"]:
-				var box := StyleBoxFlat.new()
-				box.bg_color = paint
-				box.set_border_width_all(2 if state == "hover" else 1)
-				box.border_color = Color.WHITE if state == "hover" else Color(0, 0, 0, 0.6)
-				swatch.add_theme_stylebox_override(state, box)
-			swatch.pressed.connect(func() -> void:
-				pad.color = paint
-				now.color = paint
-				if pad.tool in ["erase", "pick"]:
-					pad.tool = "pen"
-					pad.changed.emit())
-			grid.add_child(swatch)
+	var swatches := VBoxContainer.new()
+	column.add_child(swatches)
+	_fill_swatches(swatches, now)
+	var last := [_colors_in(pad.image)]
+	pad.changed.connect(func() -> void:
+		var used := _colors_in(pad.image)
+		if used.size() != last[0].size() or used.any(func(color: Color) -> bool: return color not in last[0]):
+			last[0] = used
+			_fill_swatches.call_deferred(swatches, now))
 	var moves := HFlowContainer.new()
 	column.add_child(moves)
 	for info: Array in [["⇆", "flip_x", "Flip left to right"], ["⇅", "flip_y", "Flip upside down"], ["←", "left", "Shift left"], ["→", "right", "Shift right"], ["↑", "up", "Shift up"], ["↓", "down", "Shift down"]]:
@@ -152,21 +139,88 @@ func _tools() -> Control:
 	return column
 
 
+## The colors to click: a palette, the colors of the drawing and those of the theme.
+func _fill_swatches(box: Control, now: ColorPickerButton) -> void:
+	for child in box.get_children():
+		box.remove_child(child)
+		child.queue_free()
+	var palettes := MadeLists.records(Lists.PALETTES).keys()
+	var theme_colors: Array = MadeLists.records(ThemeLists.COLORS).keys().map(func(key: String) -> Color: return Color(Looks.value(dock.look, key), 1.0)) if dock else []
+	if palettes.size() > 1:
+		var pick := OptionButton.new()
+		pick.clip_text = true
+		pick.fit_to_longest_item = false
+		pick.tooltip_text = "Palette; add your own in Definitions > Palettes"
+		for key: String in palettes:
+			pick.add_item(MadeLists.title(Lists.PALETTES, key))
+		pick.select(maxi(palettes.find(palette), 0))
+		pick.item_selected.connect(func(at: int) -> void:
+			palette = palettes[at]
+			_fill_swatches(box, now))
+		box.add_child(pick)
+	if palette not in palettes:
+		palette = palettes[0]
+	var colors: Array = MadeLists.value(Lists.PALETTES, palette, "colors")
+	var in_drawing := _colors_in(pad.image)
+	if colors.is_empty():
+		colors = [Color.WHITE]
+	for group_info: Array in [[MadeLists.title(Lists.PALETTES, palette), colors], ["In this drawing", in_drawing], ["Theme colors", theme_colors]]:
+		if group_info[1].is_empty():
+			continue
+		var label := Label.new()
+		label.text = group_info[0]
+		label.modulate = Color(1, 1, 1, 0.65)
+		box.add_child(label)
+		var grid := GridContainer.new()
+		grid.columns = 6
+		box.add_child(grid)
+		for paint: Color in group_info[1]:
+			var swatch := Button.new()
+			swatch.custom_minimum_size = Vector2(28, 24) * unit
+			swatch.focus_mode = Control.FOCUS_NONE
+			swatch.tooltip_text = "#" + paint.to_html(false)
+			for state: String in ["normal", "hover", "pressed"]:
+				var fill := StyleBoxFlat.new()
+				fill.bg_color = paint
+				fill.set_border_width_all(2 if state == "hover" else 1)
+				fill.border_color = Color.WHITE if state == "hover" else Color(0, 0, 0, 0.6)
+				swatch.add_theme_stylebox_override(state, fill)
+			swatch.pressed.connect(func() -> void:
+				pad.color = paint
+				now.color = paint
+				if pad.tool in ["erase", "pick"]:
+					pad.tool = "pen"
+					pad.changed.emit())
+			if is_same(group_info[1], in_drawing):
+				swatch.tooltip_text += "\nRight click: this color everywhere becomes the current color"
+				swatch.gui_input.connect(func(event: InputEvent) -> void:
+					if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+						pad.swap(paint, pad.color)
+						_fill_swatches.call_deferred(box, now))
+			grid.add_child(swatch)
+	if in_drawing.size() > 1:
+		_button(box, "Keep as a palette", func() -> void:
+			palette = Change.put(Lists.PALETTES, {"name": "Colors of %s" % file_name.text, "colors": _colors_in(pad.image, 64)})
+			_fill_swatches(box, now), "The colors of this drawing become a palette. Rename or change it in Definitions > Palettes.")
+
+
 func _side(file: String) -> Control:
 	var column := VBoxContainer.new()
 	column.custom_minimum_size.x = 290 * unit
 	column.add_theme_constant_override("separation", roundi(8 * unit))
 	var sizes := OptionButton.new()
-	for extent: Vector2i in SIZES:
-		sizes.add_item("%d × %d" % [extent.x, extent.y])
-	var at := SIZES.find(pad.image.get_size())
+	var canvases: Array = MadeLists.records(Lists.CANVASES).keys()
+	var extents: Array = canvases.map(func(key: String) -> Vector2i: return _size_of(key))
+	for key: String in canvases:
+		sizes.add_item(MadeLists.title(Lists.CANVASES, key))
+	var at := extents.find(pad.image.get_size())
 	if at < 0:
 		sizes.add_item("%d × %d" % [pad.image.get_width(), pad.image.get_height()])
 		at = sizes.item_count - 1
 	sizes.selected = at
 	sizes.item_selected.connect(func(index: int) -> void:
-		if index < SIZES.size():
-			pad.resize_to(SIZES[index].x, SIZES[index].y))
+		if index < extents.size():
+			pad.resize_to(extents[index].x, extents[index].y))
 	var size_line := HBoxContainer.new()
 	var size_label := Label.new()
 	size_label.text = "Size"
@@ -254,13 +308,14 @@ func _side(file: String) -> Control:
 		var line := HBoxContainer.new()
 		column.add_child(line)
 		var which := OptionButton.new()
-		for part: String in Looks.SKINS:
-			which.add_item(Looks.SKINS[part])
+		var parts: Array = MadeLists.records(ThemeLists.FRAMES).keys()
+		for part: String in parts:
+			which.add_item(MadeLists.title(ThemeLists.FRAMES, part))
 		line.add_child(which)
 		_button(line, "Make it a frame of the theme", func() -> void:
 			var target: String = await save()
 			if target:
-				dock.put_theme_frame(Looks.SKINS.keys()[which.selected], target, pad.cut.duplicate())
+				dock.put_theme_frame(parts[which.selected], target, pad.cut.duplicate())
 				hide(), "Becomes the frame of all panels or all buttons")
 	var tip := Label.new()
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -268,6 +323,31 @@ func _side(file: String) -> Control:
 	tip.text = "The drawing is saved as a PNG in res://ui/pictures/. It also shows up in the Icons tab."
 	column.add_child(tip)
 	return column
+
+
+static func _size_of(key: String) -> Vector2i:
+	return Vector2i(MadeLists.value(Lists.CANVASES, key, "width"), MadeLists.value(Lists.CANVASES, key, "height"))
+
+
+## Size of a new icon or frame.
+static func _first_size(kind: String) -> Vector2i:
+	for key: String in MadeLists.records(Lists.CANVASES):
+		if MadeLists.value(Lists.CANVASES, key, "start") == kind:
+			return _size_of(key)
+	return Vector2i(12, 12) if kind == "frame" else Vector2i(16, 16)
+
+
+## Colors a picture already has, most used first.
+static func _colors_in(image: Image, most := 12) -> Array:
+	var count := {}
+	for y in image.get_height():
+		for x in image.get_width():
+			var color := image.get_pixel(x, y)
+			if color.a > 0.1:
+				count[color] = count.get(color, 0) + 1
+	var result: Array = count.keys()
+	result.sort_custom(func(one: Color, other: Color) -> bool: return count[one] > count[other])
+	return result.slice(0, most)
 
 
 ## Saves the picture; returns the file path, or empty if it failed. Does not overwrite another drawing with the same name.

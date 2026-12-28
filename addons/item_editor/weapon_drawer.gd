@@ -4,56 +4,59 @@ extends RefCounted
 ## The same weapon is written twice as an SVG: upright for the hand, and slanted as the picture of the item.
 ## The parts are written into the file, too, so that the picture can be changed again later.
 
+const Lists = preload("weapon_lists.gd")
+const Shapes = preload("weapon_shapes.gd")
 const MARK := "<!--weapon "
 const FOLDER := "res://art/items/"
 const OUTLINE := "#2b2130"
 const EDGE := " stroke=\"#2b2130\" stroke-width=\"2.5\" stroke-linejoin=\"round\" stroke-linecap=\"round\"/>"
+const LAYERS := ["head", "guard", "pommel", "mark", "light"]
 
-## Kind of weapon -> its heads.
-const HEADS := {
-	"Blade": ["Straight", "Leaf", "Curved", "Wavy", "Thin", "Broad", "Saw", "Broken"],
-	"Axe": ["One side", "Two sides", "Bearded"],
-	"Hammer": ["Block", "Spiked ball", "Round"],
-	"Spear": ["Leaf", "Trident", "Halberd"],
-	"Scythe": ["Long", "Short"],
-	"Bow": ["Simple", "Recurve", "Crossbow"],
-	"Staff": ["Crystal", "Orb", "Ring", "Star", "Moon"],
-}
-const GUARDS := ["None", "Bar", "Curved", "Wings", "Disc"]
-const POMMELS := ["None", "Ball", "Gem", "Ring"]
-const MARKS := ["None", "Groove", "Edge", "Runes", "Cracks"]
-const LIGHTS := ["None", "Glow", "Flames", "Frost", "Sparks", "Drops"]
-## Material -> color of the head, color of the guard.
-const MATERIALS := {
-	"Wood": ["#c08e5c", "#8a5a33"],
-	"Bone": ["#ece2c8", "#b8a883"],
-	"Rust": ["#b57d57", "#7d5a48"],
-	"Bronze": ["#d69a55", "#96623a"],
-	"Iron": ["#b9c0cc", "#7f8798"],
-	"Steel": ["#dde3ee", "#8b93a6"],
-	"Silver": ["#f1f5fb", "#a9b4c8"],
-	"Gold": ["#f5d566", "#b98a2c"],
-	"Obsidian": ["#5b5476", "#393250"],
-	"Crystal": ["#a8ebf7", "#5fa8d0"],
-	"Blood": ["#d65358", "#7a2b38"],
-}
 const START := {
-	"family": "Blade", "head": "Straight", "long": 0.8, "wide": 1.0, "guard": "Bar", "pommel": "Ball",
-	"mark": "Groove", "light": "None", "material": "Steel", "metal": "#dde3ee", "trim": "#8b93a6", "grip": "#6b4226", "glow": "#ff8a3c",
+	"family": "Blade", "head": "blade_straight", "long": 0.8, "wide": 1.0, "guard": "guard_bar", "pommel": "pommel_ball",
+	"mark": "mark_groove", "light": "light_none", "material": "Steel", "metal": "#dde3ee", "trim": "#8b93a6", "grip": "#6b4226", "glow": "#ff8a3c",
 }
-## Which of the settings a kind of weapon has besides head, length and width.
-const HAS_GUARD := ["Blade"]
-const HAS_POMMEL := ["Blade", "Axe", "Hammer", "Scythe"]
-const HAS_MARK := ["Blade", "Axe", "Hammer"]
 
 
+## Everything a weapon has, with parts that are really there. Pictures of the first version called them "Leaf" and "Bar".
 static func whole(look: Dictionary) -> Dictionary:
 	var result := START.merged(look, true)
-	if not HEADS.has(result["family"]):
-		result["family"] = "Blade"
-	if not HEADS[result["family"]].has(result["head"]):
-		result["head"] = HEADS[result["family"]][0]
+	if not MadeLists.has(Lists.FAMILIES, result["family"]):
+		result["family"] = MadeLists.records(Lists.FAMILIES).keys()[0]
+	for layer: String in LAYERS:
+		if not MadeLists.has(Lists.PARTS, result[layer]) or MadeLists.value(Lists.PARTS, result[layer], "layer") != layer:
+			result[layer] = _found(layer, result["family"], str(result[layer]))
 	return result
+
+
+static func _found(layer: String, family: String, old: String) -> String:
+	var able := Lists.parts(layer, family if layer == "head" else "")
+	for key: String in able:
+		if draws(key) == (family + "/" + old if layer == "head" else old):
+			return key
+	if able.is_empty():
+		able = Lists.parts(layer)
+	return able[0] if able else ""
+
+
+## The drawing that came with the editor: "Blade/Leaf", "Bar"; "" for own shapes.
+static func draws(part: String) -> String:
+	var record := MadeLists.record(Lists.PARTS, part)
+	return "" if record.get("pieces", []) else str(record.get("draws", "None"))
+
+
+static func pieces(part: String) -> Array:
+	return MadeLists.record(Lists.PARTS, part).get("pieces", [])
+
+
+## Does this family have a guard, a pommel...?
+static func has(look: Dictionary, what: String) -> bool:
+	return MadeLists.value(Lists.FAMILIES, look["family"], what)
+
+
+## The settings a material brings.
+static func made_of(material: String) -> Dictionary:
+	return {"material": material, "metal": "#" + (MadeLists.value(Lists.MATERIALS, material, "color") as Color).to_html(false), "trim": "#" + (MadeLists.value(Lists.MATERIALS, material, "trim") as Color).to_html(false)}
 
 
 # --- The two pictures ---------------------------------------------------------
@@ -70,6 +73,12 @@ static func icon(look: Dictionary) -> String:
 	var top := top_of(all) - 1.0
 	var low := low_of(all)
 	var big := clampf(66.0 / (low - top), 0.9, 1.6)
+	if draws(all["head"]) == "":
+		# An own head can be of any size.
+		var room := _own_room(all)
+		top = room.position.y - 1.0
+		low = room.end.y + 1.0
+		big = clampf(66.0 / maxf(low - top, room.size.x + 2.0), 0.5, 4.0)
 	return "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"128\" height=\"128\" viewBox=\"0 0 64 64\">%s<g transform=\"translate(32 32) rotate(45) scale(%.3f) translate(-12 %.2f)\">%s</g></svg>" % [_note(look), big, -(top + low) / 2.0, body(look, 1.7)]
 
 
@@ -173,15 +182,33 @@ static func top_of(all: Dictionary) -> float:
 
 ## Y of the lowest point.
 static func low_of(all: Dictionary) -> float:
-	if all["family"] == "Bow" and all["head"] != "Crossbow":
-		return top_of(all) + (39.0 if all["head"] == "Recurve" else 42.0)
-	return 68.0 if all["family"] == "Bow" else 71.0
+	match draws(all["head"]):
+		"Bow/Recurve":
+			return top_of(all) + 39.0
+		"Bow/Simple":
+			return top_of(all) + 42.0
+		"Bow/Crossbow":
+			return 68.0
+	return 71.0
 
 
 ## room: the picture in the hand is narrow; the slanted one has more room for what is wide.
 static func body(look: Dictionary, room := 1.0) -> String:
+	return "".join(PackedStringArray(drawn(look, room).map(func(one: Array) -> String: return one[1])))
+
+
+## All parts from back to front: [["head", svg], ...]
+static func drawn(look: Dictionary, room := 1.0) -> Array:
 	var all := whole(look)
-	match all["family"]:
+	var from := draws(all["head"])
+	# From here on a part is called by its drawing; "own" has pieces.
+	for layer: String in LAYERS:
+		all[layer + "_key"] = all[layer]
+		all[layer] = draws(all[layer]) if draws(all[layer]) else "own"
+	if from == "":
+		return _own(all)
+	all["head"] = from.get_slice("/", 1)
+	match from.get_slice("/", 0):
 		"Axe":
 			return _axe(all)
 		"Hammer":
@@ -197,8 +224,83 @@ static func body(look: Dictionary, room := 1.0) -> String:
 	return _blade(all)
 
 
+# --- Own shapes ---------------------------------------------------------------
+
+
+## Paint of a piece -> color.
+static func paints(all: Dictionary) -> Dictionary:
+	return {"metal": _color(all["metal"]), "dark": _dark(all["metal"]), "bright": _bright(all["metal"], 0.7), "trim": _color(all["trim"]), "grip": _color(all["grip"]), "grip_dark": _dark(all["grip"], 0.35),
+		"glow": _color(all["glow"]), "glow_bright": _bright(all["glow"], 0.65), "line": OUTLINE}
+
+
+## Own heads are drawn for the longest weapon with the usual width. Longer ones grow, others only sit higher.
+static func place_of(all: Dictionary) -> Transform2D:
+	var key: String = all.get("head_key", all["head"])
+	var top := top_of(all)
+	var wide := clampf(all["wide"], 0.4, 1.7)
+	var low := 47.0 if MadeLists.value(Lists.FAMILIES, all["family"], "built") == "grip" else 69.0
+	var high := (low - top) / (low - 3.0) if MadeLists.value(Lists.PARTS, key, "grows") else 1.0
+	return Transform2D(Vector2(wide, 0), Vector2(0, high), Vector2(12.0 - 12.0 * wide, top - 3.0 * high))
+
+
+static func _own_room(all: Dictionary) -> Rect2:
+	var result := Shapes.bounds(pieces(all.get("head_key", all["head"])), place_of(all))
+	if MadeLists.value(Lists.FAMILIES, all["family"], "built") != "none":
+		result = result.expand(Vector2(12, 70))
+	return result
+
+
+static func _own(all: Dictionary) -> Array:
+	var mine := pieces(all["head_key"])
+	var place := place_of(all)
+	var room := Shapes.bounds(mine, place)
+	var half := maxf(room.end.x - 12.0, 12.0 - room.position.x)
+	var result := [["light", _light(all, Shapes.whole_path(mine, place), room.position.y, room.end.y, minf(half, 9.0))]]
+	var built: String = MadeLists.value(Lists.FAMILIES, all["family"], "built")
+	if built == "stick" and room.end.y - 4.0 < 66.0:
+		result.append(["stick", _stick(all, maxf(room.end.y - 4.0, room.position.y + 2.0))])
+	result.append(["head", Shapes.draw(mine, place, paints(all))])
+	if has(all, "mark"):
+		result.append(["mark", _mark(all, room.position.y + minf(9.0, room.size.y * 0.3), room.end.y - 3.0, 12.0, minf(half, 5.0))])
+	if built == "grip":
+		result.append_array(_grip(all))
+	elif has(all, "pommel"):
+		result.append(["pommel", _pommel(all, 67.0)])
+	return result
+
+
+## A part that came with the editor as pieces, to change it.
+static func taken_apart(part: String) -> Array:
+	if pieces(part):
+		return pieces(part).duplicate(true)
+	var layer: String = MadeLists.value(Lists.PARTS, part, "layer")
+	var look := {"long": 1.0, "wide": 1.0, "metal": "#808890", "trim": "#506070", "grip": "#604020", "glow": "#e08040", "mark": "mark_none", "light": "light_none"}
+	look[layer] = part
+	if layer == "head":
+		look["family"] = MadeLists.value(Lists.PARTS, part, "family")
+	var colors := paints(look)
+	var names := {}
+	for paint: String in colors:
+		names[colors[paint]] = paint
+	# The same colors, a little lighter or darker.
+	names[_bright(look["metal"], 0.75)] = "bright"
+	names[_dark(look["metal"], 0.35)] = "dark"
+	for much: float in [0.25, 0.45, 0.8, 0.85]:
+		names[_bright(look["glow"], much)] = "glow_bright"
+	var svg := ""
+	if layer == "light":
+		svg = _sign(look.merged({"light": draws(part)}, true), 12.0, 36.0, 1.0)
+	else:
+		for one: Array in drawn(look):
+			if one[0] == layer or layer == "head" and one[0] == "trim":
+				svg += one[1]
+	return Shapes.from_svg(svg, names, OUTLINE)
+
+
 static func _pommel(all: Dictionary, y := 66.0) -> String:
 	match all["pommel"]:
+		"own":
+			return Shapes.draw(pieces(all["pommel_key"]), Transform2D(0.0, Vector2(0, y - 66.0)), paints(all))
 		"Ball":
 			return _ball(12, y, 3.5, _color(all["trim"]))
 		"Gem":
@@ -219,7 +321,7 @@ static func _stick(all: Dictionary, from: float, to := 69.0, wide := 3.4) -> Str
 # --- Swords and daggers -------------------------------------------------------
 
 
-static func _blade(all: Dictionary) -> String:
+static func _blade(all: Dictionary) -> Array:
 	var top := top_of(all)
 	var low := 47.0
 	var h := low - top
@@ -255,15 +357,27 @@ static func _blade(all: Dictionary) -> String:
 			path = _path("M{0} {1}L{2} {3}L{4} {5}L{6} {7}V{8}H{0}z", [12 - w, top + h * 0.12, 12 - w * 0.2, top + h * 0.3, 12 + w * 0.2, top + h * 0.2, 12 + w, top + h * 0.42, low])
 		_:
 			path = _path("M12 {0}L{1} {2}V{3}H{4}V{2}z", [top, 12 + w, top + minf(8.0 + w * 0.3, h * 0.5), low, 12 - w])
-	var result := _light(all, path, top, low, w)
-	result += _part(path, metal)
-	result += _mark(all, top + minf(9.0, h * 0.35), low - 3.0, 12.0 + (w * 0.15 if all["head"] == "Curved" else 0.0), w)
-	result += _rod("M12 53V%s" % ("63" if all["pommel"] != "None" else "66"), _color(all["grip"]), 3.4)
+	var result := [["light", _light(all, path, top, low, w)], ["head", _part(path, metal)]]
+	if has(all, "mark"):
+		result.append(["mark", _mark(all, top + minf(9.0, h * 0.35), low - 3.0, 12.0 + (w * 0.15 if all["head"] == "Curved" else 0.0), w)])
+	return result + _grip(all)
+
+
+## Grip, its end and the guard.
+static func _grip(all: Dictionary) -> Array:
+	var ends: bool = all["pommel"] != "None" and has(all, "pommel")
+	var grip := _rod("M12 53V%s" % ("63" if ends else "66"), _color(all["grip"]), 3.4)
 	for y: float in [55.5, 59.5]:
-		result += _line("M10.4 %.1fl3.2 -1.8" % y, _dark(all["grip"], 0.35), 1.2)
-	result += _pommel(all)
+		grip += _line("M10.4 %.1fl3.2 -1.8" % y, _dark(all["grip"], 0.35), 1.2)
+	return [["grip", grip], ["pommel", _pommel(all) if ends else ""], ["guard", _guard(all) if has(all, "guard") else ""]]
+
+
+static func _guard(all: Dictionary) -> String:
 	var trim := _color(all["trim"])
+	var result := ""
 	match all["guard"]:
+		"own":
+			result = Shapes.draw(pieces(all["guard_key"]), Transform2D.IDENTITY, paints(all))
 		"Bar":
 			result += _part("M3 46h18v5H3z", trim)
 		"Curved":
@@ -283,6 +397,21 @@ static func _mark(all: Dictionary, from: float, to: float, x: float, w: float) -
 	if to - from < 4.0:
 		return ""
 	match all["mark"]:
+		"own":
+			var drawn_once := pieces(all["mark_key"])
+			var every: float = MadeLists.value(Lists.PARTS, all["mark_key"], "every")
+			# They are drawn on a blade of the usual width, from 12 to 44.
+			var wide := clampf(w / 5.0, 0.3, 1.7)
+			if every <= 0.0:
+				var high := (to - from) / 32.0
+				return Shapes.draw(drawn_once, Transform2D(Vector2(wide, 0), Vector2(0, high), Vector2(x - 12.0 * wide, from - 12.0 * high)), paints(all))
+			var result := ""
+			var half := Shapes.bounds(drawn_once).size.y / 2.0
+			var at := from + half
+			while at <= to - half + 0.01:
+				result += Shapes.draw(drawn_once, Transform2D(Vector2(wide, 0), Vector2(0, 1), Vector2(x - 12.0 * wide, at - Shapes.bounds(drawn_once).get_center().y)), paints(all))
+				at += maxf(every, 1.0)
+			return result
 		"Groove":
 			return _line("M%.2f %.2fV%.2f" % [x, from + 1, to], _dark(all["metal"]), 2.0)
 		"Edge":
@@ -315,33 +444,40 @@ static func _mark(all: Dictionary, from: float, to: float, x: float, w: float) -
 static func _light(all: Dictionary, path: String, top: float, low: float, w: float) -> String:
 	var glow := _color(all["glow"])
 	var result := ""
-	if all["light"] != "None":
+	if all["light"] != "None" and MadeLists.value(Lists.PARTS, all["light_key"], "halo"):
 		result += "<path d=\"%s\" fill=\"%s\" stroke=\"%s\" stroke-width=\"8\" stroke-linejoin=\"round\" opacity=\"0.35\"/>" % [path, glow, glow]
 	# On both sides of the head, not in the middle of it.
 	var h := low - top
 	var out := minf(w + 3.0, 9.0)
 	var places := [[12 - out, top + h * 0.3, 1.0], [12 + out, top + h * 0.15, 0.8], [12 + out, top + h * 0.55, 1.0], [12 - out, top + h * 0.72, 0.8]]
 	for one: Array in places:
-		var x: float = one[0]
-		var y: float = one[1]
-		var s: float = one[2]
-		match all["light"]:
-			"Flames":
-				result += "<path d=\"%s\" fill=\"%s\"/>" % [_path("M{0} {1}Q{2} {3} {4} {5}Q{0} {6} {7} {5}Q{7} {3} {0} {1}z", [x, y - 6 * s, x + 3.4 * s, y - 1 * s, x + 2.6 * s, y + 2.5 * s, y + 6.0 * s, x - 2.6 * s]), glow]
-				result += "<circle cx=\"%.2f\" cy=\"%.2f\" r=\"%.2f\" fill=\"%s\"/>" % [x, y + 2 * s, 1.4 * s, _bright(all["glow"], 0.65)]
-			"Frost":
-				result += _line(_path("M{0} {1}V{2}M{3} {4}L{5} {6}M{3} {6}L{5} {4}", [x, y - 3 * s, y + 3 * s, x - 2.5 * s, y - 1.6 * s, x + 2.5 * s, y + 1.6 * s]), _bright(all["glow"], 0.45), 1.2)
-			"Sparks":
-				result += _line(_path("M{0} {1}L{2} {3}L{4} {3}L{5} {6}", [x + 1 * s, y - 4 * s, x - 1.4 * s, y, x + 1.4 * s, x - 1 * s, y + 4 * s]), _bright(all["glow"], 0.25), 1.6)
-			"Drops":
-				result += "<path d=\"%s\" fill=\"%s\"/>" % [_path("M{0} {1}Q{2} {3} {0} {4}Q{5} {3} {0} {1}z", [x, y - 3.5 * s, x + 3.6 * s, y + 2.5 * s, y + 3.4 * s, x - 3.6 * s]), glow]
+		result += _sign(all, one[0], one[1], one[2])
+	return result
+
+
+## One flame, one spark... x, y: its middle, s: its size.
+static func _sign(all: Dictionary, x: float, y: float, s: float) -> String:
+	var glow := _color(all["glow"])
+	var result := ""
+	match all["light"]:
+		"Flames":
+			result += "<path d=\"%s\" fill=\"%s\"/>" % [_path("M{0} {1}Q{2} {3} {4} {5}Q{0} {6} {7} {5}Q{7} {3} {0} {1}z", [x, y - 6 * s, x + 3.4 * s, y - 1 * s, x + 2.6 * s, y + 2.5 * s, y + 6.0 * s, x - 2.6 * s]), glow]
+			result += "<circle cx=\"%.2f\" cy=\"%.2f\" r=\"%.2f\" fill=\"%s\"/>" % [x, y + 2 * s, 1.4 * s, _bright(all["glow"], 0.65)]
+		"Frost":
+			result += _line(_path("M{0} {1}V{2}M{3} {4}L{5} {6}M{3} {6}L{5} {4}", [x, y - 3 * s, y + 3 * s, x - 2.5 * s, y - 1.6 * s, x + 2.5 * s, y + 1.6 * s]), _bright(all["glow"], 0.45), 1.2)
+		"Sparks":
+			result += _line(_path("M{0} {1}L{2} {3}L{4} {3}L{5} {6}", [x + 1 * s, y - 4 * s, x - 1.4 * s, y, x + 1.4 * s, x - 1 * s, y + 4 * s]), _bright(all["glow"], 0.25), 1.6)
+		"Drops":
+			result += "<path d=\"%s\" fill=\"%s\"/>" % [_path("M{0} {1}Q{2} {3} {0} {4}Q{5} {3} {0} {1}z", [x, y - 3.5 * s, x + 3.6 * s, y + 2.5 * s, y + 3.4 * s, x - 3.6 * s]), glow]
+		"own":
+			result = Shapes.draw(pieces(all["light_key"]), Transform2D(Vector2(s, 0), Vector2(0, s), Vector2(x - 12.0 * s, y - 36.0 * s)), paints(all))
 	return result
 
 
 # --- Everything on a stick ----------------------------------------------------
 
 
-static func _axe(all: Dictionary) -> String:
+static func _axe(all: Dictionary) -> Array:
 	var top := top_of(all)
 	var w: float = clampf(all["wide"], 0.4, 1.35)
 	var metal := _color(all["metal"])
@@ -352,26 +488,29 @@ static func _axe(all: Dictionary) -> String:
 		return _line(_path("M{0} {1}Q{2} {3} {4} {5}", [12 + way * out * 0.78, top + 6, 12 + way * out * 0.96, top + 14, 12 + way * out * 0.78, top + low - 3]), _bright(all["metal"], 0.7), 1.5)
 	var right: String = side.call(1.0, 34.0 if all["head"] == "Bearded" else 26.0)
 	var left: String = side.call(-1.0, 26.0) if all["head"] == "Two sides" else _path("M10.5 {0}L{1} {2}L10.5 {3}z", [top + 11, 12 - out * 0.6, top + 14, top + 17])
-	var result := _light(all, right + left, top, top + 28.0, out * 0.7)
-	result += _stick(all, top + 3.0) + _part(right, metal) + _part(left, metal)
-	match all["mark"]:
+	var result := [["light", _light(all, right + left, top, top + 28.0, out * 0.7)], ["stick", _stick(all, top + 3.0)], ["head", _part(right, metal) + _part(left, metal)]]
+	match all["mark"] if has(all, "mark") else "None":
 		"Edge", "Groove":
-			result += edge.call(1.0, 34.0 if all["head"] == "Bearded" else 26.0)
+			result.append(["mark", edge.call(1.0, 34.0 if all["head"] == "Bearded" else 26.0)])
 			if all["head"] == "Two sides":
-				result += edge.call(-1.0, 26.0)
-		"Runes", "Cracks":
-			result += _mark(all, top + 9.0, top + 22.0, 12.0 + out * 0.45, 3.0)
-	result += _part("M9 %.1fh6v7H9z" % (top + 10.5), _color(all["trim"]))
-	return result + _pommel(all, 67.0)
+				result.append(["mark", edge.call(-1.0, 26.0)])
+		"Runes", "Cracks", "own":
+			result.append(["mark", _mark(all, top + 9.0, top + 22.0, 12.0 + out * 0.45, 3.0)])
+	result.append(["trim", _part("M9 %.1fh6v7H9z" % (top + 10.5), _color(all["trim"]))])
+	return result + _end(all)
 
 
-static func _hammer(all: Dictionary) -> String:
+static func _end(all: Dictionary) -> Array:
+	return [["pommel", _pommel(all, 67.0)]] if has(all, "pommel") else []
+
+
+static func _hammer(all: Dictionary) -> Array:
 	var top := top_of(all)
 	var w: float = clampf(all["wide"], 0.4, 1.15)
 	var metal := _color(all["metal"])
 	var trim := _color(all["trim"])
 	var out := 9.6 * w
-	var result := ""
+	var result := []
 	var path := ""
 	match all["head"]:
 		"Spiked ball":
@@ -382,62 +521,60 @@ static func _hammer(all: Dictionary) -> String:
 				var tip := Vector2(12, middle) + way * out * 1.12
 				var foot := Vector2(12, middle) + way * out * 0.6
 				path += _path("M{0} {1}L{2} {3}L{4} {5}z", [tip.x, tip.y, foot.x + wing.x, foot.y + wing.y, foot.x - wing.x, foot.y - wing.y])
-			result = _light(all, path, top, top + 22.0, out * 0.7) + _stick(all, middle) + _part(path, trim)
-			result += _ball(12, middle, out * 0.72, metal)
+			result = [["light", _light(all, path, top, top + 22.0, out * 0.7)], ["stick", _stick(all, middle)], ["head", _part(path, trim) + _ball(12, middle, out * 0.72, metal)]]
 		"Round":
 			path = _path("M{0} {1}H{2}Q{3} {4} {2} {5}H{0}Q{6} {4} {0} {1}z", [12 - out * 0.75, top + 2, 12 + out * 0.75, 12 + out * 1.2, top + 10, top + 18, 12 - out * 1.2])
-			result = _light(all, path, top, top + 20.0, out * 0.7) + _stick(all, top + 6.0) + _part(path, metal)
-			result += _line(_path("M{0} {1}V{2}M{3} {1}V{2}", [12 - out * 0.55, top + 4, top + 16, 12 + out * 0.55]), trim, 2.4)
+			result = [["light", _light(all, path, top, top + 20.0, out * 0.7)], ["stick", _stick(all, top + 6.0)], ["head", _part(path, metal)]]
+			result[-1][1] += _line(_path("M{0} {1}V{2}M{3} {1}V{2}", [12 - out * 0.55, top + 4, top + 16, 12 + out * 0.55]), trim, 2.4)
 		_:
 			path = _path("M{0} {1}H{2}V{3}H{0}z", [12 - out, top + 2, 12 + out, top + 19])
-			result = _light(all, path, top, top + 20.0, out * 0.7) + _stick(all, top + 6.0) + _part(path, metal)
-			result += "<path d=\"%s\" fill=\"%s\"/>" % [_path("M{0} {1}h2.6v14.5h-2.6zM{2} {1}h2.6v14.5h-2.6z", [12 - out + 1.4, top + 3.25, 12 + out - 4.0]), trim]
-	if all["mark"] in ["Runes", "Cracks"]:
-		result += _mark(all, top + 3.0, top + 18.0, 12.0, 4.0)
+			result = [["light", _light(all, path, top, top + 20.0, out * 0.7)], ["stick", _stick(all, top + 6.0)], ["head", _part(path, metal)]]
+			result[-1][1] += "<path d=\"%s\" fill=\"%s\"/>" % [_path("M{0} {1}h2.6v14.5h-2.6zM{2} {1}h2.6v14.5h-2.6z", [12 - out + 1.4, top + 3.25, 12 + out - 4.0]), trim]
+	if all["mark"] in ["Runes", "Cracks", "own"] and has(all, "mark"):
+		result.append(["mark", _mark(all, top + 3.0, top + 18.0, 12.0, 4.0)])
 	else:
-		result += _line(_path("M{0} {1}H{2}", [12 - out * 0.4, top + 5.5, 12 + out * 0.4]), _bright(all["metal"], 0.7), 1.6)
-	result += _part("M9.500 %.1fh5v4h-5z" % (top + 20.0), trim)
-	return result + _pommel(all, 67.0)
+		result.append(["head", _line(_path("M{0} {1}H{2}", [12 - out * 0.4, top + 5.5, 12 + out * 0.4]), _bright(all["metal"], 0.7), 1.6)])
+	result.append(["trim", _part("M9.500 %.1fh5v4h-5z" % (top + 20.0), trim)])
+	return result + _end(all)
 
 
-static func _spear(all: Dictionary) -> String:
+static func _spear(all: Dictionary) -> Array:
 	var top := top_of(all)
 	var w: float = clampf(all["wide"], 0.4, 1.4)
 	var metal := _color(all["metal"])
-	var result := ""
+	var result := []
 	match all["head"]:
 		"Trident":
 			var out := 7.4 * w
 			var path := _path("M12 {0}l2.2 5v10h{1}V{2}l2 -5 1.4 5V{3}H{4}V{2}l1.4 -5 2 5V{5}h{1}V{6}z", [top, out - 4.2, top + 9, top + 20, 12 - out - 1.2, top + 15, top + 5])
 			path = _path("M12 {0}L14.4 {1}V{2}H{3}V{4}L{5} {6}L{7} {4}V{8}H{9}V{4}L{10} {6}L{11} {4}V{2}H9.6V{1}z", [top, top + 6, top + 15, 12 + out - 2.4, top + 8, 12 + out - 0.4, top + 2.5, 12 + out + 1.4, top + 20, 12 - out - 1.4, 12 - out + 0.4, 12 - out + 2.4])
-			result = _light(all, path, top, top + 22.0, out * 0.8) + _stick(all, top + 18.0) + _part(path, metal)
+			result = [["light", _light(all, path, top, top + 22.0, out * 0.8)], ["stick", _stick(all, top + 18.0)], ["head", _part(path, metal)]]
 		"Halberd":
 			var blade := _path("M12 {0}L{1} {2}L12 {3}L{4} {2}z", [top, 12 + 3.6 * w, top + 9, top + 18, 12 - 3.6 * w])
 			var wing := _path("M12.5 {0}L{1} {2}Q{3} {4} {1} {5}L12.5 {6}z", [top + 17, 12 + 8 * w, top + 12, 12 + 11.4 * w, top + 22, top + 32, top + 27])
 			var hook := _path("M11.5 {0}L{1} {2}L11.5 {3}z", [top + 18, 12 - 7.5 * w, top + 20, top + 24])
-			result = _light(all, blade + wing, top, top + 32.0, 6.0 * w) + _stick(all, top + 14.0) + _part(wing, metal) + _part(hook, metal) + _part(blade, metal)
+			result = [["light", _light(all, blade + wing, top, top + 32.0, 6.0 * w)], ["stick", _stick(all, top + 14.0)], ["head", _part(wing, metal) + _part(hook, metal) + _part(blade, metal)]]
 		_:
 			var path := _path("M12 {0}L{1} {2}L12 {3}L{4} {2}z", [top, 12 + 6 * w, top + 13, top + 26, 12 - 6 * w])
-			result = _light(all, path, top, top + 26.0, 5.0 * w) + _stick(all, top + 20.0) + _part(path, metal)
-			result += _line("M12 %.1fV%.1f" % [top + 7, top + 19], _dark(all["metal"]) if all["mark"] != "Runes" else _color(all["glow"]), 1.8)
-	return result + _part("M8.500 %.1fh7v4h-7z" % (top + (30.0 if all["head"] == "Halberd" else 21.0 if all["head"] == "Trident" else 25.0)), _color(all["trim"]))
+			result = [["light", _light(all, path, top, top + 26.0, 5.0 * w)], ["stick", _stick(all, top + 20.0)], ["head", _part(path, metal)]]
+			result[-1][1] += _line("M12 %.1fV%.1f" % [top + 7, top + 19], _dark(all["metal"]) if all["mark"] != "Runes" else _color(all["glow"]), 1.8)
+	return result + [["trim", _part("M8.500 %.1fh7v4h-7z" % (top + (30.0 if all["head"] == "Halberd" else 21.0 if all["head"] == "Trident" else 25.0)), _color(all["trim"]))]] + _end(all)
 
 
-static func _scythe(all: Dictionary, room: float) -> String:
+static func _scythe(all: Dictionary, room: float) -> Array:
 	var top := top_of(all)
 	var w: float = clampf(all["wide"], 0.4, 1.4)
 	var low := top + (30.0 if all["head"] == "Long" else 21.0) * lerpf(1.0, room, 0.3)
 	var far := 12.0 - 10.2 * room
 	var thick := 5.0 * w
 	var path := _path("M15 {0}Q{1} {2} {3} {4}Q{5} {6} 14 {7}z", [top + 1, far + 3.0, top - 1, far, low, far + 3.0 + thick * 0.4, top + 7 + thick, top + 8 + thick])
-	var result := _light(all, path, top, low, 6.0) + _stick(all, top + 3.0)
-	result += _part(path, _color(all["metal"]))
-	result += _line(_path("M{0} {1}Q{2} {3} 11 {4}", [far + 1.6, low - 6, far + 4.5, top + 6 + thick * 0.7, top + 5 + thick * 0.75]), _bright(all["metal"], 0.7), 1.3)
-	result += _part("M9 %.1fh6v6H9z" % (top + 4.0), _color(all["trim"]))
-	return result + _pommel(all, 67.0)
+	var result := [["light", _light(all, path, top, low, 6.0)], ["stick", _stick(all, top + 3.0)], ["head", _part(path, _color(all["metal"]))]]
+	result[-1][1] += _line(_path("M{0} {1}Q{2} {3} 11 {4}", [far + 1.6, low - 6, far + 4.5, top + 6 + thick * 0.7, top + 5 + thick * 0.75]), _bright(all["metal"], 0.7), 1.3)
+	result.append(["trim", _part("M9 %.1fh6v6H9z" % (top + 4.0), _color(all["trim"]))])
+	return result + _end(all)
 
 
-static func _bow(all: Dictionary, room: float) -> String:
+static func _bow(all: Dictionary, room: float) -> Array:
 	var top := top_of(all)
 	var wide: float = 2.6 * clampf(all["wide"], 0.6, 1.5)
 	var wood := _color(all["grip"])
@@ -457,7 +594,8 @@ static func _bow(all: Dictionary, room: float) -> String:
 		_:
 			limbs = _path("M{2} {0}Q12 {1} {3} {0}", [top + 27, top - 5, left, right])
 	var pulled := tie + (8.0 if all["head"] == "Crossbow" else 14.0)
-	var result := _light(all, limbs, top + 4.0, top + 26.0, 5.0)
+	var light := _light(all, limbs, top + 4.0, top + 26.0, 5.0)
+	var result := ""
 	if all["head"] == "Crossbow":
 		result += _rod("M12 %.1fV64" % (top + 9.0), wood, 5.0) + _line("M12 %.1fV60" % (top + 12.0), _dark(all["grip"]), 1.6)
 	result += _line(_path("M{2} {0}L12 {1}L{3} {0}", [tie, pulled, left, right]), "#efe9f7", 1.4)
@@ -466,10 +604,10 @@ static func _bow(all: Dictionary, room: float) -> String:
 	result += _part(_path("M12 {0}L16 {1}H8z", [top, top + 8]), _color(all["metal"]) if all["light"] == "None" else _color(all["glow"]))
 	if all["head"] != "Crossbow":
 		result += _part("M9.500 %.1fh5v5h-5z" % (top + (10.0 if all["head"] == "Simple" else 9.0)), _color(all["trim"]))
-	return result
+	return [["light", light], ["head", result]] + _end(all)
 
 
-static func _staff(all: Dictionary) -> String:
+static func _staff(all: Dictionary) -> Array:
 	var top := top_of(all)
 	var w: float = clampf(all["wide"], 0.5, 1.4)
 	var glow := _color(all["glow"])
@@ -498,7 +636,4 @@ static func _staff(all: Dictionary) -> String:
 		_:
 			path = _path("M12 {0}L{1} {2}L12 {3}L{4} {2}z", [middle - r * 1.35, 12 + r * 0.95, middle, middle + r * 1.35, 12 - r * 0.95])
 			head = _part(path, glow) + _line(_path("M12 {0}L{1} {2}", [middle - r * 0.75, 12 - r * 0.42, middle - r * 0.05]), _bright(all["glow"], 0.85), 1.8)
-	var result := _light(all, path, top, top + 22.0, r * 0.8)
-	result += _stick(all, middle + r * 0.9)
-	result += _part("M6.500 %.1fh11v4h-11z" % (middle + r * 1.3), trim)
-	return result + head
+	return [["light", _light(all, path, top, top + 22.0, r * 0.8)], ["stick", _stick(all, middle + r * 0.9)], ["trim", _part("M6.500 %.1fh11v4h-11z" % (middle + r * 1.3), trim)], ["head", head]] + _end(all)

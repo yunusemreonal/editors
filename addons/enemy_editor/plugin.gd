@@ -2,7 +2,7 @@
 extends EditorPlugin
 ## Enemy Editor: the "Enemies" screen at the top, next to 2D and Script.
 
-const Screen = preload("enemy_screen.gd")
+const Screen = preload("enemies_screen.gd")
 
 var _screen: Screen
 
@@ -35,4 +35,4 @@ func _make_visible(visible: bool) -> void:
 	if is_instance_valid(_screen):
 		_screen.visible = visible
 		if visible:
-			_screen.refresh()
+			_screen.show_now()

@@ -3,25 +3,30 @@
 ## A one-click version of Godot's Node > Signals > Connect.
 extends RefCounted
 
+const Lists = preload("kit_lists.gd")
 
-## The node's most used signal: [signal, value the function receives, when it runs]. Empty if none.
+
+## The node's most used event: [signal, value the function receives, when it runs, code]. Empty if none.
 static func signal_of(node: Node) -> Array:
-	# Parts with a built-in script: their own signals.
-	for own: Array in [["bought", "", "is bought"], ["day_passed", "day: int, month: int, year: int", "passes a day"], ["emptied", "", "reaches zero"], ["tab_changed", "index: int", "changes tab"], ["changed", "value", "changes"]]:
-		if node.get_script() and node.has_signal(own[0]):
-			return own
-	if node is OptionButton:
-		return ["item_selected", "index: int", "changes selection"]
-	if node is CheckBox or node is CheckButton:
-		return ["toggled", "is_on: bool", "is checked or unchecked"]
-	if node is BaseButton:
-		return ["pressed", "", "is pressed"]
-	if node is Slider or node is SpinBox:
-		return ["value_changed", "value: float", "changes value"]
-	if node is LineEdit:
-		return ["text_submitted", "text: String", "receives Enter"]
-	if node is TabContainer:
-		return ["tab_changed", "tab: int", "changes tab"]
+	var found := Lists.events_of(node)
+	return event(found[0]) if found else []
+
+
+static func event(key: String) -> Array:
+	return [MadeLists.value(Lists.EVENTS, key, "signal"), MadeLists.value(Lists.EVENTS, key, "gives"), MadeLists.title(Lists.EVENTS, key), MadeLists.value(Lists.EVENTS, key, "code")]
+
+
+## Any other signal of the node, with what it gives as Godot says it.
+static func event_of_signal(node: Node, signal_name: String) -> Array:
+	for info: Dictionary in node.get_signal_list():
+		if info["name"] == signal_name:
+			var gives := PackedStringArray()
+			for value: Dictionary in info["args"]:
+				var type := type_string(value["type"]) if value["type"] != TYPE_NIL else "Variant"
+				if value["type"] == TYPE_OBJECT and str(value["class_name"]):
+					type = str(value["class_name"])
+				gives.append("%s: %s" % [value["name"] if str(value["name"]).is_valid_ascii_identifier() else "value_%d" % gives.size(), type])
+			return [signal_name, ", ".join(gives), "sends \"%s\"" % signal_name, MadeLists.column_of(Lists.EVENTS, "code")["start"]]
 	return []
 
 
@@ -44,8 +49,10 @@ static func script_path(root: Node) -> String:
 
 
 ## Writes and connects the code. Returns {"script": Script, "line": int} or {"error": "..."}.
-static func write(root: Node, node: Node) -> Dictionary:
-	var info := signal_of(node)
+## event: as from event() or event_of_signal(); the most used one if left out.
+static func write(root: Node, node: Node, info: Array = []) -> Dictionary:
+	if info.is_empty():
+		info = signal_of(node)
 	if info.is_empty():
 		return {"error": "This part has no event to catch in code. Select a button, slider, checkbox or text field."}
 	if root.scene_file_path.is_empty():
@@ -69,7 +76,7 @@ static func write(root: Node, node: Node) -> Dictionary:
 		source = _start(root)
 	var line := _line_of(source, method)
 	if line < 0:
-		source = source.rstrip("\n") + "\n\n\n## Runs when %s %s.\nfunc %s(%s) -> void:\n\tprint(\"%s %s\")\n" % [node.name, info[2], method, info[1], node.name, info[2]]
+		source = source.rstrip("\n") + "\n\n\n## Runs when %s %s.\nfunc %s(%s) -> void:\n%s\n" % [node.name, info[2], method, info[1], _inside(info[3], node, info[2])]
 		line = _line_of(source, method)
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
@@ -86,6 +93,14 @@ static func write(root: Node, node: Node) -> Dictionary:
 	if not node.is_connected(info[0], target):
 		node.connect(info[0], target, Object.CONNECT_PERSIST)
 	return {"script": script, "line": line + 1, "method": method, "path": path}
+
+
+## The code of an event, one step in.
+static func _inside(code: String, node: Node, when: String) -> String:
+	var text := code.replace("{node}", str(node.name)).replace("{when}", when.replace("\"", "'")).strip_edges(false)
+	if text.strip_edges().is_empty():
+		text = "pass"
+	return "\t" + text.replace("\n", "\n\t")
 
 
 static func _start(root: Node) -> String:

@@ -1,14 +1,6 @@
 @tool
 extends Control
-## A small picture of a room, for lists.
-
-const COLORS := {
-	DungeonRoom.CRACKED: Color("#7d7494"),
-	DungeonRoom.WALL: Color("#4c4560"),
-	DungeonRoom.FLOOR: Color("#a49cb8"),
-	DungeonRoom.SPIKES: Color("#c9785d"),
-	DungeonRoom.PIT: Color("#17131f"),
-}
+## A small picture of a room, for lists. The colors are those of DungeonLists.CELLS.
 
 var room: DungeonRoom
 
@@ -27,10 +19,14 @@ func _draw() -> void:
 
 
 static func paint(on: CanvasItem, what: DungeonRoom, at: Vector2, cell: float) -> void:
+	var colors := {}
+	var all := what.legend
+	for sign: String in all:
+		colors[sign] = DungeonLists.cell(all[sign])["map"]
 	for y in what.rows.size():
-		for x in what.rows[y].length():
-			var kind := what.rows[y][x]
-			if COLORS.has(kind):
-				on.draw_rect(Rect2(at + Vector2(x, y) * cell, Vector2(cell, cell)).grow(0.2), COLORS[kind])
+		var row := what.rows[y]
+		for x in row.length():
+			if colors.has(row[x]):
+				on.draw_rect(Rect2(at + Vector2(x, y) * cell, Vector2(cell, cell)).grow(0.2), colors[row[x]])
 	for door in what.doors:
 		on.draw_rect(Rect2(at + Vector2(door) * cell, Vector2(cell, cell)), Color("#f2d27a"))

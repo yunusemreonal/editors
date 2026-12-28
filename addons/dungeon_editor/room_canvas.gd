@@ -24,6 +24,10 @@ var mirror_x := false
 var mirror_y := false
 ## Cells to mark, for example those with a problem.
 var marks: Array[Vector2i] = []
+## The look of the dungeon it is shown in; null: the usual one.
+var look: DungeonDef
+## A piece that is about to be put down follows the mouse.
+var carried: Array[DungeonThing] = []
 ## Show where a door can be.
 var show_door_spots := false
 var unit := 1.0
@@ -88,7 +92,7 @@ func _draw() -> void:
 		return
 	var cell := cell_size()
 	var from := origin()
-	DungeonPainter.draw_room(self, room, from, cell, room.doors)
+	DungeonPainter.draw_room(self, room, from, cell, room.doors, look)
 	var whole := Vector2(room.size()) * cell
 	var edge := Vector2.ZERO if grown else Vector2(MARGIN, MARGIN) * cell
 	var line := Color(1, 1, 1, 0.06)
@@ -105,7 +109,7 @@ func _draw() -> void:
 	# Flat pictures lie below everything else.
 	for flat: bool in [true, false]:
 		for thing: DungeonThing in room.things:
-			if thing and (thing.kind == DungeonThing.Kind.PICTURE and thing.flat) == flat:
+			if thing and (thing.flat or thing.rules()["flat"]) == flat:
 				DungeonPainter.draw_thing(self, room, thing, middle_of(thing.at), cell)
 	_draw_links()
 	for thing: DungeonThing in room.things:
@@ -113,7 +117,7 @@ func _draw() -> void:
 			continue
 		if thing.chance < 1.0:
 			_words(middle_of(thing.at) + Vector2(0, cell * 0.5), "%d%%" % roundi(thing.chance * 100))
-		if thing.kind == DungeonThing.Kind.ENEMY and thing.wave > 1:
+		if thing.does() == "enemy" and thing.wave > 1:
 			var where := middle_of(thing.at) + Vector2(cell, -cell) * 0.32
 			draw_circle(where, 9.0 * unit, Color("#2b2130"))
 			draw_circle(where, 7.5 * unit, Color("#f2d27a"))
@@ -134,21 +138,22 @@ func _draw() -> void:
 		draw_rect(drawn, Color("#7fc4f0"), false, 1.5 * unit)
 	if selected and room.things.has(selected):
 		draw_rect(_box(selected.at), Color.WHITE, false, 2.0 * unit)
-		var enemy := EnemyDef.read(selected.enemy) if selected.kind == DungeonThing.Kind.ENEMY else null
+		var enemy := EnemyDef.read(selected.enemy) if selected.does() == "enemy" else null
 		if enemy:
 			draw_arc(middle_of(selected.at), enemy.sight / DungeonRoom.CELL * cell, 0, TAU, 64, Color(1, 1, 1, 0.35), 1.5 * unit, true)
 	if over.x > -1000:
+		for thing in carried:
+			DungeonPainter.draw_thing(self, room, thing, middle_of(over + thing.at), cell)
 		draw_rect(_box(over), Color(1, 1, 1, 0.5), false, 1.0 * unit)
 
 
-## From each switch to the gates it opens.
+## From each switch to the gates it opens, and between portals.
 func _draw_links() -> void:
-	for thing: DungeonThing in room.things:
-		if thing == null or thing.kind != DungeonThing.Kind.SWITCH:
-			continue
-		for gate: DungeonThing in room.things:
-			if gate and gate.kind == DungeonThing.Kind.GATE and gate.circuit == thing.circuit:
-				draw_dashed_line(middle_of(thing.at), middle_of(gate.at), Color(DungeonThing.CIRCUIT_COLORS[thing.circuit], 0.8), 2.0 * unit, 6.0 * unit)
+	var things := room.things.filter(func(thing: DungeonThing) -> bool: return thing != null and thing.does() in ["switch", "gate", "carry"])
+	for thing: DungeonThing in things:
+		for other: DungeonThing in things:
+			if other.circuit == thing.circuit and (thing.does() == "switch" and other.does() == "gate" or thing.does() == "carry" and other.does() == "carry" and things.find(other) > things.find(thing)):
+				draw_dashed_line(middle_of(thing.at), middle_of(other.at), Color(DungeonLists.circuit_color(thing.circuit), 0.8), 2.0 * unit, 6.0 * unit)
 
 
 func _box(at: Vector2i) -> Rect2:

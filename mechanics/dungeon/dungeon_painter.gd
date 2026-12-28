@@ -1,140 +1,128 @@
 @tool
 class_name DungeonPainter
 ## Draws rooms and the things in them. The game and the editor use the same drawing.
+## Pictures and colors come from the look of the dungeon (DungeonLook) and from DungeonLists.
 
 const PICTURES := "res://mechanics/dungeon/pictures/"
-const FLOORS: Array[Texture2D] = [preload(PICTURES + "floor_1.svg"), preload(PICTURES + "floor_2.svg"), preload(PICTURES + "floor_3.svg")]
-const WALL := preload(PICTURES + "wall.svg")
-const WALL_FRONT := preload(PICTURES + "wall_front.svg")
-const PIT := preload(PICTURES + "pit.svg")
-const SPIKES_DOWN := preload(PICTURES + "spikes_down.svg")
-const SPIKES_UP := preload(PICTURES + "spikes_up.svg")
-const CHEST := preload(PICTURES + "chest.svg")
-const POT := preload(PICTURES + "pot.svg")
-const TORCH := preload(PICTURES + "torch.svg")
-const BRAZIER := preload(PICTURES + "brazier.svg")
-const STAIRS := preload(PICTURES + "stairs.svg")
-const START := preload(PICTURES + "start.svg")
-const KEY := preload(PICTURES + "key.svg")
-const CRACK := preload(PICTURES + "crack.svg")
-const SWITCH := preload(PICTURES + "switch.svg")
-const SWITCH_DOWN := preload(PICTURES + "switch_down.svg")
-const GATE := preload(PICTURES + "gate.svg")
-const ARROWS := preload(PICTURES + "arrows.svg")
-const SIGN := preload(PICTURES + "sign.svg")
 const ANYTHING := preload(PICTURES + "picture.svg")
+const START := preload(PICTURES + "start.svg")
 
 
 ## at: where the top left cell goes. open: the doors that lead somewhere; all others are drawn as wall.
-## broken: cracked walls that are gone.
-static func draw_room(on: CanvasItem, room: DungeonRoom, at: Vector2, cell: float, open: Array[Vector2i], look: DungeonDef = null, broken := {}) -> void:
-	var floor_color := look.floor_color if look else Color.WHITE
+## now: cells that have turned into something else. works: kinds of traps that are up right now. shakes: cells about to give way.
+static func draw_room(on: CanvasItem, room: DungeonRoom, at: Vector2, cell: float, open: Array[Vector2i], dungeon: DungeonDef = null, now := {}, works := {}, shakes := {}) -> void:
+	var look := DungeonLook.of(dungeon, room)
+	var kind_at := func(here: Vector2i) -> String:
+		return DungeonRoom.FLOOR if open.has(here) and room.cell(here) == DungeonRoom.WALL else now.get(here, room.cell(here))
 	for y in room.rows.size():
 		for x in room.rows[y].length():
 			var here := Vector2i(x, y)
+			var kind: String = kind_at.call(here)
+			if kind == DungeonRoom.NOTHING:
+				continue
 			# A hair larger, so that no lines show between the cells.
 			var box := Rect2(at + Vector2(here) * cell, Vector2(cell, cell)).grow(0.25)
-			var kind := room.cell(here)
-			if kind == DungeonRoom.WALL and open.has(here):
-				kind = DungeonRoom.FLOOR
-			elif kind == DungeonRoom.CRACKED and broken.has(here):
-				kind = DungeonRoom.FLOOR
-			match kind:
-				DungeonRoom.WALL, DungeonRoom.CRACKED:
-					var under := here + Vector2i.DOWN
-					var front := open.has(under) or broken.has(under) or not room.cell(under) in [DungeonRoom.WALL, DungeonRoom.CRACKED, DungeonRoom.NOTHING]
-					draw_wall(on, box, front, look)
-					if kind == DungeonRoom.CRACKED:
-						on.draw_texture_rect(CRACK, box, false)
-				DungeonRoom.PIT:
-					on.draw_texture_rect(look.pit_picture if look and look.pit_picture else PIT, box, false, floor_color)
-				DungeonRoom.FLOOR, DungeonRoom.SPIKES:
-					on.draw_texture_rect(look.floor_picture if look and look.floor_picture else _floor(here), box, false, floor_color)
-					if kind == DungeonRoom.SPIKES:
-						on.draw_texture_rect(SPIKES_DOWN, box, false)
-					# The wall above throws a shadow.
-					if room.cell(here + Vector2i.UP) == DungeonRoom.WALL and not open.has(here + Vector2i.UP) and not open.has(here):
-						on.draw_rect(Rect2(box.position, Vector2(box.size.x, cell * 0.22)), Color(0, 0, 0, 0.28))
+			var rules := DungeonLists.cell(kind)
+			if shakes.has(here):
+				draw_ground(on, box, "pit", look, here, false)
+				box.position += Vector2(randf_range(-0.04, 0.04), randf_range(-0.04, 0.04)) * cell
+			var below: String = kind_at.call(here + Vector2i.DOWN)
+			draw_ground(on, box, rules["looks"], look, here, below != DungeonRoom.NOTHING and DungeonLists.cell(below)["looks"] != "wall")
+			draw_cell(on, box, rules, here, works.has(kind))
+			# The wall above throws a shadow.
+			if rules["looks"] == "floor" and room.cell(here + Vector2i.UP) == DungeonRoom.WALL and not open.has(here + Vector2i.UP) and not open.has(here):
+				on.draw_rect(Rect2(box.position, Vector2(box.size.x, cell * look.shadow_high)), look.shadow)
 
 
-## front: the side of the wall can be seen, because there is floor below it.
-static func draw_wall(on: CanvasItem, box: Rect2, front: bool, look: DungeonDef = null) -> void:
-	var own := (look.wall_front_picture if front else look.wall_picture) if look else null
-	var usual := WALL_FRONT if front else WALL
-	on.draw_texture_rect(own if own else usual, box, false, look.wall_color if look else Color.WHITE)
+## What lies below the picture of a cell. front: the side of a wall can be seen, because there is floor below it.
+static func draw_ground(on: CanvasItem, box: Rect2, looks: String, look: DungeonLook, here: Vector2i, front: bool) -> void:
+	match looks:
+		"wall":
+			draw_wall(on, box, front, look)
+		"pit":
+			if look.pit:
+				on.draw_texture_rect(look.pit, box, false, look.pit_color)
+		"floor":
+			var picture := look.floor_at(here)
+			if picture:
+				on.draw_texture_rect(picture, box, false, look.floor_color)
 
 
-## Mostly the plain one, here and there another.
-static func _floor(at: Vector2i) -> Texture2D:
-	var number := absi((at.x * 73856093) ^ (at.y * 19349663)) / 8 % 9
-	return FLOORS[number if number < FLOORS.size() else 0]
+## The picture of the kind itself: spikes, a crack, lava.
+static func draw_cell(on: CanvasItem, box: Rect2, rules: Dictionary, here := Vector2i.ZERO, works := false) -> void:
+	var picture: Texture2D = rules["picture"]
+	if rules["picture_2"] and absi((here.x * 73856093) ^ (here.y * 19349663)) / 8 % 4 == 1:
+		picture = rules["picture_2"]
+	for each: Texture2D in [picture, rules["picture_up"] if works else null]:
+		if each == null:
+			continue
+		if rules["turned"]:
+			on.draw_set_transform(box.get_center(), deg_to_rad(rules["turned"]))
+			on.draw_texture_rect(each, Rect2(-box.size / 2.0, box.size), false, rules["color"])
+			on.draw_set_transform(Vector2.ZERO)
+		else:
+			on.draw_texture_rect(each, box, false, rules["color"])
 
 
-## A thing in its cell. at: the middle of the cell.
+static func draw_wall(on: CanvasItem, box: Rect2, front: bool, look: DungeonLook) -> void:
+	var picture := look.wall_front if front else look.wall
+	if picture:
+		on.draw_texture_rect(picture, box, false, look.wall_color)
+
+
+## A thing in its cell, as the editor shows it. at: the middle of the cell.
 static func draw_thing(on: CanvasItem, room: DungeonRoom, thing: DungeonThing, at: Vector2, cell: float) -> void:
 	var color := Color(1, 1, 1, 1.0 if thing.chance >= 1.0 else 0.6)
-	if thing.kind == DungeonThing.Kind.ENEMY:
+	if thing.does() == "enemy":
 		var enemy := EnemyDef.read(thing.enemy)
 		if enemy and enemy.picture:
-			draw_figure(on, enemy.picture, at + Vector2(0, cell * 0.36), enemy.tall * cell / DungeonRoom.CELL, color)
+			draw_figure(on, enemy.picture, at + Vector2(0, cell * 0.36), enemy.tall * cell / DungeonRoom.CELL, color, thing.flipped)
 		else:
 			on.draw_circle(at, cell * 0.3, Color("#c0483f") * color)
 		return
-	var box := Rect2(at - Vector2(cell, cell) / 2.0, Vector2(cell, cell))
-	match thing.kind:
-		DungeonThing.Kind.PICTURE:
-			if thing.picture:
-				draw_picture(on, thing, at, cell, color)
-			else:
-				on.draw_texture_rect(ANYTHING, box, false, color)
-			return
-		DungeonThing.Kind.SWITCH:
-			on.draw_texture_rect(SWITCH, box, false, DungeonThing.CIRCUIT_COLORS[thing.circuit] * color)
-			return
-		DungeonThing.Kind.GATE:
-			on.draw_texture_rect(GATE, box, false, DungeonThing.CIRCUIT_COLORS[thing.circuit] * color)
-			return
-		DungeonThing.Kind.ARROWS:
-			draw_arrows(on, at, cell, room.arrow_way(thing.at), color)
-			return
-	var picture := picture_of(thing.kind, room.cell(thing.at) == DungeonRoom.WALL)
-	on.draw_texture_rect(picture, Rect2(at - Vector2(cell, cell) / 2.0, Vector2(cell, cell)), false, color)
+	draw_kind(on, thing, at, cell, room.cell(thing.at) == DungeonRoom.WALL, room.arrow_way(thing.at) if thing.rules()["where"] == "wall" else Vector2i.ZERO, false, color)
 
 
-static func picture_of(kind: DungeonThing.Kind, on_wall := false) -> Texture2D:
-	match kind:
-		DungeonThing.Kind.CHEST:
-			return CHEST
-		DungeonThing.Kind.POT:
-			return POT
-		DungeonThing.Kind.TORCH:
-			return TORCH if on_wall else BRAZIER
-		DungeonThing.Kind.STAIRS:
-			return STAIRS
-		DungeonThing.Kind.SWITCH:
-			return SWITCH
-		DungeonThing.Kind.GATE:
-			return GATE
-		DungeonThing.Kind.ARROWS:
-			return ARROWS
-		DungeonThing.Kind.SIGN:
-			return SIGN
-		DungeonThing.Kind.PICTURE:
-			return ANYTHING
-	return START
+## Everything that is no enemy. way: it looks this way out of its wall. done: opened, pressed, open.
+static func draw_kind(on: CanvasItem, thing: DungeonThing, at: Vector2, cell: float, on_wall := false, way := Vector2i.ZERO, done := false, color := Color.WHITE) -> void:
+	var rules := thing.rules()
+	color *= rules["color"] * thing.color
+	if thing.does() == "picture" and thing.picture:
+		draw_picture(on, thing, at, cell, color)
+		return
+	if thing.does() in ["switch", "gate", "carry"]:
+		color *= DungeonLists.circuit_color(thing.circuit)
+	var picture := picture_of(thing.kind, on_wall, done)
+	if thing.picture and not done:
+		picture = thing.picture
+	var side := Vector2(cell, cell) * float(rules["size"])
+	if picture.get_width() != picture.get_height():
+		# Not every picture is a square.
+		side.x *= float(picture.get_width()) / picture.get_height()
+	# Large ones still stand on their cell.
+	var middle := at if thing.flat or rules["flat"] or on_wall else at + Vector2(0, (cell - side.y) / 2.0)
+	var turn := Vector2(way).angle() - PI / 2.0 if way else 0.0
+	if turn or thing.flipped:
+		on.draw_set_transform(middle, turn, Vector2(-1 if thing.flipped else 1, 1))
+		on.draw_texture_rect(picture, Rect2(-side / 2.0, side), false, color)
+		on.draw_set_transform(Vector2.ZERO)
+	else:
+		on.draw_texture_rect(picture, Rect2(middle - side / 2.0, side), false, color)
+
+
+static func picture_of(kind: String, on_wall := false, done := false) -> Texture2D:
+	var rules := DungeonLists.thing(kind)
+	if done and rules["picture_done"]:
+		return rules["picture_done"]
+	if on_wall and rules["picture_wall"]:
+		return rules["picture_wall"]
+	return rules["picture"] if rules["picture"] else ANYTHING
 
 
 ## A picture of the maker: flat ones fill their cell, the others stand on it.
 static func draw_picture(on: CanvasItem, thing: DungeonThing, at: Vector2, cell: float, color := Color.WHITE) -> void:
 	var tall := thing.tall * cell
-	draw_figure(on, thing.picture, at + Vector2(0, tall / 2.0 if thing.flat else cell * 0.45), tall, color)
-
-
-## The hole looks into the room.
-static func draw_arrows(on: CanvasItem, at: Vector2, cell: float, way: Vector2i, color := Color.WHITE) -> void:
-	on.draw_set_transform(at, Vector2(way).angle() - PI / 2.0)
-	on.draw_texture_rect(ARROWS, Rect2(-Vector2(cell, cell) / 2.0, Vector2(cell, cell)), false, color)
-	on.draw_set_transform(Vector2.ZERO)
+	draw_figure(on, thing.picture, at + Vector2(0, tall / 2.0 if thing.flat else cell * 0.45), tall, color, thing.flipped)
 
 
 ## feet: middle of the lower edge.

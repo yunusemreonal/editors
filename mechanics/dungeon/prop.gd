@@ -1,21 +1,22 @@
 extends Node2D
-## A chest, pot, torch, sign, picture or the stairs.
+## Everything in a room that is no enemy, switch, gate or trap: a chest, pot, torch, sign, picture, portal or the stairs.
 
-const OPEN := preload("pictures/chest_open.svg")
-const LIGHT := preload("light.tres")
+const Light := preload("dungeon_light.gd")
 const Pickup := preload("pickup.gd")
-const SIDE := Vector2(DungeonRoom.CELL, DungeonRoom.CELL)
 
 var thing: DungeonThing
-## The key in this chest; 0: none.
-var key := 0
+## The key in this chest; "": none.
+var key := ""
 
 var _dungeon: Dungeon
 var _room := -1
 var _on_wall := false
+var _rules := {}
+var _does := ""
 var _done := false
-var _is_read := false
-var _light: PointLight2D
+var _is_near := false
+## Seconds until it can be used again.
+var _rests := 0.0
 
 
 func set_up(dungeon: Dungeon, what: DungeonThing, room: int, on_wall: bool) -> void:
@@ -23,94 +24,131 @@ func set_up(dungeon: Dungeon, what: DungeonThing, room: int, on_wall: bool) -> v
 	thing = what
 	_room = room
 	_on_wall = on_wall
-	if thing.kind == DungeonThing.Kind.STAIRS:
+	_rules = thing.rules()
+	_does = thing.does()
+	if thing.flat or _rules["flat"]:
 		z_index = -8
-	elif thing.kind == DungeonThing.Kind.PICTURE:
-		if thing.flat:
-			z_index = -8
-		if thing.solid:
-			var body := StaticBody2D.new()
-			body.collision_layer = Dungeon.WALLS
-			var shape := CollisionShape2D.new()
-			var box := RectangleShape2D.new()
-			box.size = SIDE * 0.84
-			shape.shape = box
-			body.add_child(shape)
-			add_child(body)
-			dungeon.set_solid(dungeon.plan.places[room].at + what.at)
-	elif thing.kind == DungeonThing.Kind.POT:
+	if thing.is_solid():
+		dungeon.put_in_the_way(self, dungeon.plan.places[room].at + what.at)
+	if _does == "breaks":
 		add_to_group("breakable")
-	elif thing.kind == DungeonThing.Kind.TORCH:
-		_light = PointLight2D.new()
-		_light.texture = LIGHT
-		_light.color = Color(1.0, 0.72, 0.4)
-		_light.energy = 0.75
-		add_child(_light)
+	var light := Light.of(_rules, dungeon.look_of(room))
+	if light:
+		add_child(light)
+	set_physics_process(_does in ["chest", "sign", "stairs", "carry"])
 
 
 func _draw() -> void:
-	if thing.kind == DungeonThing.Kind.PICTURE:
-		if thing.picture:
-			DungeonPainter.draw_picture(self, thing, Vector2.ZERO, DungeonRoom.CELL)
-		return
-	var picture := OPEN if _done else DungeonPainter.picture_of(thing.kind, _on_wall)
-	draw_texture_rect(picture, Rect2(-SIDE / 2.0, SIDE), false)
+	DungeonPainter.draw_kind(self, thing, Vector2.ZERO, DungeonRoom.CELL, _on_wall, Vector2i.ZERO, _done)
+	if _does == "chest" and not _done and thing.price() > 0:
+		var font := ThemeDB.fallback_font
+		var text := str(thing.price())
+		var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		draw_string_outline(font, Vector2(-wide / 2.0, 34), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 5, Color("#2b2130"))
+		draw_string(font, Vector2(-wide / 2.0, 34), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("#f2c94c"))
 
 
-func _physics_process(_delta: float) -> void:
-	if _light:
-		_light.energy = 0.75 + sin(Time.get_ticks_msec() / 90.0 + position.x) * 0.05
-		return
-	if _done or not visible or thing.kind in [DungeonThing.Kind.POT, DungeonThing.Kind.PICTURE]:
+func _physics_process(delta: float) -> void:
+	if _rests > 0.0:
+		_rests -= delta
+		if _rests <= 0.0:
+			_done = false
+			queue_redraw()
+	if _done or not visible:
 		return
 	var hero := _dungeon.player()
-	if thing.kind == DungeonThing.Kind.SIGN:
-		# Once each time the player comes near.
-		var near := hero != null and hero.global_position.distance_to(global_position) < 52.0
-		if near and not _is_read:
-			_dungeon.message.emit(thing.text)
-		_is_read = near
-		return
-	if hero == null or hero.global_position.distance_to(global_position) > (30.0 if thing.kind == DungeonThing.Kind.CHEST else 18.0):
-		return
-	if thing.kind == DungeonThing.Kind.STAIRS:
-		_dungeon.leave()
-	elif not _dungeon.is_fight(_room):
-		open()
+	# Somebody has to stand beside what is in the way.
+	var far: float = _rules["near"] + (24.0 if thing.is_solid() else 0.0)
+	var near := hero != null and hero.global_position.distance_to(global_position) <= far
+	var came := near and not _is_near
+	_is_near = near
+	match _does:
+		"sign":
+			# Once each time the player comes near.
+			if came:
+				Sounds.play(_rules["sound"])
+				_dungeon.message.emit(thing.text)
+		"stairs":
+			if near:
+				_dungeon.leave()
+		"carry":
+			if came:
+				_dungeon.carry(self, _room)
+		"chest":
+			if near and not (_rules["calm"] and _dungeon.is_fight(_room)) and _is_paid(came):
+				open()
+
+
+## Has the player what it needs? came: it is said only once.
+func _is_paid(came: bool) -> bool:
+	if _rules["needs"] and not _dungeon.keys.has(_rules["needs"]):
+		if came:
+			_dungeon.happens("needs_key", MadeLists.title(DungeonLists.LOCKS, _rules["needs"]))
+		return false
+	if thing.price() > Game.coins:
+		if came:
+			_dungeon.happens("too_dear", thing.price())
+		return false
+	# Something that costs is bought only by going there on purpose.
+	return thing.price() <= 0 or came
+
+
+## For a portal: the player arrives here, and does not go back at once.
+func arrive() -> void:
+	_is_near = true
+	_rests = maxf(_rules["again"], 0.0)
+	_done = _rests > 0.0
+	queue_redraw()
 
 
 func open() -> void:
 	_done = true
+	_rests = _rules["again"]
+	Game.coins -= thing.price()
+	if _rules["needs"]:
+		_dungeon.use_key(_rules["needs"])
 	queue_redraw()
-	Sounds.play("chest")
+	Sounds.play(_rules["sound"])
+	_give()
+	if key:
+		_dungeon.take_key(key)
+		key = ""
+
+
+func _give() -> void:
 	var texts := PackedStringArray()
 	var all := ValueList.list()
 	for change in thing.gives:
 		if change == null:
 			continue
-		if change.value.begins_with(ValueList.ITEM):
-			var item := change.value.trim_prefix(ValueList.ITEM)
-			Gear.give(item, int(change.applied(Gear.count(item))) - Gear.count(item))
-		else:
-			Game.set(change.value, change.applied(Game.get(change.value)))
+		_dungeon.change_value(change)
 		texts.append(ValueList.change_text(change, all))
 	Game.health = mini(Game.health, int(Gear.value("max_health")))
 	if texts:
 		_dungeon.message.emit("   ".join(texts))
-	if key:
-		_dungeon.take_key(key)
 
 
-## Hit by the sword.
-func break_it() -> void:
-	if _done:
+## Hit by the weapon ("weapon") or by an explosion ("blast").
+func break_it(by := "weapon") -> void:
+	if _done or not _rules["by"] in [by, "both"]:
 		return
 	_done = true
-	Sounds.play("pot")
+	Sounds.play(_rules["sound"])
+	_give()
 	var dice := randf()
-	var heart: float = Gear.value("pot_heart_chance")
-	if dice < heart:
-		Pickup.drop(_dungeon, "heart", position)
-	elif dice < heart + float(Gear.value("pot_coin_chance")):
-		Pickup.drop(_dungeon, "coin", position)
+	var first := _chance("leaves")
+	if dice < first:
+		Pickup.drop(_dungeon, _rules["leaves"], position)
+	elif dice < first + _chance("or_leaves"):
+		Pickup.drop(_dungeon, _rules["or_leaves"], position)
+	if thing.is_solid():
+		_dungeon.set_solid(Dungeon.cell_of(position), false)
+	if _rules["blast"] > 0.0:
+		_dungeon.explode(position, _rules)
 	queue_free()
+
+
+func _chance(what: String) -> float:
+	if _rules[what] == "":
+		return 0.0
+	return float(Gear.value(_rules[what + "_as"])) if _rules[what + "_as"] else _rules[what + "_chance"] / 100.0

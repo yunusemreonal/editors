@@ -13,11 +13,10 @@ const EnemyScene := preload("res://mechanics/enemies/enemy.tscn")
 const Door := preload("door.gd")
 const RoomView := preload("room_view.gd")
 const Prop := preload("prop.gd")
-const Spikes := preload("spikes.gd")
 const Switch := preload("switch.gd")
 const Gate := preload("gate.gd")
 const ArrowTrap := preload("arrow_trap.gd")
-const CrackedWall := preload("cracked_wall.gd")
+const LooseCell := preload("loose_cell.gd")
 const FightView := preload("res://mechanics/battle/fight_view.gd")
 ## Set by the "In the game" buttons of the editor.
 const TRY := "TRY_DUNGEON"
@@ -25,9 +24,11 @@ const TRY_ROOM := "TRY_ROOM"
 const TRY_NUMBER := "TRY_NUMBER"
 const TRY_ENEMY := "TRY_ENEMY"
 const TRY_PLACE := "TRY_PLACE"
-## Layers of the bodies: walls stop everybody, pits only those who walk.
+## Layers of the bodies: walls stop everybody, pits only those who walk, holes only enemies who walk.
 const WALLS := 1
 const PITS := 2
+const HOLES := 4
+const WAYS := {"up": Vector2.UP, "right": Vector2.RIGHT, "down": Vector2.DOWN, "left": Vector2.LEFT}
 
 ## The dungeon it begins with: a file of res://dungeons/ without ".tres".
 @export var first := ""
@@ -38,8 +39,8 @@ var def: DungeonDef
 var plan: DungeonPlan
 ## The room the player is in.
 var here := -1
-## Colors of the keys the player has.
-var keys: Array[int] = []
+## Keys the player has, from DungeonLists.LOCKS. The same one can be there more than once if it is used up.
+var keys: Array[String] = []
 
 var _views: Array[RoomView] = []
 var _doors: Array[Door] = []
@@ -54,16 +55,27 @@ var _leaving := false
 var fight := Fight.new()
 ## Pictures that nobody holds are gone right after they were drawn.
 var _held := []
+## Cells that have turned into something else.
+var _changed: Dictionary[Vector2i, String] = {}
+## Who was hurt by the floor -> seconds until it can happen again.
+var _burnt := {}
+## The last place where the player stood on firm ground.
+var _firm := Vector2.ZERO
+var _music := AudioStreamPlayer.new()
 
 
 func _ready() -> void:
 	y_sort_enabled = true
 	fight.is_blocked = is_blocked
-	fight.colors = Game.damage_kinds
 	fight.summoned.connect(_on_summoned)
 	fight.told.connect(message.emit)
+	fight.plays.connect(play_at)
+	fight.changes.connect(change_value)
+	fight.blasted.connect(_on_blasted)
 	fight.heard.connect(func(sound: String) -> void: Sounds.play(sound))
-	fight.foe_hurt.connect(func(_foe: EnemyBrain, _damage: int) -> void: Sounds.play("enemy_hurt"))
+	fight.foe_hurt.connect(func(foe: EnemyBrain, _damage: int) -> void:
+		if foe.def.sound_hurt == null:
+			Sounds.play("enemy_hurt"))
 	Gear.powers_used.connect(_on_powers_used)
 	_held = [EffectDef.all(), EnemyDef.all()]
 	if OS.has_environment(TRY_NUMBER):
@@ -76,6 +88,44 @@ func _ready() -> void:
 		go_to(OS.get_environment(TRY) if OS.has_environment(TRY) else first)
 		if OS.has_environment(TRY_PLACE):
 			_begin_at(int(OS.get_environment(TRY_PLACE)))
+
+
+## Something from DungeonLists.MOMENTS: its sound, and its words. with: a name or a number for them.
+func happens(moment: String, with: Variant = null) -> void:
+	Sounds.play(MadeLists.value(DungeonLists.MOMENTS, moment, "sound"))
+	var text: String = MadeLists.value(DungeonLists.MOMENTS, moment, "text")
+	if text:
+		message.emit(text % with if with != null and (text.contains("%s") or text.contains("%d")) else text)
+
+
+## How a room looks.
+func look_of(room: int) -> DungeonLook:
+	return DungeonLook.of(def, plan.rooms[room] if room >= 0 and room < plan.rooms.size() else null)
+
+
+## A sound that belongs to a place.
+func play_at(sound: AudioStream, at: Vector2) -> void:
+	var voice := AudioStreamPlayer2D.new()
+	voice.stream = sound
+	voice.position = at
+	voice.finished.connect(voice.queue_free)
+	add_child(voice)
+	voice.play()
+
+
+## Changes a value of the game or what is in the bag.
+func change_value(change: ValueChange) -> void:
+	if change.value.begins_with(ValueList.ITEM):
+		var item := change.value.trim_prefix(ValueList.ITEM)
+		Gear.give(item, int(change.applied(Gear.count(item), Gear.read)) - Gear.count(item))
+	elif change.value in Game:
+		Game.set(change.value, change.applied(Game.get(change.value), Gear.read))
+
+
+## Is this enemy there at all, as the game is now?
+func is_wanted(enemy_def: EnemyDef) -> bool:
+	return ValueCheck.all_hold(enemy_def.checks, func(key: String) -> Variant:
+		return Gear.count(key.trim_prefix(ValueList.ITEM)) if key.begins_with(ValueList.ITEM) else Gear.read(key) if key.contains(":") else Game.get(key))
 
 
 func player() -> Node2D:
@@ -125,7 +175,7 @@ func _build_arena(key: String) -> void:
 	for i in 9:
 		room.rows.append("#" + ".".repeat(13) + "#")
 	room.rows.append("#".repeat(15))
-	for put: Array in [[DungeonThing.Kind.START, Vector2i(7, 8)], [DungeonThing.Kind.ENEMY, Vector2i(7, 3)], [DungeonThing.Kind.TORCH, Vector2i(1, 1)], [DungeonThing.Kind.TORCH, Vector2i(13, 1)], [DungeonThing.Kind.TORCH, Vector2i(1, 9)], [DungeonThing.Kind.TORCH, Vector2i(13, 9)]]:
+	for put: Array in [["start", Vector2i(7, 8)], ["enemy", Vector2i(7, 3)], ["torch", Vector2i(1, 1)], ["torch", Vector2i(13, 1)], ["torch", Vector2i(1, 9)], ["torch", Vector2i(13, 9)]]:
 		var thing := DungeonThing.new()
 		thing.kind = put[0]
 		thing.at = put[1]
@@ -140,12 +190,15 @@ func _build_arena(key: String) -> void:
 
 func build(new_def: DungeonDef, places: Array[DungeonPlace], shelf: RoomShelf = null) -> void:
 	for child in get_children():
-		remove_child(child)
-		child.queue_free()
+		if child != _music:
+			remove_child(child)
+			child.queue_free()
 	_views.clear()
 	_doors.clear()
 	_shut.clear()
 	_open.clear()
+	_changed.clear()
+	_burnt.clear()
 	keys.clear()
 	fight.clear()
 	for on_floor: bool in [true, false]:
@@ -177,8 +230,12 @@ func build(new_def: DungeonDef, places: Array[DungeonPlace], shelf: RoomShelf = 
 		if hero.has_method("arrived"):
 			hero.arrived()
 		hero.fight = fight
+		hero.dungeon = self
+		_firm = hero.global_position
 		fight.set_hero(hero.brain)
-	message.emit(def.name if def.resource_path else "")
+	if def.resource_path:
+		happens("enters", def.says if def.says else def.name)
+	_play_music()
 
 
 ## One body for all walls and one for all pits; neighboring cells become one long shape.
@@ -193,30 +250,42 @@ func _build_walls() -> void:
 		grid.offset = Vector2(CELL, CELL) / 2.0
 		grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
 		grid.update()
-	var walls := StaticBody2D.new()
-	walls.collision_layer = WALLS
-	add_child(walls)
-	var pits := StaticBody2D.new()
-	pits.collision_layer = PITS
-	add_child(pits)
+	var bodies := {}
+	for each: int in [WALLS, PITS, HOLES]:
+		bodies[each] = StaticBody2D.new()
+		bodies[each].collision_layer = each
+		add_child(bodies[each])
 	for y in range(area.position.y, area.end.y):
 		var from := area.position.x
-		var before := ""
+		var before := 0
 		for x in range(area.position.x, area.end.x + 1):
-			var kind := kind_at(Vector2i(x, y)) if x < area.end.x else ""
+			var layer := 0
 			if x < area.end.x:
-				var solid := kind == DungeonRoom.WALL or kind == DungeonRoom.NOTHING
-				_walk.set_point_solid(Vector2i(x, y), solid or kind == DungeonRoom.PIT)
-				_fly.set_point_solid(Vector2i(x, y), solid)
-				if kind == DungeonRoom.SPIKES:
-					_walk.set_point_weight_scale(Vector2i(x, y), 5.0)
-			if kind != before:
-				if before == DungeonRoom.WALL:
-					_add_shape(walls, Rect2i(from, y, x - from, 1))
-				elif before == DungeonRoom.PIT:
-					_add_shape(pits, Rect2i(from, y, x - from, 1))
+				var kind := kind_at(Vector2i(x, y))
+				var rules := DungeonLists.cell(kind) if kind else {}
+				# Cells that can change have a body of their own.
+				layer = WALLS if rules.is_empty() else layer_of(rules)
+				_grid_cell(Vector2i(x, y), rules)
+				if rules.is_empty() or rules["loose"]:
+					layer = 0
+			if layer != before:
+				if before:
+					_add_shape(bodies[before], Rect2i(from, y, x - from, 1))
 				from = x
-				before = kind
+				before = layer
+
+
+## What a kind of cell stops: WALLS, PITS, HOLES or nothing (0).
+static func layer_of(rules: Dictionary) -> int:
+	return WALLS if rules["blocks"] == "all" else PITS if rules["blocks"] == "walkers" else HOLES if rules["back"] else 0
+
+
+## For looking for a way.
+func _grid_cell(cell: Vector2i, rules: Dictionary) -> void:
+	var solid: bool = rules.is_empty() or rules["blocks"] == "all"
+	_fly.set_point_solid(cell, solid)
+	_walk.set_point_solid(cell, solid or not rules["walkable"])
+	_walk.set_point_weight_scale(cell, 1.0 if rules.is_empty() else rules["avoid"])
 
 
 func _add_shape(body: StaticBody2D, cells: Rect2i) -> void:
@@ -232,46 +301,47 @@ func _build_room(i: int) -> void:
 	var place := plan.places[i]
 	var room := plan.rooms[i]
 	var view := RoomView.new()
-	view.set_up(room, plan.open_doors(i), def)
+	view.set_up(self, room, plan.open_doors(i))
 	view.position = Vector2(place.at * CELL)
 	add_child(view)
 	_views.append(view)
 	view.number = i
 	for cell in room.cells():
-		if room.cell(cell) == DungeonRoom.SPIKES:
-			var spikes := Spikes.new()
-			spikes.position = middle(cell)
-			view.add_child(spikes)
-		elif room.cell(cell) == DungeonRoom.CRACKED:
-			var wall := CrackedWall.new()
-			wall.set_up(self, view, cell, place.at + cell)
-			add_child(wall)
+		if DungeonLists.cell(room.cell(cell))["loose"]:
+			var loose := LooseCell.new()
+			loose.set_up(self, view, cell, place.at + cell, room.cell(cell))
+			add_child(loose)
 	for thing: DungeonThing in room.things:
 		if thing == null or randf() > thing.chance:
 			continue
-		if thing.kind == DungeonThing.Kind.ENEMY:
+		var does := thing.does()
+		if does == "enemy":
 			var enemy_def := EnemyDef.read(thing.enemy)
+			if enemy_def and not is_wanted(enemy_def):
+				continue
 			if enemy_def and thing.wave <= 1:
 				add_enemy(enemy_def, middle(place.at + thing.at), i)
 			elif enemy_def:
 				view.waiting.append(thing)
-		elif thing.kind in [DungeonThing.Kind.SWITCH, DungeonThing.Kind.GATE, DungeonThing.Kind.ARROWS]:
-			var made: Node2D = Switch.new() if thing.kind == DungeonThing.Kind.SWITCH else Gate.new() if thing.kind == DungeonThing.Kind.GATE else ArrowTrap.new()
+		elif does in ["switch", "gate", "shoots"]:
+			var made: Node2D = Switch.new() if does == "switch" else Gate.new() if does == "gate" else ArrowTrap.new()
 			made.set_up(self, thing, i)
 			made.position = middle(place.at + thing.at)
 			add_child(made)
 			made.visible = false
 			view.things.append(made)
-			if thing.kind == DungeonThing.Kind.SWITCH:
+			if does == "switch":
 				view.switches.append(made)
-		elif thing.kind != DungeonThing.Kind.START:
+		elif does != "start":
 			var prop := Prop.new()
 			prop.set_up(self, thing, i, room.cell(thing.at) == DungeonRoom.WALL)
 			prop.position = middle(place.at + thing.at)
 			prop.visible = false
 			add_child(prop)
-			if thing.kind == DungeonThing.Kind.CHEST and place.key and thing.at == room.key_cell():
+			if does == "chest" and place.key and thing.at == room.key_cell():
 				prop.key = place.key
+			elif does == "carry":
+				view.portals.append(prop)
 			view.things.append(prop)
 	if place.key and room.thing_at(room.key_cell()) == null and not room.closes:
 		add_child(_key(i))
@@ -308,6 +378,9 @@ func _next_wave(room: int) -> void:
 	if not view.enemies.is_empty() or view.waiting.is_empty():
 		return
 	var now: int = view.waiting.map(func(thing: DungeonThing) -> int: return thing.wave).min()
+	if view.seen and view.has_meta("fought"):
+		happens("wave")
+	view.set_meta("fought", true)
 	for thing in view.waiting.duplicate():
 		if thing.wave == now:
 			view.waiting.erase(thing)
@@ -316,12 +389,14 @@ func _next_wave(room: int) -> void:
 		enemy.wake()
 
 
-## Is a gate of this color open in this room? 0: when all enemies are dead.
-func is_gate_open(room: int, circuit: int) -> bool:
-	if circuit == 0:
+## Is a gate of this color open in this room?
+func is_gate_open(room: int, circuit: String) -> bool:
+	var when: String = DungeonLists.whole(DungeonLists.CIRCUITS, circuit)["when"]
+	if when == "dead":
 		return _views[room].seen and not is_fight(room)
 	var mine := _views[room].switches.filter(func(one: Node) -> bool: return one.thing.circuit == circuit)
-	return not mine.is_empty() and mine.all(func(one: Node) -> bool: return one.is_down)
+	var down := func(one: Node) -> bool: return one.is_down
+	return mine.any(down) if when == "one" else not mine.is_empty() and mine.all(down)
 
 
 func _key(room: int) -> Node2D:
@@ -351,16 +426,14 @@ func kind_at(cell: Vector2i) -> String:
 		return DungeonRoom.NOTHING
 	if _open.has(cell):
 		return DungeonRoom.FLOOR
-	var kind := plan.rooms[owner_number].cell(cell - plan.places[owner_number].at)
-	# As long as a cracked wall stands, its cell is shut.
-	return DungeonRoom.FLOOR if kind == DungeonRoom.CRACKED else kind
+	return _changed.get(cell, plan.rooms[owner_number].cell(cell - plan.places[owner_number].at))
 
 
 ## Nothing can be seen or shot through walls and shut doors.
 func is_blocked(at: Vector2) -> bool:
 	var cell := cell_of(at)
 	var kind := kind_at(cell)
-	return kind == DungeonRoom.WALL or kind == DungeonRoom.NOTHING or _shut.has(cell)
+	return kind == DungeonRoom.NOTHING or _shut.has(cell) or DungeonLists.cell(kind)["sight"]
 
 
 func sees(from: Vector2, to: Vector2) -> bool:
@@ -378,7 +451,10 @@ func is_free_way(from: Vector2, to: Vector2, flies: bool) -> bool:
 	for i in parts:
 		var at := from.lerp(to, (i + 1.0) / parts)
 		for edge: Vector2 in [at + side, at - side]:
-			if is_blocked(edge) or (not flies and kind_at(cell_of(edge)) in [DungeonRoom.PIT, DungeonRoom.SPIKES]):
+			if is_blocked(edge):
+				return false
+			var rules := DungeonLists.cell(kind_at(cell_of(edge)))
+			if rules["blocks"] == "all" or not flies and (not rules["walkable"] or rules["avoid"] > 1.0):
 				return false
 	return true
 
@@ -410,12 +486,155 @@ func set_shut(cells: Array[Vector2i], shut: bool) -> void:
 		_fly.set_point_solid(cell, shut)
 
 
+## A cell has turned into something else (or is asked for the first time).
+func cell_changed(cell: Vector2i, key: String) -> void:
+	_changed[cell] = key
+	_grid_cell(cell, DungeonLists.cell(key))
+
+
+## Somebody who can break the floor is standing there.
+func is_somebody_at(cell: Vector2i) -> bool:
+	var hero := player()
+	if hero and cell_of(to_local(hero.global_position)) == cell and hero.brain.state != HeroBrain.State.DODGE:
+		return true
+	return get_tree().get_nodes_in_group("enemies").any(func(enemy: Node2D) -> bool: return enemy.visible and not enemy.brain.def.flies and cell_of(enemy.position) == cell)
+
+
+# --- What the floor does ------------------------------------------------------
+
+
+## Does a trap that rests in between work right now?
+func is_working(rules: Dictionary) -> bool:
+	var rests := DungeonLists.number(rules, "rests", Gear.value)
+	if rests <= 0.0:
+		return true
+	var works := DungeonLists.number(rules, "works", Gear.value)
+	return fmod(Time.get_ticks_msec() / 1000.0, maxf(rests + works, 0.1)) > rests
+
+
+## The record of what somebody is standing on; empty in the dark.
+func ground_at(at: Vector2) -> Dictionary:
+	var kind := kind_at(cell_of(at))
+	return DungeonLists.cell(kind) if kind else {}
+
+
+## How somebody who wants to walk like this really moves here. before: how they moved a moment ago.
+func walk_on(wish: Vector2, before: Vector2, at: Vector2, delta: float) -> Vector2:
+	var ground := ground_at(at)
+	if ground.is_empty():
+		return wish
+	var result: Vector2 = wish * ground["speed"]
+	if ground["slides"] > 0.0:
+		result = before.lerp(result, clampf(delta * lerpf(14.0, 1.2, ground["slides"]), 0.0, 1.0))
+	if ground["moves"]:
+		result += WAYS[ground["way"]] * ground["moves"]
+	return result
+
+
+## Lava, spikes, poison, holes.
+func _step_ground(delta: float) -> void:
+	for who: Object in _burnt.keys():
+		_burnt[who] -= delta
+		if _burnt[who] <= 0.0:
+			_burnt.erase(who)
+	var hero := player()
+	if hero and hero.brain.health > 0:
+		var at := to_local(hero.global_position)
+		var ground := ground_at(at)
+		if ground.is_empty():
+			return
+		if ground["safe"] and not _shut.has(cell_of(at)):
+			_firm = hero.global_position
+		if ground["back"]:
+			if hero.brain.state != HeroBrain.State.DODGE:
+				_fall(hero, ground)
+		elif ground["who"] != "enemies":
+			_hurt_by_ground(hero.brain, ground)
+	for enemy: Node2D in get_tree().get_nodes_in_group("enemies"):
+		if enemy.visible and not enemy.brain.def.flies and not enemy.is_dead():
+			var ground := ground_at(enemy.position)
+			if ground and ground["who"] != "player":
+				_hurt_by_ground(enemy.brain, ground)
+
+
+func _hurt_by_ground(who: RefCounted, ground: Dictionary) -> void:
+	var damage := DungeonLists.number(ground, "hurts", Gear.value)
+	if damage <= 0.0 and ground["effect"] == "" or not is_working(ground):
+		return
+	var is_hero := who is HeroBrain
+	if damage > 0.0:
+		if not is_hero and _burnt.has(who):
+			return
+		if is_hero and not fight.hurt_hero(damage, ground["kind"], Vector2.ZERO, "Traps"):
+			return
+		if not is_hero:
+			fight.hurt_foe(who, damage, ground["kind"], Vector2.ZERO, ground["name"], false, false)
+	elif _burnt.has(who) or is_hero and who.state == HeroBrain.State.DODGE:
+		return
+	_burnt[who] = ground["every"]
+	Sounds.play(ground["sound"])
+	if ground["effect"]:
+		fight.give(who, ground["effect"])
+
+
+## Into a hole, and back where the ground was firm.
+func _fall(hero: Node2D, ground: Dictionary) -> void:
+	var damage := DungeonLists.number(ground, "hurts", Gear.value)
+	happens("falls")
+	hero.global_position = _firm
+	if hero.has_method("arrived"):
+		hero.arrived(false)
+	if damage > 0.0:
+		fight.hurt_hero(damage, ground["kind"], Vector2.ZERO, ground["name"])
+
+
+## Explosions break walls, pots and other barrels.
+func _on_blasted(at: Vector2, radius: float) -> void:
+	for each: Node2D in get_tree().get_nodes_in_group("breakable"):
+		if each.visible and each.position.distance_to(at) < radius + CELL * 0.45:
+			# One after the other, so that a row of barrels does not go off at once.
+			_break_later(each, at.distance_to(each.position) / 900.0)
+
+
+func _break_later(what: Node2D, wait: float) -> void:
+	await get_tree().create_timer(wait).timeout
+	if is_instance_valid(what) and not what.is_queued_for_deletion():
+		what.break_it("blast")
+
+
+## A barrel goes off. It does not care who is standing there.
+func explode(at: Vector2, rules: Dictionary) -> void:
+	for by_hero: bool in [true, false]:
+		fight.blast(at, rules["blast"], rules["damage"], rules["kind"], 60.0, rules["effect"], rules["name"], by_hero)
+
+
+## Another portal of the same color in this room.
+func carry(from: Node2D, room: int) -> void:
+	var same := _views[room].portals.filter(func(one: Node2D) -> bool: return is_instance_valid(one) and one.thing.circuit == from.thing.circuit)
+	if same.size() < 2:
+		return
+	var to: Node2D = same[(same.find(from) + 1) % same.size()]
+	var hero := player()
+	happens("carried")
+	from.arrive()
+	to.arrive()
+	hero.global_position = to_global(to.position)
+	if hero.has_method("arrived"):
+		hero.arrived(false)
+
+
 # --- Playing ------------------------------------------------------------------
 
 
 func _physics_process(delta: float) -> void:
 	var hero := player()
+	# They may be changed while the game runs.
+	for key: String in Fight.RULES:
+		if key in Game:
+			fight.numbers[key] = Gear.value(key)
 	fight.step(delta)
+	if plan and not _leaving:
+		_step_ground(delta)
 	if hero == null or plan == null or _leaving:
 		return
 	var at := to_local(hero.global_position)
@@ -424,11 +643,17 @@ func _physics_process(delta: float) -> void:
 		return
 	if room != here:
 		here = room
+		var is_new := not _views[room].seen
 		_views[room].show_room()
 		_next_wave(room)
 		for enemy in _views[room].enemies:
 			enemy.wake()
 		room_entered.emit(room)
+		if is_new:
+			if plan.rooms[room].says:
+				message.emit(plan.rooms[room].says)
+			if not is_fight(room):
+				_clear(room)
 	if plan.rooms[here].closes and is_fight(here):
 		# Not while the player is still standing in the doorway.
 		for joint in plan.joints_of(here):
@@ -441,9 +666,50 @@ func _physics_process(delta: float) -> void:
 
 
 ## Nobody walks through this cell, but one can see past it.
-func set_solid(cell: Vector2i) -> void:
-	_walk.set_point_solid(cell, true)
-	_fly.set_point_solid(cell, true)
+func set_solid(cell: Vector2i, solid := true) -> void:
+	_walk.set_point_solid(cell, solid)
+	_fly.set_point_solid(cell, solid)
+
+
+## A table, a crate: gives this node a body.
+func put_in_the_way(what: Node2D, cell: Vector2i) -> void:
+	var body := StaticBody2D.new()
+	body.collision_layer = WALLS
+	var shape := CollisionShape2D.new()
+	var box := RectangleShape2D.new()
+	box.size = Vector2(CELL, CELL) * 0.84
+	shape.shape = box
+	body.add_child(shape)
+	what.add_child(body)
+	set_solid(cell)
+
+
+## The reward of a room, once.
+func _clear(room: int) -> void:
+	if _views[room].is_cleared:
+		return
+	_views[room].is_cleared = true
+	var texts := PackedStringArray()
+	for change in plan.rooms[room].gives:
+		if change:
+			change_value(change)
+			texts.append(ValueList.change_text(change, ValueList.list()))
+	Game.health = mini(Game.health, int(Gear.value("max_health")))
+	if texts:
+		message.emit("   ".join(texts))
+
+
+func _play_music() -> void:
+	if _music.get_parent() == null:
+		add_child(_music)
+		_music.finished.connect(_music.play)
+		if AudioServer.get_bus_index("Music") >= 0:
+			_music.bus = "Music"
+	var wanted := look_of(-1).music
+	if _music.stream != wanted:
+		_music.stream = wanted
+		if wanted:
+			_music.play()
 
 
 ## Has the player been in this room?
@@ -465,17 +731,24 @@ func _on_enemy_died(enemy: Node, room: int) -> void:
 	for door in _doors:
 		if door.belongs_to(room):
 			door.open_after_fight()
+	happens("cleared")
+	_clear(room)
 	if plan.rooms[room].closes:
-		Sounds.play("doors_open")
+		happens("doors_open")
 		if plan.places[room].key and plan.rooms[room].thing_at(plan.rooms[room].key_cell()) == null:
 			add_child.call_deferred(_key(room))
 
 
-func take_key(color: int) -> void:
-	if not keys.has(color):
-		keys.append(color)
-	Sounds.play("key")
-	message.emit("%s key" % DungeonPlace.KEY_NAMES[color])
+func take_key(key: String) -> void:
+	if not keys.has(key) or DungeonLists.lock(key)["used_up"]:
+		keys.append(key)
+	happens("key", MadeLists.title(DungeonLists.LOCKS, key))
+
+
+## It opened something. Most keys are kept.
+func use_key(key: String) -> void:
+	if DungeonLists.lock(key)["used_up"]:
+		keys.erase(key)
 
 
 ## Called by the stairs.
@@ -483,7 +756,10 @@ func leave() -> void:
 	if _leaving or is_fight(here):
 		return
 	_leaving = true
-	Sounds.play("stairs")
+	happens("stairs")
+	for change in def.gives:
+		if change:
+			change_value(change)
 	if def.next == "" or DungeonDef.read(def.next) == null:
 		finished.emit()
 	else:

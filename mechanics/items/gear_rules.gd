@@ -4,11 +4,10 @@ class_name GearRules
 
 ## Stands where the key of an item would be, for what a set gives.
 const SET := "(set)"
-## Of these, less is better for the player.
-const LESS_IS_BETTER := ["sword_time", "sword_rest", "dodge_rest", "spike_damage", "spikes_up", "arrow_damage", "arrow_speed"]
 
 
-## A value as it is with these items. First "set to", then "add", then "multiply by", in whichever order they are worn.
+## A value as it is with these items. First "set to", then "add", then "multiply by", then "at least" and "at most",
+## in whichever order they are worn.
 static func value(key: String, plain: Variant, items: Array) -> Variant:
 	var found: Array[ValueChange] = []
 	for item: GearItem in items:
@@ -24,9 +23,9 @@ static func value(key: String, plain: Variant, items: Array) -> Variant:
 			other = change.applied(other)
 		return other
 	var number := float(plain)
-	for action: ValueChange.Action in [ValueChange.Action.SET, ValueChange.Action.ADD, ValueChange.Action.MULTIPLY]:
+	for step: Array in [["set"], ["add", "take"], ["multiply", "divide"], ["raise", "lower"]]:
 		for change in found:
-			if change.action == action:
+			if change.how() in step:
 				number = change.applied(number)
 	if plain is int:
 		return roundi(number)
@@ -77,7 +76,7 @@ static func kit(items: Array) -> GearKit:
 		if item == null:
 			continue
 		for power: FightPower in item.powers:
-			if power and power.when != FightPower.When.USED:
+			if power and power.on() != FightPower.When.USED:
 				result.powers.append(power)
 		for kind: String in item.resists:
 			# Two halves are three quarters, never everything.
@@ -133,4 +132,4 @@ static func after_armor(hit: int, armor: float) -> int:
 static func better(key: String, before: float, after: float) -> int:
 	if is_equal_approx(before, after):
 		return 0
-	return (1 if after > before else -1) * (-1 if LESS_IS_BETTER.has(key) else 1)
+	return (1 if after > before else -1) * (-1 if ItemLists.is_less_better(key) else 1)

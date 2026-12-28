@@ -6,7 +6,10 @@ extends Resource
 ## Added to the name of the item.
 @export var name := "of Power"
 @export var value := "sword_damage"
-@export var action := ValueChange.Action.ADD
+## Key of ValueLists.ACTIONS.
+@export_storage var action: Variant = "add":
+	set(to):
+		action = ValueChange.OLD_ACTIONS[to] if to is int else str(to)
 @export var from := 1.0
 @export var to := 2.0
 ## Compared with the other properties: 2 comes twice as often as 1.
@@ -19,5 +22,5 @@ func make(whole: bool) -> ValueChange:
 	made.value = value
 	made.action = action
 	var number := randf_range(minf(from, to), maxf(from, to))
-	made.amount = roundf(number) if whole and action != ValueChange.Action.MULTIPLY else snappedf(number, 0.01)
+	made.amount = roundf(number) if whole and ValueLists.does(action) not in ["multiply", "divide"] else snappedf(number, 0.01)
 	return made

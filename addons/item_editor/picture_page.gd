@@ -6,6 +6,7 @@ extends VBoxContainer
 
 const Drawer = preload("weapon_drawer.gd")
 const Recipes = preload("weapon_recipes.gd")
+const Lists = preload("weapon_lists.gd")
 const LookRows = preload("look_rows.gd")
 const View = preload("move_view.gd")
 
@@ -58,7 +59,6 @@ func build(owner_screen: Control) -> void:
 	line.add_child(_state)
 	rows = LookRows.new()
 	rows.screen = screen
-	rows.families = Drawer.HEADS.keys()
 	screen.scroll_box(_parts).add_child(rows)
 	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	rows.look_changed.connect(func(to: Dictionary) -> void:
@@ -94,6 +94,7 @@ func show_item() -> void:
 	_start.visible = can and look.is_empty()
 	_none.text = "Only weapons are drawn from parts. For anything else click the picture on the left: it opens the Icon Maker." if not can else "The picture of %s was not drawn here, so its parts are not known. A new one can be drawn instead; the old one stays in its folder." % of.name
 	if _parts.visible:
+		rows.families = MadeLists.records(Lists.FAMILIES).keys()
 		rows.show_look(look)
 		show_numbers()
 
@@ -114,16 +115,12 @@ func show_numbers() -> void:
 	_view.start()
 
 
-func _tier() -> int:
-	return maxi(screen.rarities().find(item().rarity), 0)
-
-
 func _glow() -> Color:
 	return screen.damage_kinds().get(item().damage_kind, Color("#ff8a3c"))
 
 
 func draw_new() -> void:
-	look = Recipes.look_for(Recipes.guess_kind(item()), item().damage_kind, _tier(), _glow())
+	look = Recipes.look_for(Recipes.guess_kind(item()), item().damage_kind, item().rarity, _glow())
 	_is_changed = true
 	show_item()
 
@@ -132,12 +129,12 @@ func draw_new() -> void:
 func another() -> void:
 	var family: String = look["family"]
 	var kind := Recipes.guess_kind(item())
-	if Recipes.KINDS[kind]["family"] != family:
-		for one: String in Recipes.KINDS:
-			if Recipes.KINDS[one]["family"] == family:
+	if Recipes.of(kind, "family") != family:
+		for one: String in Recipes.kinds():
+			if Recipes.of(one, "family") == family:
 				kind = one
 				break
-	look = Recipes.look_for(kind, item().damage_kind, _tier(), _glow())
+	look = Recipes.look_for(kind, item().damage_kind, item().rarity, _glow())
 	_is_changed = true
 	show_item()
 

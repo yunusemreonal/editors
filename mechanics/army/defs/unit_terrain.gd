@@ -12,9 +12,11 @@ enum Enter { AS_USUAL, YES, NO }
 @export var armor := ""
 ## km/h
 @export var speed := -1.0
+## km
+@export var attack_range := -1.0
 ## Percent added to its strength: 50 = half as much again, -25 = a quarter less.
 @export var strength := 0.0
 
 
 func is_usual() -> bool:
-	return enter == Enter.AS_USUAL and hit_points < 0.0 and armor == "" and speed < 0.0 and strength == 0.0
+	return enter == Enter.AS_USUAL and hit_points < 0.0 and armor == "" and speed < 0.0 and attack_range < 0.0 and strength == 0.0

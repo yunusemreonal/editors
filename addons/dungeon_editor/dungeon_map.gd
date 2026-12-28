@@ -14,9 +14,6 @@ signal door_clicked(number: int, door: Vector2i)
 ## A place where two doors meet was clicked.
 signal joint_clicked(joint: Dictionary)
 
-const KEY := preload("res://mechanics/dungeon/pictures/key.svg")
-const CRACK := preload("res://mechanics/dungeon/pictures/crack.svg")
-const LOCK := preload("res://mechanics/dungeon/pictures/lock.svg")
 const MiniRoom = preload("mini_room.gd")
 ## Doors closer than this many cells snap together.
 const SNAP := 3.0
@@ -111,7 +108,9 @@ func _draw() -> void:
 			var side := maxf(zoom * 1.3, 20.0 * unit)
 			var where := at + (Vector2(room.key_cell()) + Vector2(0.5, 0.5)) * zoom
 			draw_circle(where, side * 0.62, Color(0.07, 0.05, 0.09, 0.8))
-			draw_texture_rect(KEY, Rect2(where - Vector2(side, side) / 2.0, Vector2(side, side)), false, DungeonPlace.KEY_COLORS[plan.places[i].key])
+			var lock := DungeonLists.lock(plan.places[i].key)
+			if lock["key_picture"]:
+				draw_texture_rect(lock["key_picture"], Rect2(where - Vector2(side, side) / 2.0, Vector2(side, side)), false, lock["color"])
 	for i in many:
 		if i < plan.rooms.size() and plan.rooms[i]:
 			draw_rect(Rect2(to_view(_place_of(i)), Vector2(plan.rooms[i].size()) * zoom).grow(2.0 * unit), Color.WHITE if i == selected else Color(1, 1, 1, 0.7), false, 2.0 * unit)
@@ -119,15 +118,16 @@ func _draw() -> void:
 		if _dragged.has(joint["a"]) != _dragged.has(joint["b"]):
 			continue
 		var middle := joint_middle(joint) + Vector2(_drag_by if _dragged.has(joint["a"]) else Vector2i.ZERO) * zoom
-		if joint["lock"] == DungeonPlace.HIDDEN:
-			var side := maxf(zoom * 1.2, 18.0 * unit)
+		if joint["lock"]:
+			var lock := DungeonLists.lock(joint["lock"])
+			var side := maxf(zoom * 1.4, 20.0 * unit)
 			var box := Rect2(middle - Vector2(side, side) / 2.0, Vector2(side, side))
-			draw_rect(box, DungeonPlace.KEY_COLORS[DungeonPlace.HIDDEN])
-			draw_texture_rect(CRACK, box, false)
-			draw_rect(box, Color("#2b2130"), false, 1.5 * unit)
-		elif joint["lock"]:
-			var side := maxf(zoom * 1.5, 20.0 * unit)
-			draw_texture_rect(LOCK, Rect2(middle - Vector2(side, side) / 2.0, Vector2(side, side)), false, DungeonPlace.KEY_COLORS[joint["lock"]])
+			# A wall or bars: a square, so that one sees it is no ordinary lock.
+			if lock["looks"] != "door":
+				draw_rect(box, Color(lock["color"]).darkened(0.25))
+				draw_rect(box, Color("#2b2130"), false, 1.5 * unit)
+			if lock["picture"]:
+				draw_texture_rect(lock["picture"], box, false, lock["color"] if lock["looks"] == "door" else Color.WHITE)
 		elif can_edit:
 			draw_circle(middle, 4.0 * unit, Color("#2b2130"))
 			draw_circle(middle, 3.0 * unit, Color("#8fd07a"))

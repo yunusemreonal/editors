@@ -5,23 +5,20 @@ extends Window
 
 const Shapes = preload("icon_shapes.gd")
 const Looks = preload("kit_theme.gd")
+const Change = preload("kit_change.gd")
 const FOLDER := "res://ui/pictures/"
-## Your named colors (iron, copper...). Edited on the right side of the window.
+## Where the named colors were before they became a list of the Definitions window.
 const COLORS_FILE := "res://ui/icon_colors.cfg"
 ## If the project has items, a set can also become items.
 const ITEM_SCRIPT := "res://mechanics/factory/defs/item_def.gd"
 const ITEM_FOLDER := "res://mechanics/factory/items/"
 
-const FIRST_COLORS := {
-	"Iron": "#aab4be", "Steel": "#7d93a8", "Copper": "#c8743c", "Bronze": "#a8773a", "Gold": "#e0b43c",
-	"Tin": "#c9d0cf", "Lead": "#6a6f7d", "Coal": "#3a3a40", "Wood": "#a8764a", "Stone": "#8d8a84",
-	"Clay": "#b5583f", "Rubber": "#3f4046", "Oil": "#2f2b3a", "Sulfur": "#e3d34a", "Glass": "#a9d8e0", "Plastic": "#d9574f",
-}
-
 ## An icon file was saved.
 signal saved(file: String)
 ## Items were made from a set.
 signal items_made
+## Shapes, styles, colors... were changed in the Definitions window opened from here.
+signal lists_changed
 
 ## Resource waiting for an icon (item, machine...); it has an "icon" property. Empty if none.
 var target: Resource
@@ -43,6 +40,9 @@ var _color_pictures := {}
 var _message: Label
 var _file := ""
 var _as_items: CheckBox
+var _style := ""
+var _search_text := ""
+var _definitions: Window
 
 
 func _init() -> void:
@@ -59,7 +59,7 @@ func open(file := "", wants: Resource = null, done := Callable()) -> void:
 	target = wants
 	target_done = done
 	var kept := Shapes.read(file)
-	settings = kept if kept else Shapes.START.duplicate()
+	settings = kept if kept else Shapes.start()
 	_file = file if kept else ""
 	_drawing = ""
 	_name_typed = _file != ""
@@ -72,7 +72,7 @@ func open(file := "", wants: Resource = null, done := Callable()) -> void:
 		_name_typed = true
 	_refresh()
 	var screen := DisplayServer.screen_get_size()
-	popup_centered(Vector2i(mini(roundi(1160 * unit), screen.x - 80), mini(roundi(760 * unit), screen.y - 120)))
+	popup_centered(Vector2i(mini(roundi(1230 * unit), screen.x - 80), mini(roundi(760 * unit), screen.y - 120)))
 
 
 # --- Window -------------------------------------------------------------------
@@ -100,7 +100,18 @@ func _build() -> void:
 func _shapes_side() -> Control:
 	var column := VBoxContainer.new()
 	column.custom_minimum_size.x = 400 * unit
-	_label(column, "1. Pick a shape")
+	var head := HBoxContainer.new()
+	column.add_child(head)
+	_label(head, "1. Pick a shape").size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_button(head, "Add a shape...", _ask_shape, "Takes the drawing out of an SVG file (a free icon pack, Inkscape...); it can then be painted and shaded like the others.")
+	var find := LineEdit.new()
+	find.placeholder_text = "Search"
+	find.text = _search_text
+	find.clear_button_enabled = true
+	find.text_changed.connect(func(text: String) -> void:
+		_search_text = text
+		_show_found())
+	column.add_child(find)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -109,18 +120,27 @@ func _shapes_side() -> Control:
 	var inside := VBoxContainer.new()
 	inside.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(inside)
-	var grid := HFlowContainer.new()
-	inside.add_child(grid)
 	_shape_buttons = {}
 	var group := ButtonGroup.new()
-	for key: String in Shapes.SHAPES:
-		var button := _shape_button(grid, group, Shapes.SHAPES[key][0])
+	var groups := {}
+	for key: String in Shapes.keys():
+		var kind := str(MadeLists.value(Shapes.SHAPES, key, "group")).strip_edges()
+		if not groups.has(kind):
+			if kind:
+				_label(inside, kind, true)
+			groups[kind] = HFlowContainer.new()
+			inside.add_child(groups[kind])
+		var button := _shape_button(groups[kind], group, Shapes.title(key) + "\nRight click: rename, change or delete")
 		button.button_pressed = settings["shape"] == key
 		button.pressed.connect(func() -> void:
 			_drawing = ""
 			settings["shape"] = key
 			_refresh())
+		button.gui_input.connect(func(event: InputEvent) -> void:
+			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+				_define("kit_shapes", key))
 		_shape_buttons[key] = button
+	_show_found.call_deferred()
 	var drawings := _own_drawings()
 	_label(inside, "Your own drawings")
 	_label(inside, "Pixel drawings from the Draw tab: draw one gray ingot, get it in every color. Dark lines stay as they are." if drawings else "None yet. Draw one in the UI Kit's Draw tab and it can be painted in every color here.", true)
@@ -157,6 +177,56 @@ func _shape_button(parent: Control, group: ButtonGroup, tip: String) -> Button:
 	button.add_theme_stylebox_override("hover_pressed", button.get_theme_stylebox("pressed"))
 	parent.add_child(button)
 	return button
+
+
+## Only shapes with the searched word are shown.
+func _show_found() -> void:
+	for key: String in _shape_buttons:
+		if is_instance_valid(_shape_buttons[key]):
+			_shape_buttons[key].visible = _search_text.is_empty() or Shapes.title(key).containsn(_search_text) or str(MadeLists.value(Shapes.SHAPES, key, "group")).containsn(_search_text)
+
+
+## The Definitions window of the UI Kit. Loaded when needed: it uses this window as well.
+func _define(tab: String, key := "") -> void:
+	if _definitions == null:
+		_definitions = load("res://addons/ui_kit/definitions_window.gd").new()
+		add_child(_definitions)
+		_definitions.connect("changed", func() -> void:
+			_load_colors()
+			_build_again.call_deferred()
+			lists_changed.emit())
+	_definitions.call("open", load("res://addons/ui_kit/kit_source.gd").new(), tab, key)
+
+
+func _ask_shape() -> void:
+	var dialog := FileDialog.new()
+	dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILES
+	dialog.access = FileDialog.ACCESS_FILESYSTEM
+	dialog.use_native_dialog = true
+	dialog.filters = PackedStringArray(["*.svg ; Drawing"])
+	dialog.title = "Choose SVG files"
+	add_child(dialog)
+	dialog.files_selected.connect(func(files: PackedStringArray) -> void: add_shapes(files))
+	dialog.visibility_changed.connect(func() -> void:
+		if not dialog.visible:
+			dialog.queue_free.call_deferred())
+	dialog.popup_centered(Vector2i(Vector2(800, 520) * unit))
+
+
+## New shapes from SVG files; returns how many could be read.
+func add_shapes(files: PackedStringArray) -> int:
+	var added := 0
+	for file in files:
+		var body := Shapes.body_from(FileAccess.get_file_as_string(file))
+		if body.is_empty() or Shapes.picture({"shape": "", "body": body}) == null:
+			continue
+		settings["shape"] = Change.put(Shapes.SHAPES, {"name": file.get_file().get_basename().replace("_", " ").replace("-", " ").capitalize(), "body": body, "group": "Own shapes"})
+		added += 1
+	_drawing = ""
+	if added:
+		_build_again()
+	_say("%d shapes added." % added if added else "No drawing could be read from that.")
+	return added
 
 
 func _own_drawings() -> PackedStringArray:
@@ -199,10 +269,28 @@ func _middle() -> Control:
 	line.add_child(sizes)
 	for side: float in [64.0, 32.0, 20.0, 14.0]:
 		_small.append(_picture(sizes, side))
+	var style_row := HBoxContainer.new()
+	style_row.add_child(_caption("Style"))
+	column.add_child(style_row)
+	var styles := OptionButton.new()
+	styles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	styles.add_item("Choose...")
+	var style_keys: Array = MadeLists.records(Shapes.STYLES).keys()
+	for key: String in style_keys:
+		styles.add_item(MadeLists.title(Shapes.STYLES, key))
+	styles.select(style_keys.find(_style) + 1)
+	styles.tooltip_text = "Shading, outline and background in one click"
+	styles.item_selected.connect(func(at: int) -> void:
+		if at > 0:
+			_style = style_keys[at - 1]
+			settings.merge(Shapes.style(_style), true)
+			_build_again())
+	style_row.add_child(styles)
+	_button(style_row, "Keep this style", _keep_style, "The shading, outline, size and background set below become a style with a name")
 	_color_row(column, "Color", "color")
 	_color_row(column, "Second color", "second")
 	_slider_row(column, "Shading", "shading", 0.0, 0.5, 0.02)
-	_slider_row(column, "Outline", "outline", 0.0, 6.0, 0.5)
+	_slider_row(column, "Outline", "outline", 0.0, 10.0, 0.5, "outline_color")
 	_slider_row(column, "Size", "size", 0.5, 1.2, 0.05)
 	var turn := HBoxContainer.new()
 	turn.add_child(_caption("Turn"))
@@ -214,22 +302,26 @@ func _middle() -> Control:
 	level.add_child(_caption("Level mark"))
 	column.add_child(level)
 	var levels := OptionButton.new()
-	for text in ["None", "1", "2", "3"]:
+	for text in ["None", "1", "2", "3", "4", "5"]:
 		levels.add_item(text)
 	levels.select(int(settings["level"]))
 	levels.tooltip_text = "Small diamonds in the corner; for better versions of the same thing"
 	levels.item_selected.connect(func(at: int) -> void: _set_option("level", at))
 	level.add_child(levels)
+	level.add_child(_picker("level_color"))
 	var back := HBoxContainer.new()
 	back.add_child(_caption("Background"))
 	column.add_child(back)
 	var backs := OptionButton.new()
-	for key: String in Shapes.BACKS:
-		backs.add_item(Shapes.BACKS[key])
-	backs.select(maxi(Shapes.BACKS.keys().find(settings["back"]), 0))
-	backs.item_selected.connect(func(at: int) -> void: _set_option("back", Shapes.BACKS.keys()[at]))
+	backs.add_item("None")
+	var back_keys: Array = MadeLists.records(Shapes.BACKS).keys()
+	for key: String in back_keys:
+		backs.add_item(MadeLists.title(Shapes.BACKS, key))
+	backs.select(back_keys.find(settings["back"]) + 1)
+	backs.item_selected.connect(func(at: int) -> void: _set_option("back", back_keys[at - 1] if at > 0 else "none"))
 	back.add_child(backs)
 	back.add_child(_picker("back_color"))
+	_mark_rows(column)
 	column.add_child(HSeparator.new())
 	var name_row := HBoxContainer.new()
 	name_row.add_child(_caption("Name"))
@@ -244,6 +336,43 @@ func _middle() -> Control:
 	_message = _label(column, "", true)
 	_message.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	return column
+
+
+## A second, small shape in a corner: a plus, an arrow, a lock...
+func _mark_rows(column: Control) -> void:
+	var row := HFlowContainer.new()
+	row.add_child(_caption("Small shape"))
+	column.add_child(row)
+	var pick := OptionButton.new()
+	pick.clip_text = true
+	pick.fit_to_longest_item = false
+	pick.custom_minimum_size.x = 120 * unit
+	pick.tooltip_text = "A second shape over the first one"
+	pick.add_item("None")
+	var keys := Shapes.keys()
+	for key: String in keys:
+		pick.add_item(Shapes.title(key))
+	pick.select(keys.find(settings["mark"]) + 1)
+	pick.item_selected.connect(func(at: int) -> void: _set_option("mark", keys[at - 1] if at > 0 else ""))
+	row.add_child(pick)
+	row.add_child(_picker("mark_color"))
+	var places := OptionButton.new()
+	for key: String in Shapes.PLACES:
+		places.add_item(Shapes.PLACES[key][0])
+	places.select(maxi(Shapes.PLACES.keys().find(settings["mark_place"]), 0))
+	places.item_selected.connect(func(at: int) -> void: _set_option("mark_place", Shapes.PLACES.keys()[at]))
+	row.add_child(places)
+	_slider_row(column, "... its size", "mark_size", 0.2, 1.0, 0.05)
+
+
+func _keep_style() -> void:
+	var record := {"name": "Style %d" % (MadeLists.records(Shapes.STYLES).size() + 1)}
+	for column: Dictionary in Shapes.STYLES["columns"]:
+		var now: Variant = settings[column["key"]]
+		record[column["key"]] = Color(str(now)) if column["type"] == "color" else ("" if column["key"] == "back" and str(now) == "none" else now)
+	_style = Change.put(Shapes.STYLES, record)
+	_build_again()
+	_define("kit_icon_styles", _style)
 
 
 func _colors_side() -> Control:
@@ -329,7 +458,7 @@ func _fill_colors() -> void:
 
 func _paint_color(key: String) -> void:
 	if _color_pictures.has(key):
-		_color_pictures[key].icon = _texture(_colors[key], 72)
+		_color_pictures[key].icon = _texture(_colors[key], 72, key)
 
 
 # --- Small helpers ------------------------------------------------------------
@@ -388,7 +517,7 @@ func _color_row(parent: Control, caption: String, key: String) -> void:
 	parent.add_child(row)
 
 
-func _slider_row(parent: Control, caption: String, key: String, low: float, high: float, step: float) -> void:
+func _slider_row(parent: Control, caption: String, key: String, low: float, high: float, step: float, color := "") -> void:
 	var row := HBoxContainer.new()
 	row.add_child(_caption(caption))
 	var slider := HSlider.new()
@@ -400,6 +529,8 @@ func _slider_row(parent: Control, caption: String, key: String, low: float, high
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	slider.value_changed.connect(func(value: float) -> void: _set_option(key, value))
 	row.add_child(slider)
+	if color:
+		row.add_child(_picker(color))
 	parent.add_child(row)
 
 
@@ -418,10 +549,16 @@ func _build_again() -> void:
 	_refresh()
 
 
-func _texture(color: String, pixels: int) -> Texture2D:
+## The settings in one of the named colors; it can bring a second color as well.
+func _in_color(color: String, key := "") -> Dictionary:
+	var second: Color = MadeLists.value(Shapes.COLORS, _key_of(key), "second") if key and _key_of(key) else Color(0, 0, 0, 0)
+	return settings.merged({"color": color, "second": "#" + second.to_html(false) if second.a > 0.0 else settings["second"]}, true)
+
+
+func _texture(color: String, pixels: int, key := "") -> Texture2D:
 	if _drawing:
 		return ImageTexture.create_from_image(Shapes.tinted(Looks.picture(_drawing), Color(color)))
-	return Shapes.picture(settings.merged({"color": color}, true), pixels)
+	return Shapes.picture(_in_color(color, key), pixels)
 
 
 func _refresh() -> void:
@@ -432,7 +569,7 @@ func _refresh() -> void:
 		shown.texture = _texture(settings["color"], roundi(shown.custom_minimum_size.x))
 		shown.texture_filter = filter
 	for key: String in _shape_buttons:
-		_shape_buttons[key].icon = Shapes.picture({"shape": key, "color": settings["color"], "second": settings["second"], "shading": settings["shading"]}, roundi(48 * unit))
+		_shape_buttons[key].icon = Shapes.picture({"shape": key, "color": settings["color"], "second": settings["second"], "shading": settings["shading"], "outline_color": settings["outline_color"]}, roundi(48 * unit))
 	for key: String in _color_pictures:
 		_paint_color(key)
 	if not _name_typed:
@@ -440,7 +577,7 @@ func _refresh() -> void:
 
 
 func _shape_name() -> String:
-	return _drawing.get_file().get_basename() if _drawing else str(Shapes.SHAPES[settings["shape"]][0]).to_lower()
+	return _drawing.get_file().get_basename() if _drawing else Shapes.title(settings["shape"]).to_lower()
 
 
 ## Name of the current color if it is in the list ("iron"), otherwise empty.
@@ -465,35 +602,55 @@ func _say(text: String) -> void:
 	_message.text = text
 
 
-# --- Colors file --------------------------------------------------------------
+# --- Named colors -------------------------------------------------------------
+
+
+## Key of a named color in the list; "" if it is not there.
+func _key_of(title: String) -> String:
+	for key: String in MadeLists.records(Shapes.COLORS):
+		if MadeLists.title(Shapes.COLORS, key) == title:
+			return key
+	return ""
 
 
 func _load_colors() -> void:
-	var file := ConfigFile.new()
+	if MadeLists.file(Shapes.COLORS["file"]) == null and FileAccess.file_exists(COLORS_FILE):
+		_take_over_colors()
 	_colors = {}
-	if file.load(COLORS_FILE) == OK and file.has_section("colors"):
-		for key in file.get_section_keys("colors"):
-			_colors[key] = file.get_value("colors", key)
-	else:
-		_colors = FIRST_COLORS.duplicate()
-	if _ticked.is_empty():
-		for key in ["Iron", "Copper", "Steel", "Gold"]:
-			_ticked[key] = true
+	for key: String in MadeLists.records(Shapes.COLORS):
+		var title := MadeLists.title(Shapes.COLORS, key)
+		_colors[title] = "#" + MadeLists.value(Shapes.COLORS, key, "color").to_html(false)
+		if not _ticked.has(title):
+			_ticked[title] = MadeLists.value(Shapes.COLORS, key, "ticked")
+
+
+## Colors chosen before there was a Definitions window.
+func _take_over_colors() -> void:
+	var file := ConfigFile.new()
+	if file.load(COLORS_FILE) != OK or not file.has_section("colors"):
+		return
+	_colors = {}
+	for title in file.get_section_keys("colors"):
+		_colors[title] = file.get_value("colors", title)
+	_save_colors()
 
 
 func _save_colors() -> void:
-	var file := ConfigFile.new()
-	for key: String in _colors:
-		file.set_value("colors", key, _colors[key])
-	DirAccess.make_dir_recursive_absolute(COLORS_FILE.get_base_dir())
-	file.save(COLORS_FILE)
+	var records := {}
+	for title: String in _colors:
+		var key := _key_of(title)
+		var record: Dictionary = MadeLists.record(Shapes.COLORS, key).duplicate() if key else {"name": title}
+		record["color"] = Color(str(_colors[title]))
+		records[key if key else Change.free_key({"file": "", "first": records}, title)] = record
+	Change.own(Shapes.COLORS).records = records
+	Change.save(Shapes.COLORS)
 
 
 # --- Saving -------------------------------------------------------------------
 
 
 ## Writes one file; returns its path. A picture that was not made here is never overwritten.
-func _write(plain: String, color: String) -> String:
+func _write(plain: String, color: String, key := "") -> String:
 	DirAccess.make_dir_recursive_absolute(FOLDER)
 	if _drawing:
 		var base := FOLDER + plain
@@ -507,7 +664,7 @@ func _write(plain: String, color: String) -> String:
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null:
 		return ""
-	file.store_string(Shapes.svg(settings.merged({"color": color}, true)))
+	file.store_string(Shapes.svg(_in_color(color, key)))
 	file.close()
 	return path
 
@@ -523,13 +680,21 @@ static func take_in(files: PackedStringArray, tree: SceneTree) -> void:
 		return
 	var system := EditorInterface.get_resource_filesystem()
 	await _wait_for(system, tree)
-	# Files in a folder that Godot does not know yet cannot be added one by one.
-	if Array(files).any(func(file: String) -> bool: return system.get_filesystem_path(file.get_base_dir()) == null):
+	# Files in a folder that Godot does not know yet cannot be added one by one, and right after other files were made
+	# it may not take a new one either. A whole scan always finds and imports them.
+	var known := func(file: String) -> bool:
+		var place := system.get_filesystem_path(file.get_base_dir())
+		return place != null and place.find_file_index(file.get_file()) >= 0
+	for turn in 3:
+		for file in files:
+			system.update_file(file)
+		if Array(files).all(known):
+			system.reimport_files(files)
+			await _wait_for(system, tree)
+		if Array(files).all(func(file: String) -> bool: return ResourceLoader.exists(file)):
+			break
 		system.scan()
 		await _wait_for(system, tree)
-	for file in files:
-		system.update_file(file)
-	system.reimport_files(files)
 	for file in files:
 		if ResourceLoader.exists(file):
 			ResourceLoader.load(file, "", ResourceLoader.CACHE_MODE_REPLACE)
@@ -574,7 +739,7 @@ func save_set() -> PackedStringArray:
 	for key: String in _colors:
 		if not _ticked.get(key, false):
 			continue
-		var file := _write(_plain("%s %s" % [key, _shape_name()]), _colors[key])
+		var file := _write(_plain("%s %s" % [key, _shape_name()]), _colors[key], key)
 		if file:
 			files.append(file)
 			names[file] = "%s %s" % [key, _shape_name().replace("_", " ")]

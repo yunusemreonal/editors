@@ -42,6 +42,8 @@ var is_holding := false
 var charge := 0.0
 ## Power -> seconds until it can happen again. Used by Fight.
 var rests := {}
+## Power -> how often its moment has come.
+var counts := {}
 
 var _usual := WeaponMove.new()
 var _next := 0
@@ -212,8 +214,8 @@ func is_safe() -> bool:
 	return state == State.DEAD or state == State.DODGE or _safe > 0.0 or (state == State.SWING and move.safe)
 
 
-## Returns true if it hurt.
-func hurt(damage: int, push := Vector2.ZERO) -> bool:
+## armor_helps: some kinds of damage go through it. Returns true if it hurt.
+func hurt(damage: int, push := Vector2.ZERO, armor_helps := true) -> bool:
 	if is_safe() or damage <= 0:
 		return false
 	_safe = numbers["safe_after_hit"]
@@ -221,7 +223,7 @@ func hurt(damage: int, push := Vector2.ZERO) -> bool:
 		blocked.emit()
 		return false
 	_pushed = push * 14.0
-	lose(GearRules.after_armor(damage, numbers["armor"]))
+	lose(GearRules.after_armor(damage, numbers["armor"] if armor_helps else 0.0))
 	return true
 
 

@@ -6,14 +6,16 @@ extends BagItem
 
 enum Use { WORN, USED_UP, CARRIED }
 
-const USE_NAMES := ["Worn", "Used up", "Just carried"]
-
-@export var use := Use.WORN
-## Where it is worn; the places are in Game.gear_slots.
+## Worn, used or only carried. For things that are not worn their kind decides (empty: the first kind that is used, or only carried).
+@export var use := Use.WORN:
+	get:
+		if use == Use.WORN or not MadeLists.has(ItemLists.KINDS, kind):
+			return use
+		return Use.CARRIED if MadeLists.value(ItemLists.KINDS, kind, "does") == ItemLists.CARRIED else Use.USED_UP
+## Worn: where, from ItemLists.PLACES.
 @export var slot := "Weapon"
-## Its color comes from Game.rarities.
+## From ItemLists.RARITIES.
 @export var rarity := "Common"
-@export_multiline var text := ""
 ## Worn: these values are different as long as it is worn. Used up: they change when it is used.
 @export var changes: Array[ValueChange] = []
 ## Used up: the changes last this many seconds. 0: they stay.
@@ -28,7 +30,7 @@ const USE_NAMES := ["Worn", "Used up", "Just carried"]
 @export_group("Weapon")
 ## How it looks in the hand, standing upright. Empty: the usual sword.
 @export var held: Texture2D
-## Kind of its damage, from Game.damage_kinds. Empty: Physical.
+## Kind of its damage, from BattleLists.DAMAGE. Empty: Physical.
 @export var damage_kind := ""
 ## WeaponMove: they follow each other while the player keeps striking. Empty: the usual swing.
 @export var moves: Array[Resource] = []
@@ -56,6 +58,12 @@ const USE_NAMES := ["Worn", "Used up", "Just carried"]
 ## The wishes it was made from in the Items screen (New weapon), so that it can be opened there again. The game does not use it.
 @export var recipe := {}
 
+## What the player reads about it: another name for "about".
+var text: String:
+	get:
+		return about
+	set(to):
+		about = to
 ## Set for an item that was made from another one: improved, or found with properties of its own.
 var made_from := ""
 var level := 0
@@ -63,6 +71,33 @@ var level := 0
 
 func id() -> String:
 	return made_from if made_from else super()
+
+
+## Key of its kind in ItemLists.KINDS; "" for things that are worn.
+func kind_key() -> String:
+	if use == Use.WORN or MadeLists.has(ItemLists.KINDS, kind):
+		return "" if use == Use.WORN else kind
+	return ItemLists.kind_that([ItemLists.CARRIED] if use == Use.CARRIED else [ItemLists.USED_UP, ItemLists.USED])
+
+
+## What its kind says: of_kind("word")
+func of_kind(column: String) -> Variant:
+	return MadeLists.value(ItemLists.KINDS, kind_key(), column)
+
+
+## Is it still there after it was used?
+func stays() -> bool:
+	return kind_key() != "" and of_kind("does") == ItemLists.USED
+
+
+## "Weapon", "Potion": where it is worn, or its kind.
+func kind_name() -> String:
+	return MadeLists.title(ItemLists.PLACES, slot) if use == Use.WORN else MadeLists.title(ItemLists.KINDS, kind_key())
+
+
+## Does the player strike with it?
+func is_weapon() -> bool:
+	return use == Use.WORN and (ItemLists.fights(slot) or not moves.is_empty())
 
 
 ## Do the changes only count for a while?

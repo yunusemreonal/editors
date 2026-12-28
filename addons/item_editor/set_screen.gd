@@ -6,15 +6,25 @@ extends "res://addons/battle_rows/battle_screen.gd"
 
 const Meter = preload("res://mechanics/enemies/fight_meter.gd")
 
-var _list: VBoxContainer
-var _form: VBoxContainer
-var _new_name: LineEdit
+const ItemSource = preload("item_source.gd")
+
+var _shown_list: VBoxContainer
+var _shown_form: VBoxContainer
+var _typed_name: LineEdit
 var _pieces: HFlowContainer
-var _table: GridContainer
-var _warnings: VBoxContainer
+var _shown_table: GridContainer
+var _shown_problems: VBoxContainer
 var _items: Dictionary[String, GearItem] = {}
 var _enemies: Dictionary[String, EnemyDef] = {}
 var _meter := Meter.new()
+
+
+func source() -> DefinitionSource:
+	return ItemSource.new()
+
+
+func definitions_tab() -> String:
+	return "ItemSet"
 
 
 func folder() -> String:
@@ -41,36 +51,36 @@ func _build(into: Control) -> void:
 	split.add_child(left)
 	var row := HBoxContainer.new()
 	left.add_child(row)
-	_new_name = LineEdit.new()
-	_new_name.placeholder_text = "New set"
-	_new_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_new_name.text_submitted.connect(func(_text: String) -> void: _create_typed())
-	row.add_child(_new_name)
+	_typed_name = LineEdit.new()
+	_typed_name.placeholder_text = "New set"
+	_typed_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_typed_name.text_submitted.connect(func(_text: String) -> void: _create_typed())
+	row.add_child(_typed_name)
 	button(row, "Add", _create_typed)
 	var halves := VSplitContainer.new()
 	halves.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	left.add_child(halves)
-	_list = scroll_box(halves)
-	_list.add_theme_constant_override("separation", roundi(2 * unit))
-	_form = scroll_box(halves)
-	_list.get_parent().size_flags_stretch_ratio = 0.3
+	_shown_list = scroll_box(halves)
+	_shown_list.add_theme_constant_override("separation", roundi(2 * unit))
+	_shown_form = scroll_box(halves)
+	_shown_list.get_parent().size_flags_stretch_ratio = 0.3
 	var right := scroll_box(split)
 	label(right, "Its pieces", "title")
 	_pieces = flow(right)
 	label(right, "The player with so many of them", "title")
-	_table = GridContainer.new()
-	_table.add_theme_constant_override("h_separation", roundi(18 * unit))
-	sideways(right).add_child(_table)
+	_shown_table = GridContainer.new()
+	_shown_table.add_theme_constant_override("h_separation", roundi(18 * unit))
+	sideways(right).add_child(_shown_table)
 	label(right, "The cheapest pieces are put on first. Health lost: by an average player who fights one of each enemy.", "dim")
-	_warnings = VBoxContainer.new()
-	_warnings.add_theme_constant_override("separation", 0)
-	right.add_child(_warnings)
+	_shown_problems = VBoxContainer.new()
+	_shown_problems.add_theme_constant_override("separation", 0)
+	right.add_child(_shown_problems)
 
 
 func _create_typed() -> void:
-	var title := _new_name.text.strip_edges()
+	var title := _typed_name.text.strip_edges()
 	if title:
-		_new_name.text = ""
+		_typed_name.text = ""
 		create(title)
 
 
@@ -94,7 +104,7 @@ func refresh() -> void:
 ## Only what something worn can change.
 func read_values() -> void:
 	super()
-	values = values.filter(func(value: Dictionary) -> bool: return value["group"] == "Values" and not value["key"] in ["health", "coins"])
+	values = values.filter(func(value: Dictionary) -> bool: return value["group"] == "Values" and not ItemLists.is_spent(value["key"]) and ItemLists.is_offered(value["key"]))
 
 
 func _on_changed(rebuild: bool) -> void:
@@ -110,10 +120,10 @@ func _process(_delta: float) -> void:
 
 
 func _fill_list() -> void:
-	clear(_list)
+	clear(_shown_list)
 	for key in keys():
 		var one: ItemSet = read(key)
-		var item := button(_list, one.name, select.bind(key))
+		var item := button(_shown_list, one.name, select.bind(key))
 		item.icon = dot(one.color)
 		item.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		item.toggle_mode = true
@@ -122,13 +132,13 @@ func _fill_list() -> void:
 
 
 func _build_form() -> void:
-	clear(_form)
+	clear(_shown_form)
 	if def == null:
-		label(_form, "Add your first set above.")
+		label(_shown_form, "Add your first set above.")
 		return
-	head_row(_form)
+	head_row(_shown_form)
 	var row := HBoxContainer.new()
-	_form.add_child(row)
+	_shown_form.add_child(row)
 	row.add_child(line(def, "name", "Name"))
 	var color := ColorPickerButton.new()
 	color.color = def.color
@@ -139,11 +149,15 @@ func _build_form() -> void:
 		def.color = to
 		changed())
 	row.add_child(color)
+	form(_shown_form, def, {"steps": ["Bonuses", _steps_rows]})
+
+
+func _steps_rows(parent: Control, _title: String) -> void:
 	for step: SetStep in def.steps:
 		if step == null:
 			continue
-		var box := card(_form)
-		row = HBoxContainer.new()
+		var box := card(parent)
+		var row := HBoxContainer.new()
 		box.add_child(row)
 		row.add_child(number(step, "pieces", 1, 20, 1, "With", "of them or more"))
 		var room := Control.new()
@@ -154,8 +168,8 @@ func _build_form() -> void:
 			def.steps.erase(step)
 			changed(true), "Remove")
 		changes_box(box, step.changes, "+ Change")
-		powers_box(box, step.powers, FightPower.WHEN_ITEM, false)
-	button(_form, "+ Bonus", func() -> void:
+		powers_box(box, step.powers, BattleLists.offered(BattleLists.MOMENTS, "items"), false)
+	button(parent, "+ Bonus", func() -> void:
 		remember()
 		var made := SetStep.new()
 		if def.steps:
@@ -165,13 +179,13 @@ func _build_form() -> void:
 
 
 func _show() -> void:
-	clear(_warnings)
-	fresh_power_words(_form, false)
+	clear(_shown_problems)
+	fresh_power_words(_shown_form, false)
 	_fill_pieces()
 	_fill_table()
 	if def:
 		for problem in problems():
-			label(_warnings, "⚠ " + problem, "warning")
+			label(_shown_problems, "⚠ " + problem, "warning")
 
 
 ## The items that belong to it, the cheapest first.
@@ -201,7 +215,7 @@ func _fill_pieces() -> void:
 			plain_icon(made)
 			made.toggle_mode = true
 			made.button_pressed = item.set_key == def.id()
-			made.tooltip_text = item.slot
+			made.tooltip_text = item.kind_name()
 			if item.set_key and item.set_key != def.id():
 				made.modulate.a = 0.55
 				made.tooltip_text = "Belongs to %s" % (ItemSet.read(item.set_key).name if ItemSet.read(item.set_key) else item.set_key)
@@ -213,11 +227,11 @@ func _fill_pieces() -> void:
 
 
 func _fill_table() -> void:
-	clear(_table)
+	clear(_shown_table)
 	if def == null:
 		return
 	var all := pieces()
-	_table.columns = all.size() + 2
+	_shown_table.columns = all.size() + 2
 	var with: Array[Dictionary] = []
 	for count in all.size() + 1:
 		with.append(GearRules.numbers(plain_numbers, all.slice(0, count)))
@@ -232,7 +246,7 @@ func _fill_table() -> void:
 			var sum := 0.0
 			for key in _enemies:
 				var waves: Array[Array] = [[_enemies[key]]]
-				var lost := _meter.lost(waves, Meter.Trial.Skill.AVERAGE, one)
+				var lost := _meter.lost(waves, Meter.Trial.judge(), one)
 				if lost < 0.0:
 					sum = -INF
 				sum += lost
@@ -240,7 +254,7 @@ func _fill_table() -> void:
 
 
 func _table_row(title: String, texts: Array) -> void:
-	_table.add_child(caption(title))
+	_shown_table.add_child(caption(title))
 	var before := ""
 	for text: String in texts:
 		var made := caption(text)
@@ -249,7 +263,7 @@ func _table_row(title: String, texts: Array) -> void:
 		elif text != before and before:
 			made.add_theme_color_override("font_color", Color("#8fd07a") if title != "Health lost" else TITLE_COLOR)
 		before = text
-		_table.add_child(made)
+		_shown_table.add_child(made)
 
 
 func problems() -> PackedStringArray:
@@ -264,7 +278,7 @@ func problems() -> PackedStringArray:
 	for step: SetStep in def.steps:
 		if step == null:
 			continue
-		if all and step.pieces > most:
+		if all and step.pieces > most and ItemLists.warns("set_size"):
 			result.append("Nobody can wear %d of them at once; at most %d." % [step.pieces, most])
 		if step.changes.is_empty() and step.powers.is_empty():
 			result.append("The bonus for %d pieces gives nothing." % step.pieces)

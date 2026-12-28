@@ -3,6 +3,8 @@ extends StaticBody2D
 
 const SIDE := Vector2(DungeonRoom.CELL, DungeonRoom.CELL)
 
+const Light := preload("dungeon_light.gd")
+
 var thing: DungeonThing
 
 var _dungeon: Dungeon
@@ -17,6 +19,9 @@ func set_up(dungeon: Dungeon, what: DungeonThing, room: int) -> void:
 	_room = room
 	collision_layer = Dungeon.WALLS
 	z_index = -5
+	var light := Light.of(thing.rules(), dungeon.look_of(room))
+	if light:
+		add_child(light)
 	var box := RectangleShape2D.new()
 	box.size = SIDE
 	_shape.shape = box
@@ -41,13 +46,15 @@ func _physics_process(_delta: float) -> void:
 	_is_open = open
 	_dungeon.set_shut([Dungeon.cell_of(position)], not open)
 	_shape.set_deferred("disabled", open)
-	Sounds.play("gate")
+	Sounds.play(thing.rules()["sound"])
 	queue_redraw()
 
 
 func _draw() -> void:
-	if _is_open:
-		# Only the ends of the bars look out of the floor.
-		draw_texture_rect_region(DungeonPainter.GATE, Rect2(-SIDE / 2.0, Vector2(SIDE.x, 7)), Rect2(0, 0, 96, 14), Color(DungeonThing.CIRCUIT_COLORS[thing.circuit], 0.7))
+	if _is_open and thing.rules()["picture_done"] == null:
+		# Only the upper end of it looks out of the floor.
+		var picture := thing.picture if thing.picture else DungeonPainter.picture_of(thing.kind)
+		var part := Vector2(picture.get_width(), picture.get_height() * 7.0 / SIDE.y)
+		draw_texture_rect_region(picture, Rect2(-SIDE / 2.0, Vector2(SIDE.x, 7)), Rect2(Vector2.ZERO, part), Color(DungeonLists.circuit_color(thing.circuit) * thing.rules()["color"] * thing.color, 0.7))
 	else:
-		draw_texture_rect(DungeonPainter.GATE, Rect2(-SIDE / 2.0, SIDE), false, DungeonThing.CIRCUIT_COLORS[thing.circuit])
+		DungeonPainter.draw_kind(self, thing, Vector2.ZERO, SIDE.x, false, Vector2i.ZERO, _is_open)

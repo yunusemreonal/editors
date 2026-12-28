@@ -8,59 +8,6 @@ extends RefCounted
 
 const P = preload("kit_parts.gd")
 
-## Panel → [name, description]. The folder is set by TEMPLATES (kit_parts.gd).
-const PANELS := {
-	# General
-	"loading_screen": ["Loading screen", "Full screen: loading bar and a tip"],
-	"game_over": ["Game over", "You lost: score, try again"],
-	"victory_screen": ["Victory screen", "You won: stars, score, continue"],
-	"name_entry": ["Name entry", "Asks for the player's name"],
-	"difficulty_selection": ["Difficulty selection", "Easy, medium, hard"],
-	"controls": ["Controls", "The keys and what they do"],
-	"credits": ["Credits", "List of the makers"],
-	"high_scores": ["High scores", "The highest scores"],
-	"tutorial_tip": ["Tutorial tip", "Guiding box that appears at the top"],
-	# Strategy
-	"country_panel": ["Country panel", "Flag, ruler, info on the country"],
-	"diplomacy_window": ["Diplomacy", "Relations with countries: war, peace, alliance"],
-	"army_panel": ["Army panel", "Units, morale, attack / retreat"],
-	"recruitment": ["Recruitment", "Buying units with gold"],
-	"research_list": ["Research", "Technologies and their progress"],
-	"tax_settings": ["Taxes and budget", "Tax sliders, income and expenses"],
-	"trade_window": ["Trade", "Prices of goods, buy / sell"],
-	"event_log": ["Event log", "List of dated news"],
-	"war_status": ["War status", "Strength of the two sides and the war score"],
-	"map_modes": ["Map modes", "Political, terrain, resource... buttons"],
-	"power_ranking": ["Power ranking", "Rank and score of the countries"],
-	"country_selection": ["Country selection", "Screen for picking a country at the start"],
-	# RPG
-	"spell_bar": ["Spell bar", "Spells at the bottom center with mana costs and keys"],
-	"boss_health": ["Boss health", "Health bar of a big enemy at the top"],
-	"item_card": ["Item card", "Name, rarity and stats of the item"],
-	"blacksmith": ["Blacksmith", "Making items from materials"],
-	"chest": ["Chest", "Items found, take all"],
-	"death_screen": ["Death screen", "Respawn, main menu"],
-	"level_up": ["Level up", "Celebration and new points"],
-	"party_panel": ["Party", "Health and mana of the companions"],
-	"effects": ["Effects", "Healing / poison icons at the top with their time"],
-	"skills": ["Skills", "Spending skill points"],
-	"world_map": ["World map", "Map picture and markers"],
-	"dialogue_choices": ["Dialogue choices", "Three answers in a conversation"],
-	# Factory
-	"build_menu": ["Build menu", "Raising buildings with money"],
-	"technology_research": ["Research lab", "Technologies and their time"],
-	"energy_panel": ["Energy", "Production, consumption, power plants"],
-	"orders": ["Orders", "Customer requests, reward, deliver"],
-	"transport_lines": ["Transport lines", "Routes, speed and status"],
-	"workers": ["Workers", "Assigning workers to buildings"],
-	"market_prices": ["Market prices", "Product prices and their change"],
-	"production_chart": ["Production chart", "Made per minute"],
-	"alerts": ["Alerts", "Stopped machines, full storages"],
-	"machine_list": ["Machines", "Status of all machines"],
-	"goals": ["Goals", "Level goals and their progress"],
-	"environment_panel": ["Environment", "Pollution and people's happiness"],
-}
-
 ## Layout data.
 const SPECS := {
 	"game_over": {"kind": "card", "shade": true, "title": "You lost", "icon": "alert", "rows": [["Score", "1,250"], ["Time", "12:34"], ["Best", "2,400"]], "buttons": [["Try again", "AccentButton"], ["Main menu", ""]]},
@@ -168,7 +115,7 @@ const SPECS := {
 
 
 static func has(key: String) -> bool:
-	return PANELS.has(key)
+	return P.Lists.PANELS["first"].has(key)
 
 
 static func make(key: String) -> Control:
@@ -212,7 +159,7 @@ static func make(key: String) -> Control:
 
 
 static func _name(key: String) -> String:
-	return P._ascii(PANELS[key][0]) if PANELS.has(key) else P._ascii(key)
+	return P._ascii(P.Lists.PANELS["first"][key]["name"]) if has(key) else P._ascii(key)
 
 
 # --- Layouts ------------------------------------------------------------------

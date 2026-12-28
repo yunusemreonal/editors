@@ -56,7 +56,6 @@ func start() -> void:
 	_hero = HeroBrain.new(func(key: String) -> Variant: return numbers.get(key, HeroBrain.USUAL.get(key, 1)))
 	_hero.facing = Vector2.RIGHT
 	_fight = Fight.new()
-	_fight.colors = with.get("damage_kinds", {})
 	_fight.set_hero(_hero)
 	_fight.is_blocked = _is_outside
 	_put_foes()
@@ -185,10 +184,10 @@ func _draw() -> void:
 	for one in _fight.foes:
 		var feet := _to_view(one.at + Vector2(0, one.def.body * 0.8))
 		if one.def.picture:
-			DungeonPainter.draw_figure(self, one.def.picture, feet, one.def.tall * big, FightPainter.tint(one.effects), true)
+			DungeonPainter.draw_figure(self, one.def.picture, feet, one.def.high() * big, FightPainter.tint(one.effects), true)
 		else:
 			draw_circle(_to_view(one.at), one.def.body * big, Color("#c0483f"))
-		FightPainter.effects(self, one.effects, feet, one.def.body * big, one.def.tall * big, big)
+		FightPainter.effects(self, one.effects, feet, one.def.body * big, one.def.high() * big, big)
 	DungeonPainter.draw_figure(self, HERO, _to_view(_hero.at + Vector2(0, 11)), 32.0 * big)
 	FightPainter.weapon(self, _hero, _to_view(_hero.at), big)
 	for shot in _fight.shots:

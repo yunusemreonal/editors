@@ -8,12 +8,12 @@ signal closed
 
 const Recipes = preload("weapon_recipes.gd")
 const Drawer = preload("weapon_drawer.gd")
+const Lists = preload("weapon_lists.gd")
+const Found = preload("found_row.gd")
 const LookRows = preload("look_rows.gd")
 const StrengthLine = preload("strength_line.gd")
 const View = preload("move_view.gd")
 const Bar = preload("combo_bar.gd")
-const IDEAS := 8
-const NOWHERE := ""
 ## What is written into a weapon that is made anew.
 const MADE: Array[String] = ["name", "rarity", "damage_kind", "moves", "charged", "charge_time", "changes", "powers", "price", "text", "levels", "rolls", "rolls_from", "rolls_to", "recipe"]
 
@@ -22,9 +22,8 @@ var screen: Control
 var wish := {}
 ## The weapon that is changed; null: a new one is made.
 var into: GearItem
-## Where the new one is found: "", "enemy:guard" or "chest:treasury:3".
-var found := NOWHERE
-var chance := 0.1
+## Where the new one is found.
+var found := Found.new()
 
 var _title: Label
 var _make: Button
@@ -142,10 +141,6 @@ func rarities() -> Array:
 	return screen.rarities()
 
 
-func tier() -> int:
-	return maxi(rarities().find(wish["rarity"]), 0)
-
-
 ## The other weapons.
 func weapons() -> Array:
 	return screen._items.values().filter(func(item: GearItem) -> bool: return Recipes.is_weapon(item) and item != into)
@@ -173,10 +168,10 @@ func names() -> Array:
 ## item: a weapon that was made here before, to change it; null: a new one.
 func open(item: GearItem = null) -> void:
 	into = item
-	found = NOWHERE
+	found.place = ""
 	_is_named = item != null
 	if item:
-		wish = Recipes.start().merged(item.recipe.duplicate(true), true)
+		wish = Recipes.known(item.recipe)
 		wish["name"] = item.name
 		wish["rarity"] = item.rarity
 		# Changed by hand since then?
@@ -186,10 +181,10 @@ func open(item: GearItem = null) -> void:
 		if absf(now - wish["strength"]) > wish["strength"] * 0.05:
 			wish["strength"] = snappedf(now, 0.1)
 		var look := Drawer.read(item.icon.resource_path) if item.icon else {}
-		wish["look"] = look if look else Recipes.look_for(wish["kind"], wish["damage"], tier(), glow())
+		wish["look"] = look if look else Recipes.look_for(wish["kind"], wish["damage"], wish["rarity"], glow())
 		_look_before = look.duplicate()
 	elif wish.is_empty():
-		take_kind("Sword")
+		take_kind(Recipes.kinds()[0])
 	_title.text = "Change %s" % item.name if item else "New weapon"
 	_make.text = "Write it into %s" % item.name if item else "Make it"
 	_make.tooltip_text = "Its moves, powers, numbers and picture are made anew. Undo brings the old ones back." if item else "Writes the item, its moves, its powers and its pictures"
@@ -206,18 +201,17 @@ func show_all() -> void:
 
 ## A kind brings its own feel, number of strikes and picture.
 func take_kind(kind: String) -> void:
-	var of: Dictionary = Recipes.KINDS[kind]
 	if wish.is_empty():
 		wish = Recipes.start()
 		wish["rarity"] = rarities()[0]
 	wish["kind"] = kind
-	wish["feel"] = of["feel"]
-	wish["strikes"] = of["strikes"]
+	wish["feel"] = Recipes.of(kind, "feel")
+	wish["strikes"] = int(Recipes.of(kind, "strikes"))
 	wish["reach"] = 1.0
 	if wish["hold"] != Recipes.NOTHING:
-		wish["hold"] = of["hold"]
+		wish["hold"] = Recipes.of(kind, "hold")
 	wish["strength"] = Recipes.usual_strength(wish["rarity"], rarities(), weapons(), screen.plain_numbers, Recipes.shoots(kind))
-	wish["look"] = Recipes.look_for(kind, wish["damage"], tier(), glow())
+	wish["look"] = Recipes.look_for(kind, wish["damage"], wish["rarity"], glow())
 	_new_name()
 
 
@@ -229,12 +223,11 @@ func take(other: Dictionary) -> void:
 
 
 func surprise() -> void:
-	take(Recipes.surprise(rarities(), usual(), screen.damage_kinds(), names()))
+	take(Recipes.surprise(usual(), screen.damage_kinds(), names()))
 
 
 func _new_name() -> void:
 	if not _is_named:
-		wish["tier"] = tier()
 		wish["name"] = Recipes.name_for(wish, names())
 
 
@@ -247,20 +240,20 @@ func rename() -> void:
 func new_ideas() -> void:
 	screen.clear(_ideas)
 	var taken := names()
-	for i in IDEAS:
-		var idea := Recipes.surprise(rarities(), usual(), screen.damage_kinds(), taken)
+	for i in roundi(Lists.rule("ideas")):
+		var idea := Recipes.surprise(usual(), screen.damage_kinds(), taken)
 		taken.append(idea["name"])
 		var made: Button = screen.button(_ideas, "", take.bind(idea))
 		made.icon = Drawer.texture(Drawer.icon(idea["look"]), 0.8 * screen.unit)
 		made.expand_icon = true
 		made.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		made.custom_minimum_size = Vector2(50, 50) * screen.unit
-		var more := PackedStringArray([idea["name"], "%s %s" % [idea["rarity"], idea["kind"].to_lower()], "%s damage per second" % ValueList.short(idea["strength"])])
+		var more := PackedStringArray([idea["name"], "%s %s" % [MadeLists.title(ItemLists.RARITIES, idea["rarity"]), MadeLists.title(Lists.KINDS, idea["kind"]).to_lower()], "%s damage per second" % ValueList.short(idea["strength"])])
 		if idea["damage"]:
-			more.append(idea["damage"])
-		more.append_array(PackedStringArray(idea["extras"]))
+			more.append(BattleLists.damage_name(idea["damage"]))
+		more.append_array(PackedStringArray(idea["extras"].map(func(one: String) -> String: return MadeLists.title(Lists.EXTRAS, one))))
 		if idea["hold"] != Recipes.NOTHING:
-			more.append("Hold: %s" % idea["hold"])
+			more.append("Hold: %s" % MadeLists.title(Lists.HOLDS, idea["hold"]))
 		made.tooltip_text = "\n".join(more)
 		screen.plain_icon(made)
 
@@ -285,36 +278,69 @@ func _build_choices() -> void:
 	_build_damage()
 	_build_extras()
 	var box: VBoxContainer = screen.section(_choices, "How it looks")
-	screen.button(box, "Another look", func() -> void: _change("look", Recipes.look_for(wish["kind"], wish["damage"], tier(), glow()), true), "Other parts by chance; they fit the kind and the rarity").size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	screen.button(box, "Another look", func() -> void: _change("look", Recipes.look_for(wish["kind"], wish["damage"], wish["rarity"], glow()), true), "Other parts by chance; they fit the kind and the rarity").size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_looks = LookRows.new()
 	_looks.screen = screen
 	box.add_child(_looks)
 	_looks.show_look(wish["look"])
 	_looks.look_changed.connect(func(look: Dictionary) -> void: _change("look", look))
 	if into == null:
-		_build_found()
+		found.rows(screen, screen.section(_choices, "Where it is found"), func() -> void: _build_choices.call_deferred())
 
 
 func _build_kinds() -> void:
-	var row: HFlowContainer = screen.flow(screen.section(_choices, "What kind"))
-	for kind: String in Recipes.KINDS:
+	var box: VBoxContainer = screen.section(_choices, "What kind")
+	var row: HFlowContainer = screen.flow(box)
+	for kind: String in Recipes.kinds():
 		if not _faces.has(kind):
-			var of: Dictionary = Recipes.KINDS[kind]
-			_faces[kind] = Drawer.texture(Drawer.icon({"family": of["family"], "head": of["heads"][0], "long": of["long"][1], "wide": of["wide"][1]}), 0.6 * screen.unit)
-		var made: Button = screen.button(row, kind, func() -> void:
+			_faces[kind] = Drawer.texture(Drawer.icon(Recipes.face_of(kind)), 0.6 * screen.unit)
+		var made: Button = screen.button(row, MadeLists.title(Lists.KINDS, kind), func() -> void:
 			take_kind(kind)
-			show_all.call_deferred(), Recipes.KINDS[kind]["about"])
+			show_all.call_deferred(), "%s\nRight click: change it" % Recipes.of(kind, "about"))
 		made.icon = _faces[kind]
 		made.add_theme_constant_override("icon_max_width", roundi(24 * screen.unit))
 		made.toggle_mode = true
 		made.button_pressed = kind == wish["kind"]
+		made.gui_input.connect(func(event: InputEvent) -> void:
+			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+				screen.open_definitions(Lists.KINDS["file"], kind))
 		screen.plain_icon(made)
+	row = screen.flow(box)
+	screen.button(row, "+ Own kind...", func() -> void: screen.ask_name(wish["name"], "It begins with the moves, the look and the numbers chosen here; everything else is in the Definitions.", func(title: String, about: String) -> void: keep_kind(title, about)), "A new kind out of the weapon that is shown now")
+	screen.button(row, "Change the kinds...", func() -> void: screen.open_definitions(Lists.KINDS["file"], wish["kind"]))
+
+
+## The weapon as it is now becomes a kind. Returns its key.
+func keep_kind(title: String, about := "") -> String:
+	var kind: String = wish["kind"]
+	var look := Drawer.whole(wish["look"])
+	var record: Dictionary = MadeLists.record(Lists.KINDS, kind).duplicate(true)
+	record.merge({"family": look["family"], "heads": [look["head"]], "long_from": look["long"], "long_to": look["long"], "wide_from": look["wide"], "wide_to": look["wide"],
+		"strikes": wish["strikes"], "hold": wish["hold"], "nouns": [title], "reach": snappedf(Recipes.of(kind, "reach") * wish["reach"], 0.05)}, true)
+	if about == "":
+		record.erase("about")
+	var key: String = screen.write_record(Lists.KINDS, title, record, about)
+	if key:
+		_faces.erase(key)
+		wish["kind"] = key
+		wish["reach"] = 1.0
+		show_all.call_deferred()
+	return key
+
+
+## A list was changed while this page is open.
+func show_again() -> void:
+	_faces.clear()
+	var before: Dictionary = wish.get("look", {})
+	wish = Recipes.known(wish)
+	wish["look"] = Drawer.whole(before) if before else Recipes.look_for(wish["kind"], wish["damage"], wish["rarity"], glow())
+	show_all()
 
 
 func _build_strength() -> void:
 	var box: VBoxContainer = screen.section(_choices, "How strong")
 	var row: HFlowContainer = screen.flow(box)
-	row.add_child(screen.options(rarities(), tier(), func(at: int) -> void:
+	row.add_child(screen.options(screen.rarity_names(), maxi(rarities().find(wish["rarity"]), 0), func(at: int) -> void:
 		wish["rarity"] = rarities()[at]
 		wish["strength"] = Recipes.usual_strength(wish["rarity"], rarities(), weapons(), screen.plain_numbers, Recipes.shoots(wish["kind"]))
 		_new_name()
@@ -372,19 +398,21 @@ func _build_feel() -> void:
 	_slider(box, "Short", "Long", "reach", 0.6, 1.6, 0.05, "How far it reaches")
 	var row: HFlowContainer = screen.flow(box)
 	row.add_child(screen.caption("Strikes in a row"))
-	row.add_child(screen.number_box(wish["strikes"], 1, Recipes.MOST_STRIKES, 1, func(to: float) -> void: _change("strikes", int(to))))
+	row.add_child(screen.number_box(wish["strikes"], 1, roundi(Lists.rule("most_strikes")), 1, func(to: float) -> void: _change("strikes", int(to))))
 	row = screen.flow(box)
 	row.add_child(screen.caption("Holding the button"))
-	var holds := [Recipes.NOTHING] + Recipes.HOLDS.keys()
-	row.add_child(screen.options(holds, holds.find(wish["hold"]), func(at: int) -> void: _change("hold", holds[at])))
+	var hold: OptionButton = screen.record_picker(Lists.HOLDS, wish["hold"], func(key: String) -> void: _change("hold", key), "Nothing")
+	hold.size_flags_horizontal = Control.SIZE_FILL
+	hold.custom_minimum_size.x = 150 * screen.unit
+	row.add_child(hold)
 
 
 func _build_damage() -> void:
 	var box: VBoxContainer = screen.section(_choices, "Damage")
 	var row: HFlowContainer = screen.flow(box)
-	for kind: String in ["Physical"] + screen.damage_kinds().keys().filter(func(one: String) -> bool: return one != "Physical"):
-		var key := "" if kind == "Physical" else kind
-		var made: Button = screen.button(row, kind, func() -> void: _take_damage(key))
+	for kind: String in [BattleLists.PLAIN] + screen.damage_kinds().keys().filter(func(one: String) -> bool: return one != BattleLists.PLAIN):
+		var key := "" if kind == BattleLists.PLAIN else kind
+		var made: Button = screen.button(row, BattleLists.damage_name(kind), func() -> void: _take_damage(key))
 		made.icon = screen.dot(screen.damage_kinds().get(kind, Color.WHITE))
 		made.toggle_mode = true
 		made.button_pressed = wish["damage"] == key
@@ -407,7 +435,7 @@ func _take_damage(key: String) -> void:
 	wish["damage"] = key
 	var fitting := Recipes.effects_of(key)
 	wish["effect"] = fitting[0] if fitting else ""
-	wish["look"]["light"] = Recipes.LIGHTS.get(key, "Glow") if key else "None"
+	wish["look"]["light"] = Recipes.light_of(key)
 	if key:
 		wish["look"]["glow"] = "#" + glow().to_html(false)
 	_new_name()
@@ -417,18 +445,31 @@ func _take_damage(key: String) -> void:
 func _build_extras() -> void:
 	var box: VBoxContainer = screen.section(_choices, "What else it does")
 	var row: HFlowContainer = screen.flow(box)
-	for one: String in Recipes.EXTRAS:
-		var extra: Dictionary = Recipes.EXTRAS[one]
-		if extra.has("effect") and EffectDef.read(extra["effect"]) == null or extra.has("value") and not screen.plain_numbers.has(extra["value"]):
+	for one: String in MadeLists.records(Lists.EXTRAS):
+		if not Recipes.is_extra_known(one):
 			continue
-		_toggle(row, one, extra["tip"], wish["extras"].has(one), func(on: bool) -> void:
+		_toggle(row, MadeLists.title(Lists.EXTRAS, one), MadeLists.value(Lists.EXTRAS, one, "tip"), wish["extras"].has(one), func(on: bool) -> void:
 			if on:
 				wish["extras"].append(one)
 			else:
 				wish["extras"].erase(one)
 			_show_result())
-	_toggle(row, "Can be improved", "Three levels to pay for, each + 1 Sword Damage", wish["levels"], func(on: bool) -> void: _change("levels", on))
-	_toggle(row, "Random property", "Each one that is found has one of four properties: of Power, of Speed, of the Hawk, of Reach", wish["rolls"], func(on: bool) -> void: _change("rolls", on))
+	screen.button(row, "Change these...", func() -> void: screen.open_definitions(Lists.EXTRAS["file"]))
+	row = screen.flow(box)
+	row.add_child(screen.caption("Can be improved"))
+	var plan: OptionButton = screen.record_picker(Lists.LEVEL_PLANS, wish["levels"], func(key: String) -> void: _change("levels", key), "No")
+	plan.size_flags_horizontal = Control.SIZE_FILL
+	plan.custom_minimum_size.x = 210 * screen.unit
+	row.add_child(plan)
+	screen.label(box, "Each one that is found has one of these:", "dim")
+	row = screen.flow(box)
+	for one: String in MadeLists.records(Lists.ROLL_STARTS):
+		if "weapons" in MadeLists.value(Lists.ROLL_STARTS, one, "for") or one in wish["rolls"]:
+			_toggle(row, MadeLists.title(Lists.ROLL_STARTS, one), ValueList.change_text(Lists.change_of(MadeLists.value(Lists.ROLL_STARTS, one, "value"), MadeLists.value(Lists.ROLL_STARTS, one, "action"), MadeLists.value(Lists.ROLL_STARTS, one, "to")), ValueList.list()) + " at most", one in wish["rolls"], func(on: bool) -> void:
+				wish["rolls"].erase(one)
+				if on:
+					wish["rolls"].append(one)
+				_show_result())
 
 
 func _toggle(row: Control, text: String, tip: String, on: bool, picked: Callable) -> void:
@@ -439,28 +480,6 @@ func _toggle(row: Control, text: String, tip: String, on: bool, picked: Callable
 	made.button_pressed = on
 	made.toggled.connect(picked)
 	row.add_child(made)
-
-
-func _build_found() -> void:
-	var row: HFlowContainer = screen.flow(screen.section(_choices, "Where it is found"))
-	var things: Array[Dictionary] = [{"key": NOWHERE, "title": "Nowhere yet", "group": ""}]
-	for key: String in screen._enemies:
-		things.append({"key": "enemy:" + key, "title": screen._enemies[key].name, "group": "Left behind by", "icon": screen._enemies[key].picture})
-	var rooms := DungeonRoom.all()
-	for room in rooms:
-		var number := 0
-		for i in rooms[room].things.size():
-			var thing := rooms[room].things[i] as DungeonThing
-			if thing and thing.kind == DungeonThing.Kind.CHEST:
-				number += 1
-				things.append({"key": "chest:%s:%d" % [room, i], "title": rooms[room].name + (" (%d)" % number if number > 1 else ""), "group": "In the chest of"})
-	row.add_child(screen.picker(things, found, func(key: String) -> void:
-		found = key
-		_build_choices.call_deferred()))
-	if found.begins_with("enemy:"):
-		row.add_child(screen.caption("in"))
-		row.add_child(screen.number_box(chance * 100.0, 1, 100, 1, func(to: float) -> void: chance = to / 100.0))
-		row.add_child(screen.caption("% of the fights"))
 
 
 # --- How it comes out ---------------------------------------------------------
@@ -545,7 +564,7 @@ func make_it(stay: bool) -> String:
 	else:
 		await screen.pictures.write_for(item, wish["look"], wish["name"])
 		key = screen.add(item, item.name)
-		_put(key)
+		found.put(screen, key)
 	_is_busy = false
 	_make.disabled = false
 	_next.disabled = false
@@ -555,28 +574,3 @@ func make_it(stay: bool) -> String:
 	else:
 		closed.emit()
 	return key
-
-
-## Puts the new one into a chest, or lets an enemy leave it behind.
-func _put(key: String) -> void:
-	var parts := found.split(":")
-	var file: Resource
-	if parts[0] == "enemy":
-		var foe: EnemyDef = screen._enemies.get(parts[1])
-		if foe:
-			var drop := ItemDrop.new()
-			drop.item = key
-			drop.chance = chance
-			foe.drops.append(drop)
-			file = foe
-	elif parts[0] == "chest":
-		var room := DungeonRoom.read(parts[1])
-		if room and int(parts[2]) < room.things.size():
-			var change := ValueChange.new()
-			change.value = ValueList.ITEM + key
-			change.amount = 1
-			room.things[int(parts[2])].gives.append(change)
-			file = room
-	if file:
-		ResourceSaver.save(file, file.resource_path)
-		screen.refresh()

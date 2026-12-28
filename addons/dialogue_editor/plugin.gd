@@ -2,7 +2,7 @@
 extends EditorPlugin
 ## Dialogue Editor: the "Talks" screen at the top, next to 2D and Script.
 
-const Screen = preload("talk_screen.gd")
+const Screen = preload("talks_screen.gd")
 
 var _screen: Screen
 
@@ -35,7 +35,7 @@ func _make_visible(visible: bool) -> void:
 	if is_instance_valid(_screen):
 		_screen.visible = visible
 		if visible:
-			_screen.refresh()
+			_screen.show_now()
 
 
 ## When the plugin is turned on, conversations can be started from any code as "Talk".

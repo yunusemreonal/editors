@@ -3,22 +3,20 @@ extends EditorPlugin
 ## Sound Editor: the "Sounds" screen at the top, next to 2D and Script.
 ## Adds the "Sounds" autoload to the project; it plays the sounds in the game.
 
-const Panel_ = preload("sound_panel.gd")
+const Screen = preload("sounds_screen.gd")
 const PLAYER := "res://addons/sound_editor/sound_player.gd"
 
-var _panel: Panel_
+var _screen: Screen
 
 
 func _enter_tree() -> void:
-	_panel = Panel_.new()
-	_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_panel.hide()
-	EditorInterface.get_editor_main_screen().add_child(_panel)
+	_screen = Screen.new()
+	EditorInterface.get_editor_main_screen().add_child(_screen)
 
 
 func _exit_tree() -> void:
-	if is_instance_valid(_panel):
-		_panel.queue_free()
+	if is_instance_valid(_screen):
+		_screen.queue_free()
 
 
 func _enable_plugin() -> void:
@@ -43,9 +41,9 @@ func _get_plugin_icon() -> Texture2D:
 
 
 func _make_visible(visible: bool) -> void:
-	if is_instance_valid(_panel):
-		_panel.visible = visible
+	if is_instance_valid(_screen):
+		_screen.visible = visible
 		if visible:
-			_panel.refresh()
+			_screen.show_now()
 		else:
-			_panel.stop()
+			_screen.ear.stop()

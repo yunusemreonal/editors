@@ -6,6 +6,7 @@ extends VBoxContainer
 signal look_changed(look: Dictionary)
 
 const Drawer = preload("weapon_drawer.gd")
+const Lists = preload("weapon_lists.gd")
 
 ## The Items screen.
 var screen: Control
@@ -32,20 +33,24 @@ func _fill() -> void:
 	screen.clear(self)
 	var family: String = look["family"]
 	if families:
-		_thumbs("Kind", "family", families, func(one: String) -> String: return Drawer.icon(look.merged({"family": one, "head": Drawer.HEADS[one][0]}, true)), func(one: String) -> void: _change({"family": one, "head": Drawer.HEADS[one][0]}))
-	_thumbs("Head", "head", Drawer.HEADS[family], func(one: String) -> String: return Drawer.icon(look.merged({"head": one}, true)))
+		var families_now := families.filter(func(one: String) -> bool: return not Lists.parts("head", one).is_empty())
+		_thumbs("Kind", "family", families_now, func(one: String) -> String: return Drawer.icon(look.merged({"family": one, "head": Lists.parts("head", one)[0]}, true)), func(one: String) -> void: _change({"family": one, "head": Lists.parts("head", one)[0]}), Lists.FAMILIES)
+	_thumbs("Head", "head", Lists.parts("head", family), func(one: String) -> String: return Drawer.icon(look.merged({"head": one}, true)))
 	var sizes: HFlowContainer = screen.flow(self)
 	_slider(sizes, "Length", "long", 0.25, 1.0)
 	_slider(sizes, "Width", "wide", 0.5, 1.6)
 	_materials()
-	if Drawer.HAS_GUARD.has(family):
-		_thumbs("Guard", "guard", Drawer.GUARDS, func(one: String) -> String: return Drawer.piece(look.merged({"guard": one, "light": "None"}, true), 36, 24))
-	if Drawer.HAS_POMMEL.has(family):
-		_thumbs("End", "pommel", Drawer.POMMELS, func(one: String) -> String: return Drawer.piece(look.merged({"pommel": one}, true), 48, 24))
+	if Drawer.has(look, "guard"):
+		_thumbs("Guard", "guard", Lists.parts("guard"), func(one: String) -> String: return Drawer.piece(look.merged({"guard": one, "light": "light_none"}, true), 36, 24))
+	if Drawer.has(look, "pommel"):
+		_thumbs("End", "pommel", Lists.parts("pommel"), func(one: String) -> String: return Drawer.piece(look.merged({"pommel": one}, true), 48, 24))
 	var top := Drawer.top_of(look) - 2.0
-	if Drawer.HAS_MARK.has(family):
-		_thumbs("On it", "mark", Drawer.MARKS, func(one: String) -> String: return Drawer.piece(look.merged({"mark": one, "light": "None"}, true), top, 32))
-	_thumbs("Light", "light", Drawer.LIGHTS, func(one: String) -> String: return Drawer.piece(look.merged({"light": one}, true), top, 32))
+	if Drawer.has(look, "mark"):
+		_thumbs("On it", "mark", Lists.parts("mark"), func(one: String) -> String: return Drawer.piece(look.merged({"mark": one, "light": "light_none"}, true), top, 32))
+	_thumbs("Light", "light", Lists.parts("light"), func(one: String) -> String: return Drawer.piece(look.merged({"light": one}, true), top, 32))
+	var more: HFlowContainer = screen.flow(self)
+	screen.button(more, "Draw a shape...", func() -> void: screen.open_shape(look["head"]), "The page Shapes: own heads, guards, lights... or changing these")
+	screen.button(more, "Change the materials...", func() -> void: screen.open_definitions(Lists.MATERIALS["file"], look.get("material", "")))
 
 
 func _row(title: String) -> HFlowContainer:
@@ -58,10 +63,10 @@ func _row(title: String) -> HFlowContainer:
 
 
 ## A row of small pictures; the chosen one is pressed.
-func _thumbs(title: String, key: String, names: Array, draw: Callable, pick := Callable()) -> void:
+func _thumbs(title: String, key: String, names: Array, draw: Callable, pick := Callable(), list := Lists.PARTS) -> void:
 	var row := _row(title)
 	for one: String in names:
-		var made: Button = screen.button(row, "", pick.bind(one) if pick.is_valid() else func() -> void: _change({key: one}), one)
+		var made: Button = screen.button(row, "", pick.bind(one) if pick.is_valid() else func() -> void: _change({key: one}), MadeLists.title(list, one))
 		made.icon = Drawer.texture(draw.call(one), 0.75 * screen.unit)
 		made.expand_icon = true
 		made.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -91,11 +96,11 @@ func _slider(row: Control, title: String, key: String, low: float, high: float) 
 
 func _materials() -> void:
 	var row := _row("Made of")
-	for one: String in Drawer.MATERIALS:
-		var made: Button = screen.button(row, "", func() -> void: _change({"material": one, "metal": Drawer.MATERIALS[one][0], "trim": Drawer.MATERIALS[one][1]}), one)
-		made.icon = screen.dot(Color(str(Drawer.MATERIALS[one][0])))
+	for one: String in MadeLists.records(Lists.MATERIALS):
+		var made: Button = screen.button(row, "", func() -> void: _change(Drawer.made_of(one)), MadeLists.title(Lists.MATERIALS, one))
+		made.icon = screen.dot(MadeLists.value(Lists.MATERIALS, one, "color"))
 		made.toggle_mode = true
-		made.button_pressed = look["material"] == one and Color(str(look["metal"])).is_equal_approx(Color(str(Drawer.MATERIALS[one][0])))
+		made.button_pressed = look["material"] == one and Color(str(look["metal"])).is_equal_approx(MadeLists.value(Lists.MATERIALS, one, "color"))
 		screen.plain_icon(made)
 	row = _row("Colors")
 	for one: Array in [["metal", "Head"], ["trim", "Fittings"], ["grip", "Grip"], ["glow", "Light"]]:

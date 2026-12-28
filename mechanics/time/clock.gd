@@ -3,18 +3,20 @@ extends Node
 ##     Clock.text()       → "Mon 08:10"
 ##     Clock.sleep()      → the next morning
 ##     Clock.pass_minutes(30)
+##     Clock.today()      → {weekday, season, season_day, year, part, dates...}; the calendar is in Characters > Definitions
 ## The time itself is in the values: Game.day, Game.hour (13.5 = half past one).
 ## It runs while there is a Villagers node, so not in the menu, and stops during conversations.
 
 signal day_started(day: int)
 signal slept
 
-const WEEKDAYS := ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 ## Set by "In the game" of the Characters screen.
 const TRY := "TRY_HOUR"
 
 ## Set it to true to stop the time (a menu is open...).
 var paused := false
+
+var _today := {}
 
 
 func _ready() -> void:
@@ -49,10 +51,27 @@ func _new_day() -> void:
 	day_started.emit(Game.day)
 
 
-## 0 = Monday. The first day of the game is a Monday.
+## The first day of the week is 0; the game begins with it.
 func weekday() -> int:
-	return posmod(Game.day - 1, 7)
+	return posmod(Game.day - 1, maxi(MadeLists.records(CalendarLists.WEEKDAYS).size(), 1))
 
 
+## Everything the calendar says about now: see CalendarLists.about().
+func today() -> Dictionary:
+	if _today.get("day") != Game.day:
+		_today = CalendarLists.about(Game.day, Game.hour)
+	if _today["hour"] != Game.hour:
+		_today["hour"] = Game.hour
+		_today["part"] = CalendarLists.part(Game.hour)
+	return _today
+
+
+## Key of the season: "winter".
+func season() -> String:
+	return today()["season"]
+
+
+## What is written on the screen; the pattern is in Characters > Definitions.
 func text() -> String:
-	return "%s %s" % [WEEKDAYS[weekday()], DayStop.time_text(floorf(Game.hour * 6.0) / 6.0)]
+	var steps := 60.0 / maxi(Game.clock_step, 1)
+	return CalendarLists.text(Game.day, floorf(Game.hour * steps) / steps)

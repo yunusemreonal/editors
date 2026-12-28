@@ -10,6 +10,9 @@ signal stop_moved(number: int, hour: float)
 signal move_ended
 signal hour_picked(hour: float)
 
+## Off: only shows and picks the hour; the times stay.
+var can_move := true
+
 const COLORS := ["#c9785d", "#6f9f6a", "#6a8fb8", "#b99a4f", "#9a78b5", "#5fa39c", "#b8708f", "#8a8f5a"]
 
 var plan: DayPlan
@@ -76,11 +79,11 @@ func _piece(number: int, from: float, to: float, font: Font, letters: int) -> vo
 		var line := font.get_height(letters)
 		var name_now := stop.place.get_file().capitalize() if stop.place else "?"
 		draw_string(font, box.position + Vector2(5 * unit, 4 * unit + font.get_ascent(letters)), name_now, HORIZONTAL_ALIGNMENT_LEFT, room, letters, Color.WHITE)
-		draw_string(font, box.position + Vector2(5 * unit, 4 * unit + line + font.get_ascent(letters)), DayStop.time_text(stop.at) + ("  inside" if stop.inside else ""), HORIZONTAL_ALIGNMENT_LEFT, room, letters, Color(1, 1, 1, 0.7))
+		draw_string(font, box.position + Vector2(5 * unit, 4 * unit + line + font.get_ascent(letters)), DayStop.time_text(stop.at) + ("  " + MadeLists.title(CharacterLists.WAYS, stop.way) if stop.way else ""), HORIZONTAL_ALIGNMENT_LEFT, room, letters, Color(1, 1, 1, 0.7))
 
 
 func _edge_at(at: Vector2) -> int:
-	if plan and at.y >= _top():
+	if plan and can_move and at.y >= _top():
 		for i in plan.stops.size():
 			if absf(x_of(plan.stops[i].at) - at.x) < 6.0 * unit:
 				return i

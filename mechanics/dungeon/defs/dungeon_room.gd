@@ -1,58 +1,72 @@
 @tool
 class_name DungeonRoom
-extends Resource
+extends MadeThing
 ## One room, drawn cell by cell. The file name is its key: res://rooms/hall.tres -> "hall".
 ## The same room can stand in many dungeons, and more than once in the same one.
-## Edited in the Dungeon screen of the editor.
+## Edited in the Dungeon screen of the editor. What the cells and things do is in DungeonLists.
 
 const FOLDER := "res://rooms/"
 ## Side of a cell in the game, in pixels.
 const CELL := 48
-const NOTHING := " "
-const FLOOR := "."
-const WALL := "#"
-const PIT := "~"
-const SPIKES := "^"
-## Looks like a wall, but the sword breaks it.
-const CRACKED := "%"
+## Keys of DungeonLists.CELLS the code asks for by name. Nothing: the dark around the room.
+const NOTHING := ""
+const FLOOR := "floor"
+const WALL := "wall"
 const WAYS: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
-
-## Only a random dungeon looks at this: which part of it the room is good for.
-enum Kind { NORMAL, START, TREASURE, GOAL }
-
-const KIND_NAMES := ["Ordinary room", "First room", "Treasure room", "Last room"]
+## Files of the first version kept a number.
+const OLD_KINDS := ["normal", "start", "treasure", "goal"]
+const LEVELS := 5
 
 @export var name := "New room"
-@export var kind := Kind.NORMAL
+## Key of DungeonLists.ROOM_KINDS; random dungeons look at it.
+@export_storage var kind: Variant = "normal":
+	set(to):
+		kind = OLD_KINDS[clampi(to, 0, OLD_KINDS.size() - 1)] if to is int else str(to)
+## How hard it is, 1 to 5; 0: not said. Random dungeons can keep the hard ones for later.
+@export_range(0, 5, 1) var level := 0
 ## The doors shut when the player comes in, and open when all enemies are dead.
 @export var closes := false
-## The cells, one text per row. "#" wall, "." floor, "~" pit, "^" spikes, "%" cracked wall, " " nothing.
+## Written when the player comes in for the first time.
+@export var says := ""
+## Changes when all enemies are dead (or when the player comes in, if there are none).
+@export var gives: Array[ValueChange] = []
+## Key of DungeonLists.LOOKS; "": like the rest of the dungeon.
+@export var look := ""
+## The cells, one text per row, one character per cell. " " is nothing; the others are in the legend.
 @export var rows := PackedStringArray()
+## Character -> key of DungeonLists.CELLS.
+@export_storage var legend: Dictionary:
+	get:
+		var all := {}
+		for row in rows:
+			for sign in row:
+				if sign != " " and not all.has(sign):
+					all[sign] = key_of(sign)
+		return all
+	set(to):
+		_names = {}
+		_names.merge(to)
+		_explored.clear()
 ## Cells of the walls where another room can be joined. A door that leads nowhere becomes wall.
 @export var doors: Array[Vector2i] = []
 ## DungeonThing
 @export var things: Array[Resource] = []
 
+var _names := {}
 ## What explore() found out, so that it does not have to look again.
 var _explored := {}
 
 
-func id() -> String:
-	return resource_path.get_file().get_basename()
-
-
 static func read(key: String) -> DungeonRoom:
-	var path := FOLDER + key + ".tres"
-	return load(path) as DungeonRoom if key and ResourceLoader.exists(path) else null
+	return MadeLists.thing_at(FOLDER + key + ".tres") as DungeonRoom if key else null
 
 
 static func all() -> Dictionary[String, DungeonRoom]:
 	var result: Dictionary[String, DungeonRoom] = {}
-	if DirAccess.dir_exists_absolute(FOLDER):
-		for file in ResourceLoader.list_directory(FOLDER):
-			var def := load(FOLDER + file) as DungeonRoom if file.ends_with(".tres") else null
-			if def:
-				result[file.get_basename()] = def
+	var found := MadeLists.things_in(FOLDER)
+	for key: String in found:
+		if found[key] is DungeonRoom:
+			result[key] = found[key]
 	return result
 
 
@@ -63,20 +77,59 @@ func size() -> Vector2i:
 	return Vector2i(rows[0].length() if rows else 0, rows.size())
 
 
+## What this character stands for: a key of DungeonLists.CELLS.
+func key_of(sign: String) -> String:
+	return NOTHING if sign == " " else _names.get(sign, DungeonLists.SIGNS.get(sign, FLOOR))
+
+
+## The character for a kind of cell; a new one if the room did not have it yet.
+func sign_of(key: String) -> String:
+	if key == NOTHING:
+		return " "
+	for sign: String in _names:
+		if _names[sign] == key:
+			return sign
+	for sign: String in DungeonLists.SIGNS:
+		if DungeonLists.SIGNS[sign] == key and not _names.has(sign):
+			return sign
+	for sign in DungeonLists.MORE_SIGNS:
+		if not _names.has(sign):
+			_names[sign] = key
+			return sign
+	return "."
+
+
+## Key of DungeonLists.CELLS; "": nothing.
 func cell(at: Vector2i) -> String:
+	return key_of(sign_at(at))
+
+
+func sign_at(at: Vector2i) -> String:
 	if at.y < 0 or at.y >= rows.size() or at.x < 0 or at.x >= rows[at.y].length():
-		return NOTHING
+		return " "
 	return rows[at.y][at.x]
 
 
 func set_cell(at: Vector2i, to: String) -> void:
+	_put(at, sign_of(to))
+
+
+func _put(at: Vector2i, sign: String) -> void:
 	if at.y >= 0 and at.y < rows.size() and at.x >= 0 and at.x < rows[at.y].length():
 		var row := rows[at.y]
-		rows[at.y] = row.left(at.x) + to + row.substr(at.x + 1)
+		rows[at.y] = row.left(at.x) + sign + row.substr(at.x + 1)
 
 
+## Can one walk here?
 func is_floor(at: Vector2i) -> bool:
-	return cell(at) in [FLOOR, SPIKES]
+	var key := cell(at)
+	return key != NOTHING and DungeonLists.cell(key)["walkable"]
+
+
+## Is nothing in the way here, and nothing that hurts?
+func is_safe(at: Vector2i) -> bool:
+	var key := cell(at)
+	return key != NOTHING and DungeonLists.cell(key)["safe"]
 
 
 ## All cells that are not empty.
@@ -84,7 +137,7 @@ func cells() -> Array[Vector2i]:
 	var result: Array[Vector2i] = []
 	for y in rows.size():
 		for x in rows[y].length():
-			if rows[y][x] != NOTHING:
+			if rows[y][x] != " ":
 				result.append(Vector2i(x, y))
 	return result
 
@@ -110,8 +163,9 @@ func thing_at(at: Vector2i) -> DungeonThing:
 	return null
 
 
-func count(what: DungeonThing.Kind) -> int:
-	return things.reduce(func(sum: int, thing: DungeonThing) -> int: return sum + int(thing != null and thing.kind == what), 0)
+## Things that do this: count("enemy")
+func count(does: String) -> int:
+	return things.reduce(func(sum: int, thing: DungeonThing) -> int: return sum + int(thing != null and thing.does() == does), 0)
 
 
 ## Which way a hole in this wall shoots; ZERO: there is no floor beside it.
@@ -125,7 +179,7 @@ func arrow_way(at: Vector2i) -> Vector2i:
 ## Where a key lies when the dungeon puts one in this room: in the chest, otherwise near the middle.
 func key_cell() -> Vector2i:
 	for thing: DungeonThing in things:
-		if thing and thing.kind == DungeonThing.Kind.CHEST and thing.chance >= 1.0:
+		if thing and thing.does() == "chest" and thing.chance >= 1.0:
 			return thing.at
 	return free_cell(size() / 2)
 
@@ -136,7 +190,7 @@ func free_cell(near: Vector2i) -> Vector2i:
 	var closest := INF
 	for at in cells():
 		var far := Vector2(at).distance_squared_to(near)
-		if cell(at) == FLOOR and thing_at(at) == null and far < closest:
+		if far < closest and is_safe(at) and thing_at(at) == null:
 			best = at
 			closest = far
 	return best
@@ -145,7 +199,7 @@ func free_cell(near: Vector2i) -> Vector2i:
 ## The place of the player in the first room.
 func start_cell() -> Vector2i:
 	for thing: DungeonThing in things:
-		if thing and thing.kind == DungeonThing.Kind.START:
+		if thing and thing.does() == "start":
 			return thing.at
 	return free_cell(size() / 2)
 
@@ -170,7 +224,7 @@ func set_area(area: Rect2i) -> void:
 	for y in area.size.y:
 		var row := ""
 		for x in area.size.x:
-			row += cell(area.position + Vector2i(x, y))
+			row += sign_at(area.position + Vector2i(x, y))
 		made.append(row)
 	rows = made
 	_move_all(func(at: Vector2i) -> Vector2i: return at - area.position)
@@ -180,6 +234,10 @@ func flip() -> void:
 	var wide := size().x
 	for y in rows.size():
 		rows[y] = rows[y].reverse()
+	_swap("after_flip")
+	for thing: DungeonThing in things:
+		if thing:
+			thing.flipped = not thing.flipped
 	_move_all(func(at: Vector2i) -> Vector2i: return Vector2i(wide - 1 - at.x, at.y))
 
 
@@ -190,10 +248,28 @@ func turn() -> void:
 	for y in before.x:
 		var row := ""
 		for x in before.y:
-			row += cell(Vector2i(y, before.y - 1 - x))
+			row += sign_at(Vector2i(y, before.y - 1 - x))
 		made.append(row)
 	rows = made
+	_swap("after_turn")
 	_move_all(func(at: Vector2i) -> Vector2i: return Vector2i(before.y - 1 - at.y, at.x))
+
+
+## What points somewhere points somewhere else now.
+func _swap(column: String) -> void:
+	var others := {}
+	var all := legend
+	for sign: String in all:
+		var other: String = DungeonLists.cell(all[sign])[column]
+		if other:
+			others[sign] = sign_of(other)
+	if others.is_empty():
+		return
+	for y in rows.size():
+		var row := ""
+		for sign in rows[y]:
+			row += others.get(sign, sign)
+		rows[y] = row
 
 
 func _move_all(move: Callable) -> void:
@@ -248,22 +324,33 @@ func _touches_floor(at: Vector2i) -> bool:
 # --- Checks -------------------------------------------------------------------
 
 
-## Everything that can be walked to from these cells. Cracked walls are broken, and a gate opens
+## Everything that can be walked to from these cells. Walls that can be broken are broken, and a gate opens
 ## when all switches of its color have been reached.
 func explore(from: Array[Vector2i]) -> Dictionary[Vector2i, bool]:
 	var gates := {}
 	var switches := {}
 	var solid := {}
+	var portals := {}
 	for thing: DungeonThing in things:
 		if thing == null:
 			continue
-		if thing.kind == DungeonThing.Kind.GATE:
-			gates[thing.at] = thing.circuit
-		elif thing.kind == DungeonThing.Kind.SWITCH:
-			switches.get_or_add(thing.circuit, []).append(thing.at)
-		elif thing.kind == DungeonThing.Kind.PICTURE and thing.solid:
-			solid[thing.at] = true
-	var key := hash([rows, gates, switches, solid, from])
+		match thing.does():
+			"gate":
+				gates[thing.at] = thing.circuit
+			"switch":
+				switches.get_or_add(thing.circuit, []).append(thing.at)
+			"carry":
+				portals.get_or_add(thing.circuit, []).append(thing.at)
+			"breaks":
+				pass
+			_:
+				if thing.is_solid():
+					solid[thing.at] = true
+	var free := {" ": false}
+	for sign in legend:
+		var rules := DungeonLists.cell(key_of(sign))
+		free[sign] = rules["walkable"] or rules["opens"]
+	var key := hash([rows, free, gates, switches, solid, portals, from])
 	if _explored.has(key):
 		return _explored[key]
 	var seen: Dictionary[Vector2i, bool] = {}
@@ -273,15 +360,18 @@ func explore(from: Array[Vector2i]) -> Dictionary[Vector2i, bool]:
 	while open:
 		while open:
 			var at: Vector2i = open.pop_back()
-			if seen.has(at) or solid.has(at) or not cell(at) in [FLOOR, SPIKES, CRACKED]:
+			if seen.has(at) or solid.has(at) or not free[sign_at(at)]:
 				continue
-			if gates.get(at, 0) > 0 and not _is_open(gates[at], switches, seen):
+			if gates.has(at) and not _is_open(gates[at], switches, seen):
 				if not waiting.has(at):
 					waiting.append(at)
 				continue
 			seen[at] = true
 			for way in WAYS:
 				open.append(at + way)
+			for circuit: String in portals:
+				if portals[circuit].has(at):
+					open.append_array(portals[circuit])
 		for at in waiting.duplicate():
 			if _is_open(gates[at], switches, seen):
 				waiting.erase(at)
@@ -292,8 +382,23 @@ func explore(from: Array[Vector2i]) -> Dictionary[Vector2i, bool]:
 	return seen
 
 
-static func _is_open(circuit: int, switches: Dictionary, seen: Dictionary[Vector2i, bool]) -> bool:
-	return switches.has(circuit) and switches[circuit].all(func(at: Vector2i) -> bool: return seen.has(at))
+## Can the player get to this cell from these? Something that stands in the way is reached from beside it.
+func gets_to(from: Array[Vector2i], to: Vector2i) -> bool:
+	var seen := explore(from)
+	if seen.has(to):
+		return true
+	var thing := thing_at(to)
+	return thing != null and thing.is_solid() and WAYS.any(func(way: Vector2i) -> bool: return seen.has(to + way))
+
+
+static func _is_open(circuit: String, switches: Dictionary, seen: Dictionary[Vector2i, bool]) -> bool:
+	var when: String = DungeonLists.whole(DungeonLists.CIRCUITS, circuit)["when"]
+	if when == "dead":
+		return true
+	if not switches.has(circuit):
+		return false
+	var reached := func(at: Vector2i) -> bool: return seen.has(at)
+	return switches[circuit].any(reached) if when == "one" else switches[circuit].all(reached)
 
 
 ## The floor right behind a door.
@@ -304,83 +409,98 @@ func behind(door: Vector2i) -> Vector2i:
 ## [{text, at}]: what would go wrong in the game.
 func problems() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
+	var tell := func(check: String, text: String, at := Vector2i(-1, -1)) -> void:
+		if DungeonLists.is_checked(check):
+			result.append({"text": text, "at": at})
 	var inside: Array[Vector2i] = []
 	for at in doors:
 		if door_way(at) == Vector2i.ZERO:
-			result.append({"text": "A door is not on an outer wall any more.", "at": at})
+			tell.call("door_lost", "A door is not on an outer wall any more.", at)
 		else:
 			inside.append(at - door_way(at))
 	if doors.is_empty():
-		result.append({"text": "The room has no door, so it cannot be joined to another room.", "at": Vector2i(-1, -1)})
+		tell.call("no_door", "The room has no door, so it cannot be joined to another room.")
 	for at in cells():
 		if cell(at) != WALL and WAYS.any(func(way: Vector2i) -> bool: return cell(at + way) == NOTHING):
-			result.append({"text": "There is a hole in the wall. Any change in the Dungeon screen closes it.", "at": at})
+			tell.call("hole", "There is a hole in the wall. Any change in the Dungeon screen closes it.", at)
 			break
+	var used := legend
+	for sign: String in used:
+		if not MadeLists.has(DungeonLists.CELLS, used[sign]):
+			tell.call("missing", "\"%s\" is not a kind of floor any more; it counts as plain floor." % used[sign])
 	for thing: DungeonThing in things:
 		if thing == null:
 			continue
-		var what: String = DungeonThing.KIND_NAMES[thing.kind]
-		var enemy := EnemyDef.read(thing.enemy) if thing.kind == DungeonThing.Kind.ENEMY else null
-		if thing.kind == DungeonThing.Kind.ENEMY:
+		if not MadeLists.has(DungeonLists.THINGS, thing.kind):
+			tell.call("missing", "\"%s\" is not a kind of thing any more." % thing.kind, thing.at)
+			continue
+		var rules := thing.rules()
+		var what := thing.title()
+		var does := thing.does()
+		var enemy := EnemyDef.read(thing.enemy) if does == "enemy" else null
+		if does == "enemy":
 			if enemy == null:
-				result.append({"text": "The enemy \"%s\" does not exist." % thing.enemy, "at": thing.at})
+				tell.call("missing", "The enemy \"%s\" does not exist." % thing.enemy, thing.at)
 				continue
 			what = enemy.name
-		if thing.kind == DungeonThing.Kind.CHEST and thing.gives.is_empty():
-			result.append({"text": "The chest is empty.", "at": thing.at})
-		match thing.kind:
-			DungeonThing.Kind.TORCH, DungeonThing.Kind.PICTURE:
-				if cell(thing.at) != NOTHING:
-					continue
-			DungeonThing.Kind.ARROWS:
-				if cell(thing.at) != WALL or arrow_way(thing.at) == Vector2i.ZERO:
-					result.append({"text": "Arrows have to come out of a wall beside the floor.", "at": thing.at})
-				continue
-			DungeonThing.Kind.SIGN:
+		if does == "chest" and thing.gives.is_empty():
+			tell.call("empty", "The %s is empty." % what.to_lower(), thing.at)
+		if rules["where"] == "any" and cell(thing.at) != NOTHING:
+			continue
+		if rules["where"] == "wall":
+			if cell(thing.at) != WALL or arrow_way(thing.at) == Vector2i.ZERO:
+				tell.call("place", "%s: it has to be in a wall beside the floor." % what, thing.at)
+			continue
+		var color := MadeLists.title(DungeonLists.CIRCUITS, thing.circuit).to_lower()
+		match does:
+			"sign":
 				if thing.text.strip_edges() == "":
-					result.append({"text": "Nothing is written on the sign.", "at": thing.at})
-			DungeonThing.Kind.SWITCH:
-				if not _has_circuit(DungeonThing.Kind.GATE, thing.circuit):
-					result.append({"text": "The %s switch opens nothing; there is no gate of its color." % DungeonThing.CIRCUIT_NAMES[thing.circuit].to_lower(), "at": thing.at})
-			DungeonThing.Kind.GATE:
-				if thing.circuit == 0 and count(DungeonThing.Kind.ENEMY) == 0:
-					result.append({"text": "The gate opens when all enemies are dead, but there is no enemy.", "at": thing.at})
-				elif thing.circuit > 0 and not _has_circuit(DungeonThing.Kind.SWITCH, thing.circuit):
-					result.append({"text": "The %s gate never opens; there is no switch of its color." % DungeonThing.CIRCUIT_NAMES[thing.circuit].to_lower(), "at": thing.at})
+					tell.call("no_text", "Nothing is written on the sign.", thing.at)
+			"switch":
+				if not _has_circuit("gate", thing.circuit):
+					tell.call("alone", "The %s switch opens nothing; there is no gate of its color." % color, thing.at)
+			"carry":
+				if things.filter(func(other: DungeonThing) -> bool: return other != null and other.does() == "carry" and other.circuit == thing.circuit).size() < 2:
+					tell.call("alone", "%s: there is no second one of its color, so it leads nowhere." % what, thing.at)
+			"gate":
+				if DungeonLists.whole(DungeonLists.CIRCUITS, thing.circuit)["when"] == "dead":
+					if count("enemy") == 0:
+						tell.call("alone", "The gate opens when all enemies are dead, but there is no enemy.", thing.at)
+				elif not _has_circuit("switch", thing.circuit):
+					tell.call("alone", "The %s gate never opens; there is no switch of its color." % color, thing.at)
 					continue
-		if not is_floor(thing.at) and not (enemy and enemy.flies and cell(thing.at) == PIT):
-			result.append({"text": "%s is not standing on the floor." % what, "at": thing.at})
+		if not is_floor(thing.at) and not (enemy and enemy.flies and cell(thing.at) != NOTHING and DungeonLists.cell(cell(thing.at))["blocks"] != "all"):
+			tell.call("place", "%s is not standing on the floor." % what, thing.at)
 		elif enemy == null or not enemy.flies:
 			inside.append(thing.at)
 			if enemy and thing.wave <= 1 and (enemy.touch_damage > 0 or not enemy.attacks.is_empty()):
 				for door in doors:
-					if door_way(door) and Vector2(behind(door)).distance_to(thing.at) < 1.2:
-						result.append({"text": "%s stands right behind a door; the player has no chance to see it first." % what, "at": thing.at})
+					if door_way(door) and Vector2(behind(door)).distance_to(thing.at) < DungeonLists.limit("near_door"):
+						tell.call("near_door", "%s stands right behind a door; the player has no chance to see it first." % what, thing.at)
 						break
-	if closes and count(DungeonThing.Kind.ENEMY) == 0:
-		result.append({"text": "The doors should shut until the enemies are dead, but there is no enemy.", "at": Vector2i(-1, -1)})
+	if closes and count("enemy") == 0:
+		tell.call("closes", "The doors should shut until the enemies are dead, but there is no enemy.")
 	if inside:
 		# With gates it can depend on the door one comes in by; then all doors together have to do.
 		var from: Array[Vector2i] = [inside[0]]
-		if count(DungeonThing.Kind.GATE) and doors:
+		if count("gate") and doors:
 			from = inside.slice(0, doors.filter(func(at: Vector2i) -> bool: return door_way(at) != Vector2i.ZERO).size())
-		var seen := explore(from)
 		for at in inside:
-			if not seen.has(at) and is_floor(at):
-				result.append({"text": "It cannot be reached; walls, pits or a gate are in the way.", "at": at})
+			if is_floor(at) and not gets_to(from, at):
+				tell.call("reach", "It cannot be reached; walls, pits or a gate are in the way.", at)
 				break
 	return result
 
 
-func _has_circuit(kind: DungeonThing.Kind, circuit: int) -> bool:
-	return things.any(func(thing: DungeonThing) -> bool: return thing != null and thing.kind == kind and thing.circuit == circuit)
+func _has_circuit(does: String, circuit: String) -> bool:
+	return things.any(func(thing: DungeonThing) -> bool: return thing != null and thing.does() == does and thing.circuit == circuit)
 
 
 ## The enemies of each wave: [[EnemyDef, ...], ...]. Those that are not always there count as there.
 func waves() -> Array[Array]:
 	var by_wave := {}
 	for thing: DungeonThing in things:
-		var enemy := EnemyDef.read(thing.enemy) if thing and thing.kind == DungeonThing.Kind.ENEMY else null
+		var enemy := EnemyDef.read(thing.enemy) if thing and thing.does() == "enemy" else null
 		if enemy:
 			by_wave.get_or_add(thing.wave, []).append(enemy)
 	var numbers := by_wave.keys()

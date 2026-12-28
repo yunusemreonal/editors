@@ -2,7 +2,7 @@
 extends EditorPlugin
 ## Unit and Battle Editor: the "Units" screen at the top, next to 2D and Script.
 
-const Screen = preload("unit_screen.gd")
+const Screen = preload("units_screen.gd")
 
 var _screen: Screen
 
@@ -35,4 +35,4 @@ func _make_visible(visible: bool) -> void:
 	if is_instance_valid(_screen):
 		_screen.visible = visible
 		if visible:
-			_screen.refresh()
+			_screen.show_now()

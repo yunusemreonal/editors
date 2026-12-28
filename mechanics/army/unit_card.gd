@@ -1,11 +1,10 @@
+@tool
 class_name UnitCard
 extends VBoxContainer
 ## The information card of a unit: requirements, costs, upkeep, strength against armor classes, terrain.
-## Everything comes from the unit's file; nothing is written here by hand.
+## Everything comes from the unit's file; the parts, words and colors from Units > Definitions.
 
 const Values = preload("res://mechanics/events/event_values.gd")
-const GOOD := Color("#3f7a35")
-const BAD := Color("#a3271c")
 
 var army: Army
 ## Terrains of the map: key -> {name, water, icon}
@@ -21,27 +20,56 @@ func _init() -> void:
 
 
 func show_unit(key: String) -> void:
+	show_def(army.defs[key])
+
+
+## Without an army (in the editor) nothing turns red.
+func show_def(def: UnitDef) -> void:
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
 	_paid.clear()
 	_needs.clear()
-	var def: UnitDef = army.defs[key]
 	_head(def)
-	_title("Production")
-	_requirements(key, def)
-	_prices("Costs", def.costs, true)
-	_text("Production time: %d day%s" % [def.training_days, "" if def.training_days == 1 else "s"])
-	_prices("Daily upkeep", def.upkeep, false)
-	_title("Strength against armor class")
-	_strength(def)
-	_title("Terrain properties")
-	_terrain(def)
+	for section: String in MadeLists.records(ArmyLists.SECTIONS):
+		if not MadeLists.value(ArmyLists.SECTIONS, section, "shown"):
+			continue
+		var before := get_child_count()
+		_title(MadeLists.title(ArmyLists.SECTIONS, section))
+		match section:
+			"production":
+				_requirements(def.id(), def)
+				_prices(ArmyLists.text("costs"), def.costs, true)
+				_text(ArmyLists.text("time", {"days": ArmyLists.days(def.training_days)}))
+				if def.comes > 1:
+					_text(ArmyLists.text("comes", {"count": def.comes}))
+				if def.most > 0:
+					_text(ArmyLists.text("most", {"count": def.most}))
+				_prices(ArmyLists.text("upkeep"), def.upkeep, false)
+			"strength":
+				_strength(def)
+			"abilities":
+				_abilities(def)
+			"battle":
+				_battle(def)
+			"terrain":
+				_terrain(def)
+			"own":
+				for text in def.shown_fields():
+					_text(text)
+		# A title with nothing below it: the line and the title go again.
+		if get_child_count() == before + 2:
+			for i in 2:
+				var last := get_child(-1)
+				remove_child(last)
+				last.queue_free()
 	refresh()
 
 
 ## What there is may have changed: only the colors.
 func refresh() -> void:
+	if army == null:
+		return
 	for row in _paid:
 		_color(row[0], army.have(row[1]) >= row[2])
 	for row in _needs:
@@ -52,7 +80,7 @@ func _color(label: Label, good: bool) -> void:
 	if good:
 		label.remove_theme_color_override("font_color")
 	else:
-		label.add_theme_color_override("font_color", BAD)
+		label.add_theme_color_override("font_color", ArmyLists.color("bad"))
 
 
 func _head(def: UnitDef) -> void:
@@ -68,22 +96,37 @@ func _head(def: UnitDef) -> void:
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	words.add_theme_constant_override("separation", 0)
 	row.add_child(words)
-	words.add_child(_label("%s Lvl. %d" % [def.base().name, def.level()], 12))
+	words.add_child(_label(ArmyLists.text("level", {"name": def.base().name, "level": def.level()}), 12))
 	if def.model:
-		words.add_child(_label("Type: " + def.model, 8, true))
+		words.add_child(_label(ArmyLists.text("model", {"model": def.model}), 8, true))
 	var about := _label(def.about, 8, true)
 	about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	words.add_child(about)
 
 
 func _requirements(key: String, def: UnitDef) -> void:
-	var tech := army.research.unlocked_by("unit:" + key) if army.research else ""
+	var tech := army.research.unlocked_by("unit:" + key) if army and army.research else "" if army else _tech_for("unit:" + key)
 	if tech:
-		var line := _text("• Research: " + tech)
-		_needs.append([line, army.why_locked.bind(key)])
+		var line := _text(ArmyLists.text("research", {"tech": tech}))
+		if army:
+			_needs.append([line, army.why_locked.bind(key)])
 	if def.buildings:
-		var line := _text("• In a single province: " + ", ".join(def.buildings.map(func(type: String) -> String: return TechLibrary.title_of("building:" + type))))
-		_needs.append([line, army.why_no_buildings.bind(key)])
+		var line := _text(ArmyLists.text("buildings", {"buildings": ", ".join(def.buildings.map(func(type: String) -> String: return TechLibrary.title_of("building:" + type)))}))
+		if army:
+			_needs.append([line, army.why_no_buildings.bind(key)])
+	for condition in def.conditions:
+		if condition:
+			var line := _text(ArmyLists.text("condition", {"condition": Values.condition_text(condition)}))
+			if army:
+				_needs.append([line, func() -> String: return "" if army.is_true(condition) else "no"])
+
+
+## Name of the technology that unlocks it, read from the files.
+static func _tech_for(thing: String) -> String:
+	for tech: TechDef in TechLibrary.techs().values():
+		if tech.unlocks.has(thing):
+			return tech.name
+	return ""
 
 
 func _prices(title: String, prices: Dictionary, one_time: bool) -> void:
@@ -92,7 +135,7 @@ func _prices(title: String, prices: Dictionary, one_time: bool) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	add_child(row)
-	var head := _label(title + ":", 8)
+	var head := _label(title, 8)
 	head.custom_minimum_size.x = 52
 	row.add_child(head)
 	for value: String in Values.in_order(prices):
@@ -125,22 +168,53 @@ func _strength(def: UnitDef) -> void:
 			cell = _label(armors[key].name, 8, true)
 		cell.tooltip_text = armors[key].name
 		grid.add_child(cell)
-	for side: Array in [["Attacking", def.attacking], ["Defending", def.defending]]:
+	for side: Array in [[ArmyLists.text("attacking"), def.attacking], [ArmyLists.text("defending"), def.defending]]:
 		grid.add_child(_label(side[0], 8, true))
 		for key: String in armors:
 			var amount: float = side[1].get(key, 0.0)
 			_cell(grid, short(amount) if amount > 0.0 else "–")
 	if def.attack_range > 0.0:
-		_text("Attack range: %s km" % short(def.attack_range)).add_theme_color_override("font_color", GOOD)
+		_text(ArmyLists.text("range", {"km": short(def.attack_range)})).add_theme_color_override("font_color", ArmyLists.color("good"))
+
+
+func _abilities(def: UnitDef) -> void:
+	for key in def.abilities:
+		if not MadeLists.has(ArmyLists.ABILITIES, key):
+			continue
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 4)
+		add_child(row)
+		var icon := MadeLists.picture(ArmyLists.ABILITIES, key)
+		if icon:
+			row.add_child(_picture(icon, Vector2(14, 14)))
+		row.add_child(_label(MadeLists.title(ArmyLists.ABILITIES, key), 8))
+		var about := _label(MadeLists.value(ArmyLists.ABILITIES, key, "about"), 8, true)
+		about.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		row.add_child(about)
+
+
+## Only what is not as usual: how it aims and moves, how often it hits.
+func _battle(def: UnitDef) -> void:
+	var usual := UnitDef.new()
+	for pair: Array in [["aims", ArmyLists.AIMS], ["manner", ArmyLists.MANNERS]]:
+		if def.get(pair[0]) != usual.get(pair[0]) and MadeLists.has(pair[1], def.get(pair[0])):
+			_text(MadeLists.title(pair[1], def.get(pair[0])))
+	if def.reload > 1:
+		_text(ArmyLists.text("reload", {"rounds": def.reload}))
+	if def.ammo > 0:
+		_text(ArmyLists.text("ammo", {"shots": def.ammo}))
+	if def.nerve > 0.0:
+		_text(ArmyLists.text("nerve", {"health": short(def.nerve)}))
 
 
 ## Every terrain of the map on its own line; those it cannot enter are faded.
 func _terrain(def: UnitDef) -> void:
 	var armors := Battle.armors()
 	var grid := _grid(5)
-	for title in ["Terrain", "HP", "Armor class", "Speed", "Strength"]:
-		var head := _label(title, 8, true)
-		if title != "Terrain":
+	for title in ["terrain", "hit_points", "armor", "speed", "strength"]:
+		var head := _label(ArmyLists.text(title), 8, true)
+		if title != "terrain":
 			head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		grid.add_child(head)
 	for key: String in terrains:
@@ -151,17 +225,17 @@ func _terrain(def: UnitDef) -> void:
 		grid.add_child(row)
 		if not def.can_enter(key, terrains[key]["water"]):
 			row.modulate.a = 0.5
-			for text in ["–", "Cannot enter", "–", "–"]:
+			for text in ["–", ArmyLists.text("cannot_enter"), "–", "–"]:
 				_cell(grid, text).modulate.a = 0.5
 			continue
 		var armor := def.armor_in(key)
 		_cell(grid, short(def.hit_points_in(key)))
 		_cell(grid, armors[armor].name if armors.has(armor) else "–")
-		_cell(grid, "%s km/h" % short(def.speed_in(key)))
+		_cell(grid, ArmyLists.text("speed_value", {"speed": short(def.speed_in(key))}))
 		var bonus := def.strength_in(key)
 		var words := _cell(grid, "%s%s%%" % ["+" if bonus > 0.0 else "−", short(absf(bonus))] if bonus else "–")
 		if bonus:
-			words.add_theme_color_override("font_color", GOOD if bonus > 0.0 else BAD)
+			words.add_theme_color_override("font_color", ArmyLists.color("good" if bonus > 0.0 else "bad"))
 
 
 # --- Small parts --------------------------------------------------------------

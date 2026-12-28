@@ -135,7 +135,7 @@ static func shot_of(on: CanvasItem, picture: Texture2D, size: float, color: Colo
 static func marks(on: CanvasItem, fight: Fight, to_view: Callable, zoom := 1.0) -> void:
 	for one in fight.marks:
 		var at: Vector2 = to_view.call(one["at"])
-		var color: Color = fight.color_of(one["damage_kind"]) if one["damage_kind"] else AttackPainter.RED
+		var color: Color = fight.color_of(one["damage_kind"]) if one["damage_kind"] else EnemyLists.RED
 		if one["is_hot"]:
 			place(on, at, one["radius"] * zoom, 1.0, color, true)
 		else:
@@ -168,7 +168,7 @@ static func sights(on: CanvasItem, fight: Fight, to_view: Callable, zoom := 1.0,
 			"bolt":
 				_bolt(on, at, to_view.call(one["to"]), Color(color, 1.0 - part * 0.7), zoom)
 			"text":
-				_number(on, font, one, at - Vector2(0, 26.0 * part * zoom), 1.0 - maxf(part - 0.6, 0.0) * 2.5, zoom)
+				_number(on, font, one, at - Vector2(0, one["rises"] * part * zoom), 1.0 - maxf(part - 0.6, 0.0) * 2.5, zoom)
 
 
 static func _bolt(on: CanvasItem, from: Vector2, to: Vector2, color: Color, zoom: float) -> void:
@@ -185,7 +185,7 @@ static func _bolt(on: CanvasItem, from: Vector2, to: Vector2, color: Color, zoom
 static func _number(on: CanvasItem, font: Font, one: Dictionary, at: Vector2, alpha: float, zoom: float) -> void:
 	if font == null:
 		font = ThemeDB.fallback_font
-	var letters := maxi(roundi((22.0 if one["big"] else 15.0) * zoom), 8)
+	var letters := maxi(roundi(one["size"] * zoom), 8)
 	var wide := font.get_string_size(one["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, letters).x
 	at.x -= wide / 2.0
 	on.draw_string_outline(font, at, one["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, letters, maxi(letters / 4, 3), Color(DARK, alpha))
@@ -227,10 +227,39 @@ static func effects(on: CanvasItem, who: EffectsOn, feet: Vector2, wide: float, 
 				on.draw_circle(place + Vector2((i - (one["count"] - 1) / 2.0) * 4.0, 11.0) * zoom, 1.5 * zoom, def.color)
 
 
+## The light on the floor around an enemy of a high rank, and a sign over one that does not know about the player.
+static func aura(on: CanvasItem, foe: EnemyBrain, feet: Vector2, zoom := 1.0) -> void:
+	var glow: Color = MadeLists.value(EnemyLists.RANKS, foe.def.rank, "glow")
+	if glow.a > 0.0:
+		var wide := (foe.def.body + 9.0 + sin(Time.get_ticks_msec() / 250.0) * 1.5) * zoom
+		on.draw_circle(feet, wide, Color(glow, glow.a * 0.25))
+		on.draw_arc(feet, wide, 0, TAU, 40, Color(glow, glow.a * 0.7), 2.0 * zoom, true)
+	var sign: String = foe.def.idle("sign") if foe.state == EnemyBrain.State.CALM else ""
+	if sign:
+		var up := fposmod(Time.get_ticks_msec() / 1400.0, 1.0)
+		on.draw_string(ThemeDB.fallback_font, feet - Vector2(0, foe.def.high() + 6.0 + 12.0 * up) * zoom, sign, HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(roundi(16.0 * zoom), 6), Color(1, 1, 1, 1.0 - up))
+
+
+## Its health, and where its next phases begin. calm: it has not been hit yet.
+static func health_bar(on: CanvasItem, foe: EnemyBrain, feet: Vector2, zoom := 1.0, everything := false) -> void:
+	var shown: String = MadeLists.value(EnemyLists.RANKS, foe.def.rank, "bar")
+	if not everything and (shown in ["screen", "none"] or shown == "hurt" and foe.health >= foe.def.most_health()) or foe.state == EnemyBrain.State.DEAD:
+		return
+	var wide := maxf(foe.def.body * 2.2, 30.0) * zoom
+	var box := Rect2(feet.x - wide / 2.0, feet.y - (foe.def.high() + 12.0) * zoom, wide, 5.0 * zoom)
+	on.draw_rect(box.grow(1.5 * zoom), DARK)
+	on.draw_rect(Rect2(box.position, Vector2(wide * clampf(float(foe.health) / foe.def.most_health(), 0.0, 1.0), box.size.y)), MadeLists.value(EnemyLists.RANKS, foe.def.rank, "color"))
+	if everything:
+		for phase: EnemyPhase in foe.def.phases:
+			if phase:
+				var x := box.position.x + box.size.x * phase.below
+				on.draw_line(Vector2(x, box.position.y), Vector2(x, box.end.y), Color.WHITE, 1.0)
+
+
 ## The shield of an enemy.
 static func shield(on: CanvasItem, foe: EnemyBrain, at: Vector2, zoom := 1.0) -> void:
-	if foe.def.shield <= 0.0 or foe.state in [EnemyBrain.State.DEAD, EnemyBrain.State.CALM]:
+	if foe.shield() <= 0.0 or foe.state in [EnemyBrain.State.DEAD, EnemyBrain.State.CALM]:
 		return
 	var up := foe.is_shielded(-foe.facing)
-	var half := deg_to_rad(minf(foe.def.shield, 359.0)) / 2.0
+	var half := deg_to_rad(minf(foe.shield(), 359.0)) / 2.0
 	on.draw_arc(at, (foe.def.body + 7.0) * zoom, foe.facing.angle() - half, foe.facing.angle() + half, 32, Color(0.75, 0.85, 1.0, 0.9 if up else 0.15), 3.5 * zoom, true)

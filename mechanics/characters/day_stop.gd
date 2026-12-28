@@ -1,6 +1,6 @@
 @tool
 class_name DayStop
-extends Resource
+extends MadeThing
 ## From this time on the character is at this place.
 
 ## Hour of the day; 13.5 = half past one.
@@ -9,8 +9,41 @@ extends Resource
 @export var place := ""
 ## Shown to a player who is near: "waters the flowers".
 @export var doing := ""
+## Key of CharacterLists.WAYS. Empty: the first one.
+@export var way := ""
+## Which way it looks there.
+@export_enum("As it came", "Left", "Right", "At the player") var looks := 0
+## How fast it walks there.
+@export_range(10.0, 500.0, 5.0, "suffix:%") var pace := 100.0
+
 ## Goes in there (home, a shop): not seen while there.
-@export var inside := false
+var inside: bool:
+	get:
+		return not can("seen")
+	set(on):
+		if on != inside:
+			way = _way_with(not on)
+
+
+## "seen", "talk", "gift"
+func can(what: String) -> bool:
+	return MadeLists.value(CharacterLists.WAYS, way if way else CharacterLists.usual_way(), what)
+
+
+func wander() -> float:
+	return MadeLists.value(CharacterLists.WAYS, way, "wander") if way else 0.0
+
+
+## The words shown to a player who is near.
+func words() -> String:
+	return doing if doing else str(MadeLists.value(CharacterLists.WAYS, way, "doing")) if way else ""
+
+
+static func _way_with(seen: bool) -> String:
+	for key: String in MadeLists.records(CharacterLists.WAYS):
+		if MadeLists.value(CharacterLists.WAYS, key, "seen") == seen:
+			return key
+	return ""
 
 
 static func time_text(hour: float) -> String:

@@ -7,20 +7,15 @@ signal closed
 
 const Recipes = preload("weapon_recipes.gd")
 const Drawer = preload("weapon_drawer.gd")
+const Lists = preload("weapon_lists.gd")
 const WAYS: Array[String] = ["Stronger and stronger", "One of each kind of damage"]
-## From the poorest to the finest.
-const LADDER: Array[String] = ["Rust", "Wood", "Bone", "Bronze", "Iron", "Steel", "Silver", "Gold", "Crystal", "Obsidian"]
-const MADE_OF: Array[String] = ["Rusty", "Wooden", "Golden"]
-## Words of a name that say what damage it does; the new name gets others.
-const OLD_WORDS: Array[String] = ["Flame", "Fire", "Ice", "Poison", "Lightning"]
-
 ## The Items screen.
 var screen: Control
 var base: GearItem
 var way := 0
-var count := 4
+var count := roundi(Lists.rule("series_count"))
 ## Every one is this much stronger than the one before.
-var times := 1.25
+var times := Lists.rule("series_times")
 var is_rarer := true
 var draws := true
 ## One for each new item: name, rarity, ratio (to the strength of the first), price, damage, look
@@ -68,8 +63,8 @@ func plan() -> void:
 	var first := maxi(rarities.find(base.rarity), 0)
 	var look := Drawer.read(base.icon.resource_path) if base.icon else {}
 	if is_weapon() and look.is_empty():
-		look = Recipes.look_for(Recipes.guess_kind(base), base.damage_kind, first, _color(base.damage_kind))
-		look["material"] = _material_in(base.name) if _material_in(base.name) else "Iron"
+		look = Recipes.look_for(Recipes.guess_kind(base), base.damage_kind, base.rarity, _color(base.damage_kind))
+		look["material"] = _material_in(base.name) if _material_in(base.name) else str(look.get("material", ""))
 	if way == 0:
 		var from: String = look.get("material", _material_in(base.name))
 		var steps: Array[String] = []
@@ -80,18 +75,18 @@ func plan() -> void:
 			var material: String = steps[i] if i < steps.size() else ""
 			var card := {"rarity": rarity, "ratio": pow(times, i + 1), "damage": base.damage_kind, "look": look.duplicate()}
 			if material:
-				card["name"] = "%s %s" % [material, _bare(base.name, false)]
-				card["look"].merge({"material": material, "metal": Drawer.MATERIALS[material][0], "trim": Drawer.MATERIALS[material][1]}, true)
+				card["name"] = "%s %s" % [word_of(material), _bare(base.name, false)]
+				card["look"].merge(Drawer.made_of(material), true)
 			else:
 				card["name"] = "%s %s" % [base.name, ["II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"][mini(i, 8)]]
 			cards.append(card)
 	else:
 		for kind: String in screen.damage_kinds():
-			if kind == base.damage_kind or kind == "Physical":
+			if kind == base.damage_kind or kind == BattleLists.PLAIN:
 				continue
-			var words: Array = Recipes.WORDS.get(kind, [kind])
+			var words := Recipes.damage_words(kind)
 			var card := {"name": "%s %s" % [words[0], _bare(base.name, true)], "rarity": base.rarity, "ratio": 1.0, "damage": kind, "look": look.duplicate()}
-			card["look"].merge({"light": Recipes.LIGHTS.get(kind, "Glow"), "glow": "#" + _color(kind).to_html(false)}, true)
+			card["look"].merge({"light": Recipes.light_of(kind), "glow": "#" + _color(kind).to_html(false)}, true)
 			cards.append(card)
 	var used: Array = screen._items.values().map(func(item: GearItem) -> String: return item.name)
 	for card in cards:
@@ -105,26 +100,45 @@ func _color(kind: String) -> Color:
 	return screen.damage_kinds().get(kind, Color("#ff8a3c"))
 
 
+## Materials from the poorest to the finest.
+static func ladder() -> Array:
+	return MadeLists.keys_with(Lists.MATERIALS, "ladder")
+
+
+## "Rusty" is not only what the list calls it: the first name of a material is what new weapons are called after.
+static func word_of(material: String) -> String:
+	return MadeLists.title(Lists.MATERIALS, material)
+
+
+## Everything a material is called.
+static func words_of(material: String) -> Array:
+	return [MadeLists.title(Lists.MATERIALS, material)] + MadeLists.value(Lists.MATERIALS, material, "called")
+
+
 static func _material_in(text: String) -> String:
-	for one in LADDER:
-		if text.to_lower().contains(one.to_lower()):
-			return one
+	for one: String in ladder():
+		for word: String in words_of(one):
+			if text.to_lower().contains(word.to_lower()):
+				return one
 	return ""
 
 
 ## The better materials; if there are too few of them, from the first one on.
 func _ladder_from(material: String) -> Array[String]:
-	var at := LADDER.find(material)
-	return LADDER.slice(at + 1) if LADDER.size() - at - 1 >= count else LADDER.slice(maxi(LADDER.size() - count, 0))
+	var all: Array[String] = []
+	all.assign(ladder())
+	var at := all.find(material)
+	return all.slice(at + 1) if all.size() - at - 1 >= count else all.slice(maxi(all.size() - count, 0))
 
 
 ## "Rusty Sword" -> "Sword". all_words: also what says which damage it does.
 static func _bare(text: String, all_words: bool) -> String:
-	var known: Array[String] = MADE_OF + LADDER
+	var known := []
+	for one: String in ladder():
+		known.append_array(words_of(one))
 	if all_words:
-		known.append_array(OLD_WORDS)
-		for words: Array in Recipes.WORDS.values():
-			known.append_array(words)
+		for kind: String in MadeLists.records(BattleLists.DAMAGE):
+			known.append_array(Recipes.damage_words(kind))
 	var left := PackedStringArray()
 	for word in text.split(" ", false):
 		if not known.has(word):
@@ -135,7 +149,7 @@ static func _bare(text: String, all_words: bool) -> String:
 ## Of the weapons that are this strong and this rare; for other things from the price of the first one.
 func price_of(card: Dictionary) -> int:
 	if not is_weapon():
-		return Recipes.round_price(maxf(base.price, 5) * pow(card["ratio"], 2.0))
+		return Recipes.round_price(maxf(base.price, 5) * pow(card["ratio"], Lists.rule("others_price")))
 	if way == 1:
 		return base.price
 	var others: Array = screen._items.values().filter(func(item: GearItem) -> bool: return Recipes.is_weapon(item))
@@ -205,7 +219,7 @@ func _card(at: int) -> void:
 	if at < 0:
 		face.disabled = true
 		face.add_theme_color_override("icon_disabled_color", Color.WHITE)
-		var words := "%s, %s, %d coins" % [base.name, base.rarity, base.price]
+		var words := "%s, %s, %d coins" % [base.name, MadeLists.title(ItemLists.RARITIES, base.rarity), base.price]
 		if is_weapon():
 			words += ", %s damage per second" % ValueList.short(snappedf(strength(), 0.1))
 		var made_from: Label = screen.label(row, words + ". The new ones are made from it.", "dim")
@@ -220,9 +234,9 @@ func _card(at: int) -> void:
 		var old: Dictionary = card["look"]
 		var keep := {"light": old["light"], "glow": old["glow"], "material": old["material"], "metal": old["metal"], "trim": old["trim"], "family": old["family"]}
 		var kind := Recipes.guess_kind(base)
-		if Recipes.KINDS[kind]["family"] != old["family"]:
+		if Recipes.of(kind, "family") != old["family"]:
 			keep["head"] = old["head"]
-		card["look"] = Recipes.look_for(kind, card["damage"], maxi(screen.rarities().find(card["rarity"]), 0), _color(card["damage"]), keep)
+		card["look"] = Recipes.look_for(kind, card["damage"], card["rarity"], _color(card["damage"]), keep)
 		_show_all.call_deferred())
 	var flow: HFlowContainer = screen.flow(row)
 	var title := LineEdit.new()
@@ -231,7 +245,7 @@ func _card(at: int) -> void:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title.text_changed.connect(func(text: String) -> void: card["name"] = text)
 	flow.add_child(title)
-	flow.add_child(screen.options(screen.rarities(), screen.rarities().find(card["rarity"]), func(to: int) -> void: card["rarity"] = screen.rarities()[to]))
+	flow.add_child(screen.options(screen.rarity_names(), screen.rarities().find(card["rarity"]), func(to: int) -> void: card["rarity"] = screen.rarities()[to]))
 	if is_weapon():
 		flow.add_child(screen.number_box(snappedf(strength() * card["ratio"], 0.1), 0.5, 1000, 0.1, func(to: float) -> void: card["ratio"] = to / strength()))
 		flow.add_child(screen.caption("damage/s"))
@@ -293,22 +307,29 @@ func made_from(card: Dictionary) -> GearItem:
 
 ## Heavy armor makes slow; a better one does not have to make slower. For waiting times less is better.
 static func is_drawback(change: ValueChange) -> bool:
-	var is_wait := change.value.ends_with("_rest") or change.value == "sword_time"
-	if change.action == ValueChange.Action.MULTIPLY:
-		return change.amount > 1.0 if is_wait else change.amount < 1.0
-	return change.action == ValueChange.Action.ADD and (change.amount > 0.0 if is_wait else change.amount < 0.0)
+	var is_wait := ItemLists.is_less_better(change.value)
+	match change.how():
+		"multiply":
+			return change.amount > 1.0 if is_wait else change.amount < 1.0
+		"divide":
+			return change.amount < 1.0 if is_wait else change.amount > 1.0
+		"add":
+			return change.amount > 0.0 if is_wait else change.amount < 0.0
+		"take":
+			return change.amount < 0.0 if is_wait else change.amount > 0.0
+	return false
 
 
 ## +4 becomes +5, × 1.1 becomes × 1.125; "set to" stays.
 static func scaled(change: ValueChange, ratio: float) -> float:
-	match change.action:
-		ValueChange.Action.ADD:
+	match change.how():
+		"add", "take":
 			var to := change.amount * ratio
 			if change.amount == roundf(change.amount):
 				# A whole number grows by at least one.
 				return change.amount if ratio == 1.0 else signf(change.amount) * maxf(roundf(absf(to)), absf(change.amount) + (1.0 if ratio > 1.0 else 0.0))
 			return snappedf(to, 0.01)
-		ValueChange.Action.MULTIPLY:
+		"multiply", "divide":
 			return snappedf(maxf(1.0 + (change.amount - 1.0) * ratio, 0.05), 0.01)
 	return change.amount
 
@@ -317,7 +338,7 @@ func _give_damage(made: GearItem, kind: String) -> void:
 	var fitting := Recipes.effects_of(kind)
 	var old := Recipes.effects_of(made.damage_kind)
 	var effect: String = fitting[0] if fitting else ""
-	var picture: String = Recipes.PICTURES.get(kind, "")
+	var picture := MadeLists.picture(BattleLists.DAMAGE, kind, "shot")
 	var has_effect := false
 	for move: WeaponMove in made.moves + [made.charged]:
 		if move == null:
@@ -327,8 +348,8 @@ func _give_damage(made: GearItem, kind: String) -> void:
 			has_effect = true
 		if move.damage_kind == made.damage_kind:
 			move.damage_kind = ""
-		if picture and move.kind == WeaponMove.Kind.SHOT and move.turns > 0.0 and ResourceLoader.exists(picture):
-			move.shot_picture = load(picture)
+		if picture and move.kind == WeaponMove.Kind.SHOT and move.turns > 0.0:
+			move.shot_picture = picture
 	if effect and not has_effect:
 		for move: WeaponMove in made.moves:
 			if move and move.effect == "":

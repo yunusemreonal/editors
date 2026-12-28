@@ -1,9 +1,11 @@
 @tool
 class_name RoomDef
-extends Resource
+extends MadeThing
 ## Room: a ready-made template. Once placed in a building its benches, gates and conveyors become separate parts
 ## and work on their own. Built-in rooms are in mechanics/factory/rooms/, the ones saved by the player
 ## are in user://rooms/.
+
+const FOLDER := "res://mechanics/factory/rooms/"
 
 ## For old files; no longer used.
 enum Mode { MACHINE, LAYOUT }
@@ -20,7 +22,6 @@ enum Mode { MACHINE, LAYOUT }
 @export var benches: Array[Dictionary] = []
 ## Conveyors: x, y and direction (z: 0 right, 1 down, 2 left, 3 up).
 @export var belts: Array[Vector3i] = []
+## Cell -> kind of conveyor, where it is not the usual one.
+@export var belt_types: Dictionary[Vector2i, String] = {}
 
-
-func id() -> String:
-	return resource_path.get_file().get_basename()

@@ -64,12 +64,12 @@ const KIND_NAMES := ["Swing", "Stab", "Spin", "Shot"]
 
 func problems() -> PackedStringArray:
 	var result := PackedStringArray()
-	if damage <= 0.0 and effect == "":
+	if ItemLists.warns("no_damage") and damage <= 0.0 and effect == "":
 		result.append("\"%s\" does no damage." % name)
-	if ready > 0.6:
+	if ItemLists.warns("slow_start") and ready > ItemLists.limit("slow_start"):
 		result.append("\"%s\" comes %.2f s after the click; that feels slow." % [name, ready])
 	if effect and EffectDef.read(effect) == null:
 		result.append("\"%s\" gives the effect \"%s\", which does not exist." % [name, effect])
-	if kind == Kind.SHOT and shot_speed < 60.0:
+	if ItemLists.warns("slow_shot") and kind == Kind.SHOT and shot_speed < ItemLists.limit("slow_shot"):
 		result.append("The shot of \"%s\" is slower than anybody walks." % name)
 	return result

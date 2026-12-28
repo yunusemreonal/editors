@@ -18,7 +18,7 @@ var _buttons := {}
 
 func _ready() -> void:
 	super()
-	find_child("Title", true, false).text = "Army"
+	find_child("Title", true, false).text = ArmyLists.text("title")
 	var content: VBoxContainer = find_child("Content", true, false)
 	for child in content.get_children():
 		child.queue_free()
@@ -26,7 +26,7 @@ func _ready() -> void:
 	_totals = _label("", 9)
 	content.add_child(_totals)
 	if army.defs.is_empty():
-		content.add_child(_label("There are no units yet.", 9))
+		content.add_child(_label(ArmyLists.text("no_units"), 9))
 		return
 	var both := HBoxContainer.new()
 	both.add_theme_constant_override("separation", 6)
@@ -51,15 +51,20 @@ func _gui_input(event: InputEvent) -> void:
 
 func _unit_list() -> Control:
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(134, 208)
+	scroll.custom_minimum_size = Game.army_list_size
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", 2)
 	scroll.add_child(list)
-	for key: String in army.defs:
-		if army.defs[key].before():
-			continue
+	var last := ""
+	for key in _in_kinds():
+		var kind := _kind_of(key)
+		if _has_kinds() and (kind != last or list.get_child_count() == 0):
+			var head := _label(MadeLists.title(ArmyLists.KINDS, kind) if kind else ArmyLists.text("other"), 8)
+			head.theme_type_variation = &"Muted"
+			list.add_child(head)
+			last = kind
 		var row := Button.new()
 		row.icon = army.defs[key].icon
 		row.expand_icon = true
@@ -76,10 +81,28 @@ func _unit_list() -> Control:
 	return scroll
 
 
+func _kind_of(key: String) -> String:
+	return army.defs[key].kind if MadeLists.has(ArmyLists.KINDS, army.defs[key].kind) else ""
+
+
+func _has_kinds() -> bool:
+	return army.defs.keys().any(func(key: String) -> bool: return _kind_of(key) != "")
+
+
+## Units without their higher levels, kind after kind.
+func _in_kinds() -> PackedStringArray:
+	var result := PackedStringArray()
+	for kind: String in MadeLists.records(ArmyLists.KINDS).keys() + [""]:
+		for key: String in army.defs:
+			if _kind_of(key) == kind and not army.defs[key].before():
+				result.append(key)
+	return result
+
+
 func _right_side() -> Control:
 	var panel := PanelContainer.new()
 	panel.theme_type_variation = &"InnerPanel"
-	panel.custom_minimum_size.x = 330
+	panel.custom_minimum_size.x = Game.army_card_width
 	var side := VBoxContainer.new()
 	side.add_theme_constant_override("separation", 3)
 	panel.add_child(side)
@@ -98,16 +121,16 @@ func _right_side() -> Control:
 	bottom.add_theme_constant_override("separation", 3)
 	side.add_child(bottom)
 	_problem = _label("", 8)
-	_problem.add_theme_color_override("font_color", UnitCard.BAD)
+	_problem.add_theme_color_override("font_color", ArmyLists.color("bad"))
 	_problem.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_problem.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bottom.add_child(_problem)
-	for info: Array in [["Dismiss", army.dismiss], ["Upgrade", army.upgrade], ["Train", army.train]]:
-		var made := _button(info[0])
+	for info: Array in [["dismiss", army.dismiss], ["upgrade", army.upgrade], ["train", army.train]]:
+		var made := _button(ArmyLists.text(info[0]))
 		made.pressed.connect(func() -> void: info[1].call(_selected))
 		bottom.add_child(made)
 		_buttons[info[0]] = made
-	_buttons["Dismiss"].tooltip_text = "One of them goes home; its men become workers again"
+	_buttons["dismiss"].tooltip_text = ArmyLists.text("dismiss_tip")
 	return panel
 
 
@@ -131,13 +154,13 @@ func _refresh() -> void:
 	var upkeep := army.daily_upkeep()
 	for value: String in upkeep:
 		due.append("%d %s" % [upkeep[value], EventValues.title_of(value)])
-	_totals.text = "%d units · upkeep per day: %s" % [total, ", ".join(due) if due else "nothing"]
+	_totals.text = ArmyLists.text("totals", {"count": total, "upkeep": ", ".join(due) if due else ArmyLists.text("nothing")})
 	var base := army.defs[_selected].base().id() as String
 	for key: String in _rows:
 		var count := 0
 		for level: String in _line_of(key):
 			count += army.units.get(level, 0)
-		_rows[key].text = "%s  ×%d" % [army.defs[key].name, count]
+		_rows[key].text = ArmyLists.text("row", {"name": army.defs[key].name, "count": count})
 		_rows[key].button_pressed = key == base
 		_rows[key].modulate.a = 0.55 if army.why_locked(key) else 1.0
 	_fill_levels(base)
@@ -150,17 +173,18 @@ func _refresh() -> void:
 		_card.refresh()
 	var why_not_train := army.why_not_train(_selected)
 	_problem.text = why_not_train
-	_buttons["Train"].disabled = why_not_train != ""
-	_buttons["Dismiss"].disabled = army.units.get(_selected, 0) <= 0
+	_buttons["train"].disabled = why_not_train != ""
+	_buttons["dismiss"].disabled = army.units.get(_selected, 0) <= 0
 	var why_not_upgrade := army.why_not_upgrade(_selected)
-	_buttons["Upgrade"].visible = army.units.get(_selected, 0) > 0 and army.newest(_selected) != _selected
-	_buttons["Upgrade"].disabled = why_not_upgrade != ""
-	_buttons["Upgrade"].tooltip_text = why_not_upgrade if why_not_upgrade else _price_text(army.upgrade_price(_selected))
+	_buttons["upgrade"].visible = army.units.get(_selected, 0) > 0 and army.newest(_selected) != _selected
+	_buttons["upgrade"].disabled = why_not_upgrade != ""
+	_buttons["upgrade"].tooltip_text = why_not_upgrade if why_not_upgrade else _price_text(army.upgrade_price(_selected))
 	var parts := PackedStringArray()
-	for i in army.training.size():
-		var order: Dictionary = army.training[i]
-		parts.append("%s (%s)" % [army.defs[order["key"]].title(), "%d days" % order["days"] if i < Game.training_places else "waiting"])
-	_orders.text = "In training: " + ", ".join(parts) if parts else "Nobody is in training. %d units can be trained at the same time." % Game.training_places
+	var going := army.in_progress()
+	for order in army.training:
+		var has_place := going.any(func(other: Dictionary) -> bool: return is_same(other, order))
+		parts.append(ArmyLists.text("order", {"unit": army.defs[order["key"]].title(), "days": ArmyLists.days(order["days"]) if has_place else ArmyLists.text("waiting")}))
+	_orders.text = ArmyLists.text("in_training", {"orders": ", ".join(parts)}) if parts else ArmyLists.text("idle", {"places": Game.training_places})
 
 
 func _line_of(base: String) -> Array:
@@ -174,7 +198,7 @@ func _fill_levels(base: String) -> void:
 		_levels.remove_child(child)
 		child.queue_free()
 	for key: String in line:
-		var made := _button("Lvl. %d  ×%d" % [army.defs[key].level(), army.units.get(key, 0)])
+		var made := _button(ArmyLists.text("level_button", {"level": army.defs[key].level(), "count": army.units.get(key, 0)}))
 		made.toggle_mode = true
 		made.button_pressed = key == _selected
 		made.pressed.connect(_select.bind(key))
@@ -185,7 +209,7 @@ func _price_text(price: Dictionary) -> String:
 	var parts := PackedStringArray()
 	for value: String in price:
 		parts.append("%s %s" % [UnitCard.short(price[value]), EventValues.title_of(value)])
-	return "Costs " + ", ".join(parts) if parts else "Free"
+	return ArmyLists.text("price", {"price": ", ".join(parts)}) if parts else ArmyLists.text("free")
 
 
 ## Terrains of the game's map

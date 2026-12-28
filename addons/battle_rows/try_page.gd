@@ -8,7 +8,11 @@ signal game_wanted
 const Arena = preload("arena.gd")
 
 var arena: Arena
-var skill: OptionButton
+## Key of EnemyLists.PLAYERS.
+var skill := "you"
+var _fill_players := Callable()
+## Other enemies that fight along: EnemyDef
+var others: Array = []
 var how_many: SpinBox
 ## "Enemies: 2", kept together.
 var against: HBoxContainer
@@ -22,8 +26,16 @@ func build(screen: Control, unit: float) -> void:
 	row = HFlowContainer.new()
 	add_child(row)
 	row.add_child(screen.caption("Player:"))
-	skill = screen.options(Arena.Trial.SKILL_NAMES, 0, func(_at: int) -> void: restart_wanted.emit())
-	row.add_child(skill)
+	var place := HBoxContainer.new()
+	row.add_child(place)
+	_fill_players = func() -> void:
+		for old in place.get_children():
+			old.queue_free()
+		if not MadeLists.has(EnemyLists.PLAYERS, skill):
+			skill = MadeLists.records(EnemyLists.PLAYERS).keys()[0]
+		place.add_child(screen.record_picker(EnemyLists.PLAYERS, skill, func(key: String) -> void:
+			skill = key
+			restart_wanted.emit()))
 	against = HBoxContainer.new()
 	row.add_child(against)
 	against.add_child(screen.caption("Enemies:"))
@@ -46,14 +58,19 @@ func build(screen: Control, unit: float) -> void:
 	last = screen.label(self, "")
 
 
+## The players may have been changed in the Definitions.
+func refresh() -> void:
+	_fill_players.call()
+
+
 ## One wave with as many of them as wanted.
 func foes(def: EnemyDef) -> Array[Array]:
 	var wave := []
 	wave.resize(int(how_many.value))
 	wave.fill(def)
-	return [wave]
+	return [wave + others]
 
 
 func start(def: EnemyDef, numbers: Dictionary) -> void:
 	last.text = ""
-	arena.start(foes(def), skill.selected, numbers)
+	arena.start(foes(def), skill, numbers)

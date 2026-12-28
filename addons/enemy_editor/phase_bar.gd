@@ -21,6 +21,11 @@ func begins(number: int) -> float:
 	return 1.0 if number == 0 else def.phases[number - 1].below
 
 
+func color_of(number: int) -> Color:
+	var own: Color = def.phases[number - 1].color if number else Color(0, 0, 0, 0)
+	return own if own.a > 0.0 else COLORS[number % COLORS.size()]
+
+
 func x_of(share: float) -> float:
 	return (1.0 - share) * size.x
 
@@ -37,9 +42,9 @@ func _draw() -> void:
 		var box := Rect2(from, 0, to - from, size.y).grow_individual(-0.5, 0, -0.5, 0)
 		if box.size.x <= 0.0:
 			continue
-		draw_rect(box, COLORS[number % COLORS.size()].darkened(0.0 if number == chosen else 0.35))
+		draw_rect(box, color_of(number).darkened(0.0 if number == chosen else 0.35))
 		var phase: EnemyPhase = def.phases[number - 1] if number else null
-		var lines := [phase.name if phase else "Start", "%d health" % roundi(def.health * begins(number))]
+		var lines := [phase.name if phase else "Start", "%d health" % roundi(def.most_health() * begins(number))]
 		if phase:
 			lines.append("speed ×%s  tempo ×%s  damage ×%s" % [ValueList.short(phase.speed), ValueList.short(phase.tempo), ValueList.short(phase.damage)])
 		for i in lines.size():

@@ -8,95 +8,9 @@ const Window_ = preload("window.gd")
 ## Small scripts that make the parts work.
 const SCRIPTS := "res://addons/ui_kit/scripts/"
 
-## key: [name, description, editor icon]
-const BASIC := {
-	"text": ["Text", "Plain text (Label)", "Label"],
-	"title": ["Title", "Large text (Label, Title type)", "Label"],
-	"button": ["Button", "A button to press (Button). Select it and press Write code to open its script.", "Button"],
-	"icon_button": ["Icon button", "Square button with only an icon", "Button"],
-	"picture": ["Picture", "Picture or icon (TextureRect)", "TextureRect"],
-	"bar": ["Bar", "A bar that fills up: health, loading... (ProgressBar)", "ProgressBar"],
-	"slider": ["Slider", "For settings such as sound (HSlider)", "HSlider"],
-	"checkbox": ["Checkbox", "On / off (CheckBox)", "CheckBox"],
-	"dropdown": ["Drop-down", "Drop-down list (OptionButton)", "OptionButton"],
-	"text_field": ["Text field", "A box the player types in (LineEdit)", "LineEdit"],
-	"panel": ["Panel", "A box with a painted background. Put parts inside.", "PanelContainer"],
-	"inner_panel": ["Inner panel", "Dark box inside a panel", "PanelContainer"],
-	"column": ["Column", "Arranges its contents from top to bottom (VBoxContainer)", "VBoxContainer"],
-	"row": ["Row", "Arranges its contents side by side (HBoxContainer)", "HBoxContainer"],
-	"grid": ["Grid", "Arranges in rows (GridContainer)", "GridContainer"],
-	"tabs": ["Tabs", "Page with tabs (TabContainer)", "TabContainer"],
-	"scroll_area": ["Scroll area", "Scrolls what does not fit (ScrollContainer)", "ScrollContainer"],
-	"spacer": ["Spacer", "Leaves a gap and pushes the others away", "Control"],
-}
-## Ready-made parts: the small decorated pieces that make up the built-in panels. key: [name, description]
-const MIDDLE := {
-	"item_slot": ["Item slot", "Item slot with an icon, count at the bottom right"],
-	"empty_slot": ["Empty slot", "Empty item slot"],
-	"building_box": ["Building box", "Box with an icon, name and cost"],
-	"resource_counter": ["Resource counter", "Icon, number and increase: gold, population..."],
-	"health_bar": ["Health bar", "Red bar with a heart icon and a number inside"],
-	"experience_bar": ["Experience bar", "Level and a yellow bar that fills up"],
-	"cost_button": ["Cost button", "Buy button with a coin icon"],
-	"accent_button": ["Large button", "Main button that stands out: Start, Confirm..."],
-	"icon_text_button": ["Icon + text", "Button with an icon on the left and text next to it"],
-	"close_button": ["Close button", "The × in the corner"],
-	"title_bar": ["Title bar", "Window title and ×"],
-	"section_title": ["Section title", "Small colored title with a line under it"],
-	"info_row": ["Info row", "Name on the left, value on the right: Population 12,000"],
-	"setting_row": ["Setting row", "Name, slider and value"],
-	"tab_buttons": ["Tab buttons", "Buttons where selecting one releases the others"],
-	"portrait": ["Portrait", "Framed face picture and name"],
-	"search_box": ["Search box", "Text field with a magnifier"],
-	"time_buttons": ["Time buttons", "Date, pause and speed buttons"],
-	"tag": ["Tag", "Small colored badge: New, x2..."],
-	"value_text": ["Value text", "Shows a value from the store: Gold: {gold}"],
-	"box_list": ["Box list", "Boxes multiplied from a list: fill([...])"],
-}
-const READY := {
-	"strategy_screen": ["Strategy screen", "Full screen: top bar, time, info box, minimap spot, menu buttons and building window"],
-	"rpg_screen": ["RPG screen", "Full screen: portrait, health and experience, quick slots, bag (I key)"],
-	"window": ["Window", "Window with a title that can be closed and dragged"],
-	"top_bar": ["Top bar", "Gold, population, soldiers and date"],
-	"main_menu": ["Main menu", "Game name and four buttons"],
-	"confirm_window": ["Yes / No", "Are you sure? question"],
-	"info_box": ["Info box", "Info on a province or unit at the bottom left"],
-	"building_window": ["Building window", "Building buttons with icons"],
-	"inventory": ["Bag", "Item slots"],
-	"settings": ["Settings", "Sound, fullscreen, language"],
-	"speech": ["Speech box", "Face picture, text and a Continue button"],
-	"notice": ["Notice", "Short message at the bottom right"],
-	"pause_menu": ["Pause menu", "Opens with Esc: resume, save, settings, main menu"],
-	"save_screen": ["Save screen", "Three save slots: saving and loading work by themselves"],
-	"event_window": ["Event window", "Event with a picture and choices: drought, revolt..."],
-	"character_window": ["Character window", "Portrait, stats and equipped items (C key)"],
-	"quest_list": ["Quest list", "Quests to do (J key)"],
-	"merchant": ["Merchant", "Buying items with gold"],
-	"factory_screen": ["Factory screen", "Full screen: resource bar, machine panel, production and storage windows"],
-	"production_window": ["Production window", "Recipes: inputs → product, progress bar"],
-	"storage_window": ["Storage window", "Count of every resource"],
-	"machine_panel": ["Machine panel", "Status, energy and production of the machine"],
-}
-
-## Templates: panels by game type and the values that go to the Values tab [title, start].
-const TEMPLATES := {
-	"general": {"name": "General", "icon": "folder", "about": "Menus and windows useful in every game.", "panels": ["main_menu", "pause_menu", "save_screen", "settings", "confirm_window", "loading_screen", "game_over", "victory_screen", "name_entry", "difficulty_selection", "controls", "high_scores", "tutorial_tip", "credits", "window", "notice"], "values": []},
-	"strategy": {"name": "Strategy", "icon": "flag", "about": "Map games: countries, armies, diplomacy, economy.", "panels": ["strategy_screen", "top_bar", "country_panel", "info_box", "building_window", "event_window", "diplomacy_window", "army_panel", "recruitment", "war_status", "research_list", "tax_settings", "trade_window", "event_log", "power_ranking", "map_modes", "country_selection"], "values": [["Gold", 250], ["Population", 47000], ["Soldiers", 12000], ["Prestige", 35]]},
-	"rpg": {"name": "RPG", "icon": "sword", "about": "Hero games: health, spells, bag, quests, merchant.", "panels": ["rpg_screen", "inventory", "character_window", "quest_list", "merchant", "speech", "dialogue_choices", "spell_bar", "boss_health", "party_panel", "effects", "item_card", "chest", "blacksmith", "skills", "world_map", "level_up", "death_screen"], "values": [["Health", 90], ["Mana", 40], ["Gold", 120], ["Experience", 45]]},
-	"factory": {"name": "Factory", "icon": "factory", "about": "Production games: machines, recipes, storage, energy, orders.", "panels": ["factory_screen", "production_window", "storage_window", "machine_panel", "build_menu", "machine_list", "energy_panel", "orders", "transport_lines", "workers", "technology_research", "market_prices", "production_chart", "alerts", "goals", "environment_panel"], "values": [["Money", 5000], ["Iron", 120], ["Gears", 30], ["Oil", 60], ["Energy", 80]]},
-}
-
-
-## Panels that belong to template folders (kit_templates.gd). Loaded when needed to avoid a cycle.
-static func extra() -> GDScript:
-	return load("res://addons/ui_kit/kit_templates.gd")
-
-
-## All built-in panels: READY and the template panels.
-static func all_ready() -> Dictionary:
-	var all := READY.duplicate()
-	all.merge(extra().PANELS)
-	return all
+const Lists = preload("kit_lists.gd")
+## Parts and panels that came with the kit and were changed by the maker.
+const CHANGED := "res://ui/my_parts/changed/"
 
 
 ## Parts and panels saved by the user.
@@ -104,8 +18,30 @@ const MINE := "res://ui/my_parts/"
 const MINE_KINDS := {"part": "Part", "panel": "Panel"}
 
 
+## The scene of a part: the one chosen in the Definitions window, or the one that came with the kit.
 static func file_of(key: String) -> String:
-	return key if key.begins_with("res://") else FOLDER + key + ".tscn"
+	if key.begins_with("res://"):
+		return key
+	var list := Lists.list_of(key)
+	var scene: String = MadeLists.value(list, key, "scene") if list else ""
+	return scene if scene and ResourceLoader.exists(scene) else original_of(key)
+
+
+static func original_of(key: String) -> String:
+	return FOLDER + key + ".tscn"
+
+
+## Is it a scene the kit adds as ordinary nodes?
+static func is_ours(file: String) -> bool:
+	if file.is_empty():
+		return false
+	if file.begins_with(FOLDER) or file.begins_with(MINE):
+		return true
+	for list: Dictionary in [Lists.PARTS, Lists.PANELS]:
+		for key: String in MadeLists.records(list):
+			if MadeLists.record(list, key).get("scene", "") == file:
+				return true
+	return false
 
 
 ## Parts you saved yourself: "part" or "panel".
@@ -145,13 +81,14 @@ static func is_mine(key: String) -> bool:
 
 
 static func is_panel(key: String) -> bool:
-	return READY.has(key) or extra().PANELS.has(key) or key.begins_with(MINE + "panel/")
+	return MadeLists.has(Lists.PANELS, key) or key.begins_with(MINE + "panel/") or MadeLists.has(Lists.PARTS, key) and MadeLists.value(Lists.PARTS, key, "on_top")
 
 
 static func title_of(key: String) -> String:
 	if is_mine(key):
 		return key.get_file().get_basename()
-	return (BASIC.get(key, MIDDLE.get(key, READY.get(key, extra().PANELS.get(key, [key])))))[0]
+	var list := Lists.list_of(key)
+	return MadeLists.title(list, key) if list else key
 
 
 ## Saves the selected node as your own part or panel. Returns the saved file; "" if it failed.
@@ -187,7 +124,7 @@ static func save_mine(node: Node, kind: String, title: String, folder := "") -> 
 
 
 static func icon(name: String) -> Texture2D:
-	return load(ICONS % name)
+	return load(ICONS % name) if ResourceLoader.exists(ICONS % name) else null
 
 
 # --- Helpers ------------------------------------------------------------------
@@ -311,8 +248,8 @@ static func _place(node: Control, preset: Control.LayoutPreset, margin := 0.0) -
 
 static func build(key: String) -> Control:
 	var node := _make(key)
-	if BASIC.has(key):
-		node.name = _ascii(BASIC[key][0])
+	if node and Lists.PARTS["first"].has(key) and Lists.PARTS["first"][key]["group"] != "ready":
+		node.name = _ascii(Lists.PARTS["first"][key]["name"])
 	return node
 
 
@@ -1167,7 +1104,8 @@ static func _make(key: String) -> Control:
 			line.add_child(column)
 			_place(panel, Control.PRESET_BOTTOM_RIGHT, 12)
 			return panel
-	var made: Control = extra().make(key)
+	# Loaded here: the templates need this script themselves.
+	var made: Control = load("res://addons/ui_kit/kit_templates.gd").make(key)
 	if made:
 		return made
 	push_error("Unknown part: " + key)

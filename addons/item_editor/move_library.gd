@@ -10,6 +10,7 @@ signal taken(moves: Array[WeaponMove], charged: WeaponMove, how: How)
 
 const Drawer = preload("weapon_drawer.gd")
 const Recipes = preload("weapon_recipes.gd")
+const Lists = preload("weapon_lists.gd")
 const View = preload("move_view.gd")
 const FOLDER := "res://moves/"
 
@@ -113,17 +114,16 @@ func _fill() -> void:
 			continue
 		_weapon(item.name, item.icon, Recipes.moves_of(item), item.charged)
 	screen.label(_list, "Ready-made", "title")
-	for kind: String in Recipes.KINDS:
-		var of: Dictionary = Recipes.KINDS[kind]
+	for kind: String in Recipes.kinds():
 		if not _faces.has(kind):
-			_faces[kind] = Drawer.texture(Drawer.icon({"family": of["family"], "head": of["heads"][0], "long": of["long"][1], "wide": of["wide"][1]}), 0.6 * screen.unit)
+			_faces[kind] = Drawer.texture(Drawer.icon(Recipes.face_of(kind)), 0.6 * screen.unit)
 		var moves: Array[WeaponMove] = []
-		for settings: Dictionary in of["moves"] + [of["last"]]:
-			moves.append(Recipes.ready_made(settings, of["reach"]))
-		_weapon(kind, _faces[kind], moves, null)
+		for settings: Dictionary in Recipes.of(kind, "moves") + ([Recipes.of(kind, "last")] if Recipes.of(kind, "last") else []):
+			moves.append(Recipes.ready_made(settings, Recipes.of(kind, "reach")))
+		_weapon(MadeLists.title(Lists.KINDS, kind), _faces[kind], moves, null)
 	var others := _row("Holding the button", null)
-	for one: String in Recipes.HOLDS:
-		_choice(others, one, _choose.bind([Recipes.ready_made(Recipes.HOLDS[one])], null, false, ""), "Holding the button")
+	for one: String in MadeLists.records(Lists.HOLDS):
+		_choice(others, MadeLists.title(Lists.HOLDS, one), _choose.bind([Recipes.ready_made(MadeLists.value(Lists.HOLDS, one, "move"))], null, false, ""), "Holding the button")
 	_end(others)
 
 

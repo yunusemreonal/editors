@@ -66,7 +66,7 @@ func _on_node_added(node: Node) -> void:
 
 
 func _ours(file: String) -> bool:
-	return file.begins_with(Parts.FOLDER) or file.begins_with(Parts.MINE)
+	return Parts.is_ours(file)
 
 
 func _make_local(node: Node) -> void:

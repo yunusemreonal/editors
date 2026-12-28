@@ -28,7 +28,6 @@ func start() -> void:
 	if effect == null:
 		return
 	_fight = Fight.new()
-	_fight.colors = numbers.get("damage_kinds", {})
 	var hero := HeroBrain.new(func(key: String) -> Variant: return numbers.get(key, HeroBrain.USUAL.get(key, 1)))
 	hero.health = int(numbers.get("max_health", 6))
 	if effect.damage < 0:
@@ -80,10 +79,10 @@ func _draw() -> void:
 	FightPainter.effects(self, hero.effects, to_view.call(hero.at + Vector2(0, 16)), 14.0 * big, 40.0 * big, big)
 	var picture := _other.def.picture
 	if picture:
-		DungeonPainter.draw_figure(self, picture, to_view.call(_other.at + Vector2(0, 16)), _other.def.tall * big * (0.3 if _other.health <= 0 else 1.0), FightPainter.tint(_other.effects))
-	FightPainter.effects(self, _other.effects, to_view.call(_other.at + Vector2(0, 16)), _other.def.body * big, _other.def.tall * big, big)
+		DungeonPainter.draw_figure(self, picture, to_view.call(_other.at + Vector2(0, 16)), _other.def.high() * big * (0.3 if _other.health <= 0 else 1.0), FightPainter.tint(_other.effects))
+	FightPainter.effects(self, _other.effects, to_view.call(_other.at + Vector2(0, 16)), _other.def.body * big, _other.def.high() * big, big)
 	_bar(to_view.call(hero.at + Vector2(0, 24)), 46 * big, hero.health / maxf(numbers.get("max_health", 6), 1.0), Color("#6fbf5e"), big)
-	_bar(to_view.call(_other.at + Vector2(0, 24)), 46 * big, float(_other.health) / _other.def.health, Color("#e0564b"), big)
+	_bar(to_view.call(_other.at + Vector2(0, 24)), 46 * big, float(_other.health) / _other.def.most_health(), Color("#e0564b"), big)
 	FightPainter.sights(self, _fight, to_view, big, get_theme_default_font())
 
 
